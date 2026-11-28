@@ -15,7 +15,7 @@ export function shouldScheduleWarmLadder({ saveData, lat, lng }) {
 }
 
 // Mercator tile coordinates for a lat/lng at zoom z (same formula
-// prefetchDailyTiles already uses in surface.js, so cache keys match).
+// scheduleGuessWarm already uses in surface.js, so cache keys match).
 export function tileAt(lat, lng, z) {
   const n = 1 << z;
   const clampedLat = Math.max(-85.05112878, Math.min(85.05112878, lat));

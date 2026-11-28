@@ -8,7 +8,7 @@
 import { ACCOUNTS_ENABLED, LOCK_ARM_MS, flyoverTier, EARN_BULLSEYE, EARN_PINPOINT } from '../core/config.js';
 import { state } from '../core/state.js';
 import { setThumb, gameEls } from '../core/dom.js';
-import { warmLadderParam, scheduleWarmLadder, stopWarmLadder } from '../globe/surface.js';
+import { warmLadderParam, scheduleWarmLadder, stopWarmLadder, scheduleGuessWarm } from '../globe/surface.js';
 import { preparePageRound } from '../globe/page-render.js';
 import { pagesEnabled } from '../globe/page-plan.js';
 import { traceMark } from '../globe/zoom-trace.js';
@@ -237,6 +237,11 @@ export function revealGuess(guess, restoring = false) {
   const base = pvpScored ? pvpScored.score : Math.round(distanceScore(kmExact));
   const oneOff = survival.active || endless.active || expeditionRun.active || pvp.active || trivia.active || pack.active || extentTest.active; // outside the daily
   const score = oneOff ? 0 : scoreGuess(kmExact, state.daily.round);
+  // The Daily's guess-time replacement for the old boot prefetch: warm this
+  // round's own target the instant the guess lands, instead of warming all
+  // five rounds up front. Only the Daily warms here, matching the scope the
+  // boot prefetch itself ever ran in.
+  if (!restoring && !oneOff) scheduleGuessWarm(answer.lat, answer.lng);
   if (!restoring && survival.active) survivalRecordGuess(answer, km, kmExact);
   if (!restoring && trivia.active) triviaRecordGuess(km, base);
   if (!restoring && extentTest.active) extentTestRecordGuess(km, Math.round(base));

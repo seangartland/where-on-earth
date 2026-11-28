@@ -94,3 +94,19 @@ test('pin.js input handlers (pointerdown, wheel) never reference the warm-ladder
   const source = fs.readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /[Ww]arm[Ll]adder/, 'pin.js has no coupling to ?warm=ladder at all');
 });
+
+test('daily-game.js no longer prefetches reveal tiles at boot: no prefetchDailyTiles call or import', () => {
+  const source = fs.readFileSync(new URL('../src/modes/daily-game.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /prefetchDailyTiles/, 'the boot-time Daily prefetch call is gone');
+});
+
+test('surface.js no longer defines the boot-time prefetchDailyTiles; scheduleGuessWarm replaces it', () => {
+  const source = fs.readFileSync(new URL('../src/globe/surface.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /export function prefetchDailyTiles/);
+  assert.match(source, /export function scheduleGuessWarm\(lat, lng\)/);
+});
+
+test('round.js calls scheduleGuessWarm for every Daily round, unconditionally, and never while restoring or one-off', () => {
+  const source = fs.readFileSync(new URL('../src/game/round.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(!restoring && !oneOff\) scheduleGuessWarm\(answer\.lat, answer\.lng\);/);
+});

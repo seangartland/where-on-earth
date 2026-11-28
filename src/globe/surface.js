@@ -1345,20 +1345,18 @@ export function prioritizeInsetZoom() {
 }
 
 // ---------------------------------------------------------------------------
-// Daily boot prefetch (loading pass part 1)
+// Daily guess-time warm
 // ---------------------------------------------------------------------------
-// Today's five Daily locations are known at boot, long before the first
-// reveal frames one of them. Warm the in-memory LRU with the 3x3 tile block
-// around each location at every served zoom that frames a reveal (z7, z8,
-// z9 on the ladder), so the reveal paints from local bytes instead of
-// waiting on the network. Plain low-priority fetches during idle; the
-// service worker (part 2) persists the same responses across visits. URLs
-// come from tileURL() so provider, ladder and ?v= keys always match what
-// the inset loader will request. Keyed to the Daily date: a rebuild for
-// the same date never refetches, and a stale set for another date is never
-// warmed. Skipped when the slow-network fallback has already tripped or
-// the user asked to save data.
-let dailyPrefetchDate = null;
+// Warming a Daily round's reveal tiles up front at boot costs bandwidth on
+// every visit, including the four rounds a player never reaches. Instead,
+// warm each round's own 3x3 tile block (every served zoom that frames a
+// reveal: z7, z8, z9 on the ladder) the instant that round's guess is
+// submitted, so the reveal still paints from local bytes by the time it
+// animates in. Plain low-priority fetches; the service worker persists the
+// same responses across visits. URLs come from tileURL() so provider,
+// ladder and ?v= keys always match what the inset loader will request.
+// Skipped when the slow-network fallback has already tripped or the user
+// asked to save data.
 const dailyPrefetch = { jobs: [], active: 0, paused: false, scheduled: false };
 
 export function pauseDailyPrefetch() { if (!dailyPrefetch.paused) traceMark('daily-pause', {}); dailyPrefetch.paused = true; }
@@ -1381,47 +1379,24 @@ export function pumpDailyPrefetch() {
   }
 }
 
-export function prefetchDailyTiles(locations, date) {
-  if (!satProvider || satDisabled || !date || date === dailyPrefetchDate) return;
-  if (!Array.isArray(locations) || !locations.length) return;
+// Reuses buildWarmLadderJobs (the ladder arm's own job builder below) so the
+// tile-key math is never forked from the rest of the warm-ladder machinery,
+// restricted to the same z7/z8/z9 rungs this queue has always served.
+export function scheduleGuessWarm(lat, lng) {
+  if (!satProvider || satDisabled || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
   if (inset.slow || navigator.connection?.saveData) return;
-  // Daily warming intentionally stops at full-coverage z9; z10 is pilot-only.
   const zooms = (satProvider.zooms || [7, 8, 9]).filter((z) => z >= 7 && z <= Math.min(satProvider.maxZ, 9)).sort((a, b) => a - b);
   if (!zooms.length) return;
-  dailyPrefetchDate = date;
-  const jobs = [];
-  const seen = new Set();
-  const round = clamp(Number(state.daily?.round) || 0, 0, locations.length - 1);
-  const orderedLocations = [...locations.slice(round), ...locations.slice(0, round)];
-  for (const loc of orderedLocations) {
-    const lat = clamp(Number(loc?.lat) || 0, -85.05112878, 85.05112878);
-    const lng = Number(loc?.lng) || 0;
-    const fx = (lng + 180) / 360;
-    const fy = 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * DEG) / 2)) / (2 * Math.PI);
-    for (const z of zooms) {
-      const n = 1 << z;
-      const cx = Math.floor(fx * n);
-      const cy = clamp(Math.floor(fy * n), 0, n - 1);
-      for (let dy = -1; dy <= 1; dy++) {
-        const y = clamp(cy + dy, 0, n - 1);
-        for (let dx = -1; dx <= 1; dx++) {
-          const x = imod(cx + dx, n);
-          const key = `${satProvider.id}/${z}/${x}/${y}`;
-          if (seen.has(key) || inset.lru.has(key) || inset.missing.has(key)) continue;
-          seen.add(key);
-          jobs.push({ key, url: tileURL(satProvider, z, y, x) });
-        }
-      }
-    }
-  }
+  const jobs = buildWarmLadderJobs({
+    lat, lng, rungs: zooms,
+    resolveKey: (z, x, y) => `${satProvider.id}/${z}/${x}/${y}`,
+    resolveUrl: (z, x, y) => tileURL(satProvider, z, y, x),
+    isKnown: (key) => inset.lru.has(key) || inset.missing.has(key),
+  });
   if (!jobs.length) return;
-  traceMark('daily-dispatch', { count: jobs.length });
+  traceMark('guess-warm-dispatch', { count: jobs.length });
   dailyPrefetch.jobs.push(...jobs);
-  if (dailyPrefetch.scheduled) return;
-  dailyPrefetch.scheduled = true;
-  const run = () => pumpDailyPrefetch();
-  if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 5000 });
-  else setTimeout(run, 1000);
+  pumpDailyPrefetch();
 }
 
 // ---------------------------------------------------------------------------
@@ -1462,7 +1437,7 @@ export function stopWarmLadder() {
 
 // Focal-first 3x3 footprint at every served rung (z5/z7/z8/z9), plus the
 // z10 pilot tiles of that same 3x3 where inPilotZ10 covers them. Mirrors
-// the tile-key math prefetchDailyTiles already uses so keys match what the
+// the tile-key math scheduleGuessWarm already uses so keys match what the
 // live loader would ask for, and land in the same LRU.
 export function scheduleWarmLadder(lat, lng, token) {
   if (!satProvider || satDisabled || !shouldScheduleWarmLadder({ saveData: navigator.connection?.saveData, lat, lng })) {
