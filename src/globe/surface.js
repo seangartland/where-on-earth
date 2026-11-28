@@ -592,8 +592,10 @@ export const SAT_PROVIDERS = [
     // Fallback-only: z10 tiles inside the gate-verified pilot footprints.
     id: 's2gm2025-pilot',
     selectable: false,
-    // v=1 avoids stale edge-cache entries left by the audit scans.
-    tiles: 'https://tiles.where-on.earth/s2gm2025-pilot/{z}/{x}/{y}.jpg?v=2',
+    // v=3: 544 repaired pilot tiles were uploaded to the same R2 keys; the
+    // service worker is cache-first and never revalidates, so only a
+    // version bump makes cached phones fetch the fixed bytes.
+    tiles: 'https://tiles.where-on.earth/s2gm2025-pilot/{z}/{x}/{y}.jpg?v=3',
     base: './assets/base-ours-4k-v4b.jpg',
     credit: 'Satellite imagery: our own mosaic, built from Copernicus Sentinel data 2025 and processed locally',
     maxZ: 10,
