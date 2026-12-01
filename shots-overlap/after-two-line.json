@@ -1,0 +1,18 @@
+{
+  "headLines": "Abu Dhabi, United Arab Emirates 🇦🇪",
+  "headRect": {
+    "top": 667.125,
+    "bottom": 710.3125,
+    "height": 43.1875
+  },
+  "bandRect": {
+    "top": 656.3125,
+    "bottom": 766.3125,
+    "height": 110
+  },
+  "scoreRect": {
+    "top": 712.3125,
+    "bottom": 756.3125
+  },
+  "overlapPx": -2
+}

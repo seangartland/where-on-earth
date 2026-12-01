@@ -1,0 +1,18 @@
+{
+  "headLines": "Lima, Peru 🇵🇪",
+  "headRect": {
+    "top": 688.71875,
+    "bottom": 710.3125,
+    "height": 21.59375
+  },
+  "bandRect": {
+    "top": 656.3125,
+    "bottom": 766.3125,
+    "height": 110
+  },
+  "scoreRect": {
+    "top": 712.3125,
+    "bottom": 756.3125
+  },
+  "overlapPx": -2
+}
