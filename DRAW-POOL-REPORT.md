@@ -182,7 +182,7 @@ Each polygon record is reduced to its largest connected outer component and hole
 - Namib Desert (extent): 80,732 km2, cap 4.6 degrees, single outer component; holes filled
 - Atacama Desert (extent): 105,034 km2, cap 4.4 degrees, single outer component; holes filled
 - Kalahari Desert (extent): 662,990 km2, cap 8.8 degrees, largest of 6 components; holes filled
-- Rub Al Khali Desert (extent): 698,884 km2, cap 11.0 degrees, largest of 109 components; holes filled
+- Rub Al Khali (extent): 698,884 km2, cap 11.0 degrees, largest of 109 components; holes filled
 - Great Britain (extent): 217,687 km2, cap 4.6 degrees, single outer component; holes filled
 - Sicily (extent): 25,627 km2, cap 1.4 degrees, single outer component; holes filled
 - Svalbard (extent): 37,146 km2, cap 2.0 degrees, largest of 11 components; holes filled
@@ -190,22 +190,22 @@ Each polygon record is reduced to its largest connected outer component and hole
 - New Guinea (extent): 782,572 km2, cap 11.4 degrees, largest of 3 components; holes filled
 - Java (extent): 127,757 km2, cap 4.9 degrees, single outer component; holes filled
 - Hispaniola (extent): 74,205 km2, cap 3.2 degrees, single outer component; holes filled
-- Himalaya Mountains (extent): 584,715 km2, cap 12.4 degrees, single outer component; holes filled
-- Andes Mountains (extent): 2,448,015 km2, cap 34.7 degrees, largest of 6 components; holes filled
-- Alps Mountains (extent): 184,353 km2, cap 4.5 degrees, single outer component; holes filled
+- Himalayas (extent): 584,715 km2, cap 12.4 degrees, single outer component; holes filled
+- Andes (extent): 2,448,015 km2, cap 34.7 degrees, largest of 6 components; holes filled
+- Alps (extent): 184,353 km2, cap 4.5 degrees, single outer component; holes filled
 - Rocky Mountains (extent): 811,500 km2, cap 15.3 degrees, largest of 2 components; holes filled
 - Appalachian Mountains (extent): 158,163 km2, cap 5.8 degrees, largest of 27 components; holes filled
-- Hindu Kush Mountains (extent): 373,428 km2, cap 6.5 degrees, largest of 2 components; holes filled
-- Karakoram Mountains (extent): 77,727 km2, cap 3.0 degrees, single outer component; holes filled
+- Hindu Kush (extent): 373,428 km2, cap 6.5 degrees, largest of 2 components; holes filled
+- Karakoram (extent): 77,727 km2, cap 3.0 degrees, single outer component; holes filled
 - Carpathian Mountains (extent): 161,629 km2, cap 3.8 degrees, single outer component; holes filled
 - Ural Mountains (extent): 68,087 km2, cap 5.6 degrees, largest of 3 components; holes filled
-- Pyrenees Mountains (extent): 44,332 km2, cap 2.2 degrees, single outer component; holes filled
+- Pyrenees (extent): 44,332 km2, cap 2.2 degrees, single outer component; holes filled
 - Atlas Mountains (extent): 371,422 km2, cap 10.2 degrees, largest of 7 components; holes filled
 - Caucasus Mountains (extent): 183,698 km2, cap 5.5 degrees, single outer component; holes filled
 - Zagros Mountains (extent): 402,967 km2, cap 9.2 degrees, single outer component; holes filled
-- Tian Shan Mountains (extent): 746,142 km2, cap 11.8 degrees, largest of 8 components; holes filled
+- Tian Shan (extent): 746,142 km2, cap 11.8 degrees, largest of 8 components; holes filled
 - Altai Mountains (extent): 404,679 km2, cap 8.3 degrees, largest of 8 components; holes filled
-- Drakensberg Mountains (extent): 64,442 km2, cap 2.8 degrees, largest of 2 components; holes filled
+- Drakensberg (extent): 64,442 km2, cap 2.8 degrees, largest of 2 components; holes filled
 - Great Dividing Range (extent): 212,340 km2, cap 8.4 degrees, largest of 26 components; holes filled
 - Ethiopian Highlands (extent): 637,865 km2, cap 7.4 degrees, single outer component; holes filled
 - Southern Alps (extent): 63,413 km2, cap 3.1 degrees, single outer component; holes filled
