@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
+
+test('stroke resampling limits spherical segment spacing to about 25 km', () => {
+  const a = [1, 0, 0]; const b = [Math.cos(0.1), 0, Math.sin(0.1)];
+  const points = resampleStroke([a, b]);
+  assert.ok(points.length >= 26);
+});
+
+test('crossed strokes are detected and repaired to one face', () => {
+  const points = [[0, 0], [10, 10], [0, 10], [10, 0]];
+  assert.deepEqual(firstSelfIntersection([...points, points[0]]), [0, 2]);
+  const vectors = points.map(([x, y]) => { const v = [1, x / 100, y / 100]; const n = Math.hypot(...v); return v.map((value) => value / n); });
+  const repaired = repairLargestFace(points, vectors);
+  assert.equal(repaired.repaired, true);
+  assert.ok(repaired.points.length >= 2);
+});

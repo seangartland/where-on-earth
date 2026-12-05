@@ -19,3 +19,12 @@
 - A 128 by 128 fallback is available if the 256 by 256 scoring pass throws.
 - Tests cover known spherical areas, normalization behavior, published Italy totals, location separation, and score bands.
 - Verification: `node --test "test/*.mjs"`, 311 passed, 0 failed.
+
+## Phase 3: interaction
+
+- Status: complete
+- Added position-then-draw controls over the existing globe with rotation and zoom gated during ink input.
+- Pointer rays are stored in globe-local unit vectors, sampled by screen or angular travel, then resampled at about 25 km.
+- Added live close preview, 24 px snap-close, minimum point and 1,000 km2 validation, visible largest-face crossing repair, three-stroke Undo, Clear, and Submit.
+- Added a soft elapsed timer that appears after 20 seconds.
+- Verification: `node --test "test/*.mjs"`, 313 passed, 0 failed.

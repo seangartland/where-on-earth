@@ -43,6 +43,7 @@ import {
 } from './game/round.js';
 import { scoreGuess } from './game/scoring.js';
 import { setExtentData } from './game/extents.js';
+import { initDrawInteraction } from './game/draw-interaction.js';
 import { extentTest, initExtentTest, extentTestRoundHeader, extentTestRecordGuess, extentTestRevealCard, extentTestNext } from './modes/extent-test.js';
 import { shareResult } from './game/share.js';
 import {
@@ -165,6 +166,7 @@ const pinHost = {
   get extentOutline() { return extentOutline; },
 };
 initPin(pinHost);
+initDrawInteraction();
 
 // The reveal reaches the round screen only through this host.
 const revealHost = { gameEls, currentItem, revealThumbCurrent, clearPendingGuess, hideReviewVisuals, applyCardTier };

@@ -23,6 +23,8 @@ export const state = {
   viewH: 1,
   lastInteraction: -1,
   elapsed: 0,
+  drawInk: false,
+  drawStrokeActive: false,
 
   // Game: the current screen or phase, the location list, today's daily.
   gameMode: 'start',
