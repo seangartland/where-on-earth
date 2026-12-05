@@ -1,6 +1,7 @@
 import { state } from '../core/state.js';
 import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
+import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { vectorToLonLat } from '../game/draw-geometry.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 
@@ -70,9 +71,31 @@ function showResults() {
   ui.results.hidden = false;
 }
 
+function markDrawExplainerSeen() {
+  host.safeSetItem(DRAW_EXPLAINER_SEEN_KEY, '1');
+}
+
+function beginDrawSession() {
+  if (pool.length < 5) return;
+  ui.explainer.hidden = true;
+  session = selectDrawTargets(pool); results = []; round = 0; nextRound();
+}
+
+function dismissDrawExplainer() {
+  markDrawExplainerSeen();
+  ui.explainer.hidden = true;
+  ui.entry.focus();
+}
+
 export function startDrawMode() {
   if (pool.length < 5) return;
-  session = selectDrawTargets(pool); results = []; round = 0; nextRound();
+  if (shouldShowDrawExplainer()) {
+    markDrawExplainerSeen();
+    ui.explainer.hidden = false;
+    ui.explainerStart.focus();
+    return;
+  }
+  beginDrawSession();
 }
 
 export function initDrawMode(main) {
@@ -82,8 +105,18 @@ export function initDrawMode(main) {
     score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), next: document.getElementById('draw-next'),
     compare: document.getElementById('draw-compare'), results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'),
     resultBest: document.getElementById('draw-result-best'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'),
+    explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
   ui.entry.addEventListener('click', startDrawMode); ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', startDrawMode);
+  ui.explainerStart.addEventListener('click', beginDrawSession);
+  ui.explainerClose.addEventListener('click', dismissDrawExplainer);
+  ui.explainerScrim.addEventListener('click', dismissDrawExplainer);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !ui.explainer.hidden) {
+      event.preventDefault();
+      dismissDrawExplainer();
+    }
+  });
   const compare = (active) => { ui.reveal.classList.toggle('compare-active', active); ui.compare.textContent = active ? 'Aligned shape comparison' : 'Hold to compare aligned shape'; };
   ui.compare.addEventListener('pointerdown', () => compare(true));
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => ui.compare.addEventListener(type, () => compare(false)));

@@ -101,6 +101,29 @@
       <button id="draw-undo" type="button" disabled>Undo</button><button id="draw-clear" type="button" disabled>Clear</button><button id="draw-move" type="button">Move globe</button><button id="draw-submit" class="primary primary--gold" type="button" disabled>Submit</button>
     </div>
   </section>
+  <section id="draw-explainer" class="draw-explainer" hidden>
+    <button id="draw-explainer-scrim" class="draw-explainer__scrim" type="button" aria-label="Close Draw the Shape introduction"></button>
+    <article class="draw-explainer__card glass" role="dialog" aria-modal="true" aria-labelledby="draw-explainer-title" aria-describedby="draw-explainer-copy">
+      <button id="draw-explainer-close" class="icon-close draw-explainer__close" type="button" aria-label="Close Draw the Shape introduction">×</button>
+      <svg class="draw-explainer__globe" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12"></circle><path d="M4 16h24M16 4c4 4 4 20 0 24M16 4c-4 4-4 20 0 24"></path></svg>
+      <h2 id="draw-explainer-title">Draw the Shape</h2>
+      <p id="draw-explainer-copy" class="draw-explainer__lede">Trace the place on the globe. Each score, and the total, is out of 1,000.</p>
+      <div class="draw-explainer__metric">
+        <svg class="draw-explainer__diagram" viewBox="0 0 72 48" aria-hidden="true"><path class="draw-explainer__actual" d="M8 30 18 12 42 9 61 21 51 39 23 40Z"></path><path class="draw-explainer__drawn" d="M14 33 22 15 45 13 64 25 50 43 25 37Z"></path></svg>
+        <div><strong>Shape</strong><span>How close your drawing's shape is.</span></div>
+      </div>
+      <div class="draw-explainer__metric">
+        <svg class="draw-explainer__diagram" viewBox="0 0 72 48" aria-hidden="true"><path class="draw-explainer__actual" d="M9 37 16 11 57 8 64 38Z"></path><path class="draw-explainer__drawn" d="M24 31 28 17 48 15 52 32Z"></path></svg>
+        <div><strong>Size</strong><span>How close your drawing's size is.</span></div>
+      </div>
+      <div class="draw-explainer__metric">
+        <svg class="draw-explainer__diagram" viewBox="0 0 72 48" aria-hidden="true"><circle class="draw-explainer__dot" cx="19" cy="27" r="4"></circle><circle class="draw-explainer__target-dot" cx="53" cy="17" r="4"></circle><path class="draw-explainer__line" d="M22 26 50 18"></path></svg>
+        <div><strong>Location</strong><span>How close your drawing's place is.</span></div>
+      </div>
+      <div class="draw-explainer__scores" aria-label="Estonia example scores"><span>Size<b>680</b></span><span>Shape<b>720</b></span><span>Location<b>940</b></span><span class="draw-explainer__total">Total<b>812</b></span></div>
+      <button id="draw-explainer-start" class="primary draw-explainer__start" type="button">Start drawing</button>
+    </article>
+  </section>
   <main id="game" aria-live="polite">
     <section id="start-screen" class="screen start-screen">
       <h1>Where on Earth?</h1>
