@@ -249,18 +249,18 @@ export function showCountryOutline(key, anchor, fade, onComplete) {
 export let regionOutline = null;
 export let regionOutlineWant = null;
 
-export function placeRegionOutline({ key, anchor, fade }) {
+export function placeRegionOutline({ key, anchor, fade, onComplete }) {
   clearRegionOutline();
   const geom = countryGeom(key);
-  if (!geom) return;
+  if (!geom) { onComplete?.(); return; }
   const built = buildCountryOutline(countryLines(geom, anchor));
-  regionOutline = { ...built, geom, reveal: fade ? 0 : 1 };
+  regionOutline = { ...built, geom, reveal: fade ? 0 : 1, onComplete };
   globe.add(built.group);
   updateCountryOutline(0);
 }
 
-export function showRegionOutline(key, anchor, fade) {
-  regionOutlineWant = { key, anchor: anchor && { lat: anchor.lat, lng: anchor.lng }, fade };
+export function showRegionOutline(key, anchor, fade, onComplete) {
+  regionOutlineWant = { key, anchor: anchor && { lat: anchor.lat, lng: anchor.lng }, fade, onComplete };
   if (stateData) placeRegionOutline(regionOutlineWant);
 }
 

@@ -16,7 +16,7 @@ export function selectDrawTargets(targets, random = Math.random) {
       selected.push(target);
     }
   };
-  addFrom('country', 3); addFrom('extent', 5);
+  addFrom('country', 3); addFrom('state', 4); addFrom('extent', 5);
   for (const target of shuffled) {
     if (selected.length >= 5) break;
     if (selected.includes(target) || (target.country && selected.some((x) => x.country === target.country)) || selected.some((x) => similar(x, target))) continue;
