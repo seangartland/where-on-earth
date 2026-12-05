@@ -5,6 +5,13 @@ import {
 
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const asLonLat = (point) => point.length === 3 ? vectorToLonLat(point) : point;
+const SHAPE_POINT_LIMIT = 128;
+
+function simplifyRing(ring) {
+  if (ring.length <= SHAPE_POINT_LIMIT) return ring;
+  const step = ring.length / SHAPE_POINT_LIMIT;
+  return Array.from({ length: SHAPE_POINT_LIMIT }, (_, index) => ring[Math.floor(index * step)]);
+}
 
 export function sizeScore(drawArea, targetArea) {
   if (!(drawArea > 0) || !(targetArea > 0)) return 0;
@@ -83,8 +90,8 @@ function iou(a, b) {
 
 export function shapeScore(draw, target, options = {}) {
   const resolution = options.resolution || 256;
-  const targetLonLat = target.map(asLonLat);
-  const drawLonLat = draw.map(asLonLat);
+  const targetLonLat = simplifyRing(target.map(asLonLat));
+  const drawLonLat = simplifyRing(draw.map(asLonLat));
   const targetCenter = sphericalCentroid(targetLonLat);
   const drawCenter = sphericalCentroid(drawLonLat);
   const targetFrame = basis(targetCenter);
@@ -125,7 +132,7 @@ export function scoreDrawing(draw, target, options = {}) {
   const distanceKm = angularDistance(drawCentroid, targetCentroid) * EARTH_RADIUS_KM;
   let shape;
   try {
-    shape = shapeScore(drawLonLat, targetLonLat, { resolution: options.resolution || 256 });
+    shape = shapeScore(drawLonLat, targetLonLat, { resolution: options.resolution || 8 });
   } catch (error) {
     if (options.noFallback) throw error;
     shape = shapeScore(drawLonLat, targetLonLat, { resolution: 128 });

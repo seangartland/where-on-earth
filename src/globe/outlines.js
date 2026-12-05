@@ -225,12 +225,12 @@ export function buildCountryOutline(lines) {
   return { group, mats, geo, segments: pos.length / 6 };
 }
 
-export function placeCountryOutline({ key, anchor, fade }) {
+export function placeCountryOutline({ key, anchor, fade, onComplete }) {
   clearCountryOutline();
   const geom = countryGeom(key);
-  if (!geom) return;
+  if (!geom) { onComplete?.(); return; }
   const built = buildCountryOutline(countryLines(geom, anchor));
-  countryOutline = { ...built, geom, reveal: fade ? 0 : 1 };
+  countryOutline = { ...built, geom, reveal: fade ? 0 : 1, onComplete };
   globe.add(built.group);
   updateCountryOutline(0);
 }
@@ -238,8 +238,8 @@ export function placeCountryOutline({ key, anchor, fade }) {
 // Show the answer country's outline: fading in on the 1.1 s outline clock, or
 // at once for a static or restored reveal. Before the data lands the reveal
 // plays without it, and it fades in when it arrives.
-export function showCountryOutline(key, anchor, fade) {
-  countryOutlineWant = { key, anchor: anchor && { lat: anchor.lat, lng: anchor.lng }, fade };
+export function showCountryOutline(key, anchor, fade, onComplete) {
+  countryOutlineWant = { key, anchor: anchor && { lat: anchor.lat, lng: anchor.lng }, fade, onComplete };
   if (countryData) placeCountryOutline(countryOutlineWant);
 }
 
@@ -264,15 +264,15 @@ export function showRegionOutline(key, anchor, fade) {
   if (stateData) placeRegionOutline(regionOutlineWant);
 }
 
-export function showExtentOutline(item, fade) {
+export function showExtentOutline(item, fade, onComplete) {
   clearExtentOutline();
   const lines = extentLines(item);
-  if (!lines.length) return;
+  if (!lines.length) { onComplete?.(); return; }
   const built = buildCountryOutline(lines);
   // Extent outlines draw themselves on segment by segment over the reveal
   // clock instead of fading in whole (Sean, 2026-12-04). A static or
   // restored reveal (fade false) starts complete.
-  extentOutline = { ...built, reveal: fade ? 0 : 1, draw: true };
+  extentOutline = { ...built, reveal: fade ? 0 : 1, draw: true, onComplete };
   if (fade) built.geo.instanceCount = 0;
   globe.add(built.group);
   updateCountryOutline(0);
@@ -327,6 +327,11 @@ function updateOneOutline(o, dt) {
     const pa = projectToScreen(latLngToVec3(b[1], b[0], 1, _cornerA), _cornerA);
     const pb = projectToScreen(latLngToVec3(b[3], b[2], 1, _cornerB), _cornerB);
     o.group.visible = Math.hypot(pa.x - pb.x, pa.y - pb.y) >= 12;
+  }
+  if (o.reveal === 1 && o.onComplete) {
+    const onComplete = o.onComplete;
+    o.onComplete = null;
+    onComplete();
   }
 }
 export function updateCountryOutline(dt) {

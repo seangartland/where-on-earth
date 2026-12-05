@@ -5,6 +5,7 @@ import { selectDrawTargets } from '../src/game/draw-selection.js';
 import { readFileSync } from 'node:fs';
 import { angularDistance, lonLatToGlobeVector } from '../src/game/draw-geometry.js';
 import { solveDrawRevealCap } from '../src/game/draw-reveal-framing.js';
+import { startDrawRevealSequence } from '../src/game/draw-reveal-sequence.js';
 
 test('draw sessions contain five diverse targets with no repeated country', () => {
   const targets = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: String(i), source: i < 7 ? 'country' : 'extent', country: i < 7 ? `C${i}` : null, areaKm2: 30000 + i * 10000, boundingCap: { radiusDeg: 10 + i * 3 } }));
@@ -46,4 +47,28 @@ test('draw explainer shows only until its seen flag is stored', () => {
   assert.equal(shouldShowDrawExplainer(localStorage), true);
   localStorage.setItem(DRAW_EXPLAINER_SEEN_KEY, '1');
   assert.equal(shouldShowDrawExplainer(localStorage), false);
+});
+
+test('draw score is prepared at submit and shown after camera arrival and outline completion', () => {
+  const events = [];
+  let arrive;
+  let outlineComplete;
+  startDrawRevealSequence({
+    calculateScore: () => { events.push('score'); return { total: 500 }; },
+    frame: (onArrival) => { events.push('frame'); arrive = onArrival; },
+    showTruth: (onComplete) => { events.push('truth'); outlineComplete = onComplete; },
+    showScore: (score) => events.push(`show:${score.total}`),
+  });
+  assert.deepEqual(events, ['score', 'frame']);
+  arrive();
+  assert.deepEqual(events, ['score', 'frame', 'truth']);
+  outlineComplete();
+  assert.deepEqual(events, ['score', 'frame', 'truth', 'show:500']);
+});
+
+test('draw reveal component lines show displayed scores with explanatory subtitles', () => {
+  const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  assert.match(source, /componentLine\('Size', score\.displayed\.size, sizeFact\)/);
+  assert.match(source, /componentLine\('Shape', score\.displayed\.shape, `\$\{Math\.round\(score\.shape \* 100\)\}% similarity`\)/);
+  assert.match(source, /componentLine\('Location', score\.displayed\.location, `\$\{Math\.round\(score\.raw\.distanceKm\)\.toLocaleString\(\)\} km between centers`\)/);
 });
