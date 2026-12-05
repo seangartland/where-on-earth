@@ -43,7 +43,7 @@ import {
 } from './game/round.js';
 import { scoreGuess } from './game/scoring.js';
 import { setExtentData } from './game/extents.js';
-import { initDrawInteraction } from './game/draw-interaction.js';
+import { initDrawInteraction, refreshDrawPreview } from './game/draw-interaction.js';
 import { initDrawMode } from './modes/draw-mode.js';
 import { extentTest, initExtentTest, extentTestRoundHeader, extentTestRecordGuess, extentTestRevealCard, extentTestNext } from './modes/extent-test.js';
 import { shareResult } from './game/share.js';
@@ -1003,6 +1003,7 @@ function frame() {
   if (pointers.size > 0 && !state.drawInk) applyDrag();
 
   setGlobeQuaternion(globe, state.yaw, state.pitch);
+  refreshDrawPreview();
   // parallax: same yaw/pitch model scaled down (a slerp toward the globe
   // quaternion takes the short way round and flips the sky at yaw = 180 deg)
   setGlobeQuaternion(stars, state.yaw * 0.12, state.pitch * 0.12);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { state } from '../core/state.js';
 import { polygonArea } from './draw-geometry.js';
 import { repairLargestFace, resampleStroke } from './draw-stroke.js';
-import { canvas, globe } from '../globe/scene.js';
+import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
 
@@ -94,6 +94,16 @@ function tickTimer() {
   if (!ui.root.hidden) timerFrame = requestAnimationFrame(tickTimer);
 }
 
+export function refreshDrawPreview() {
+  if (state.gameMode !== 'draw' || state.drawInk || !completed) return;
+  screenPoints = completed.vectors.map((vector) => {
+    const point = projectToScreen(new THREE.Vector3().fromArray(vector), new THREE.Vector3());
+    return [point.x, point.y];
+  });
+  completed.screenPoints = screenPoints.map((point) => [...point]);
+  renderPath(screenPoints, true);
+}
+
 export function beginDrawInteraction({ clue, round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();
@@ -110,10 +120,18 @@ export function initDrawInteraction() {
   ui = {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), round: document.getElementById('draw-round'),
     timer: document.getElementById('draw-timer'), draw: document.getElementById('draw-start'), controls: document.getElementById('draw-controls'),
-    undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), submit: document.getElementById('draw-submit'),
+    undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
   };
   ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; ui.controls.hidden = false; setMessage('Draw one closed loop.'); });
+  ui.move.addEventListener('click', () => {
+    state.drawInk = !state.drawInk;
+    if (state.drawInk) {
+      lockViewInput(); ui.move.textContent = 'Move globe'; setMessage('Draw one closed loop.');
+    } else {
+      ui.move.textContent = 'Resume drawing'; setMessage('Move the globe, then resume drawing.');
+    }
+  });
   ui.clear.addEventListener('click', clear);
   ui.undo.addEventListener('click', () => {
     if (!history.length) return; completed = history.pop(); screenPoints = completed.screenPoints.map((p) => [...p]);
