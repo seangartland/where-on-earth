@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
 
@@ -15,4 +16,15 @@ test('crossed strokes are detected and repaired to one face', () => {
   const repaired = repairLargestFace(points, vectors);
   assert.equal(repaired.repaired, true);
   assert.ok(repaired.points.length >= 2);
+});
+
+test('ink mode locks every shared globe control path', () => {
+  const stateSource = readFileSync(new URL('../src/core/state.js', import.meta.url), 'utf8');
+  const pinSource = readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
+  const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(stateSource, /viewInputLocked = \(\) => state\.gameMode === 'draw' && state\.drawInk/);
+  assert.equal((pinSource.match(/if \(viewInputLocked\(\)\) return;/g) || []).length, 5);
+  assert.match(pinSource, /export function lockViewInput\(\) \{[\s\S]*resetInput\(\);[\s\S]*state\.targetDist = state\.dist;/);
+  assert.match(mainSource, /pointers\.size === 0 && !state\.drawInk/);
+  assert.match(mainSource, /if \(!state\.drawInk\) \{[\s\S]*state\.dist =/);
 });

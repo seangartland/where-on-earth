@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { DEG, FOV, MIN_DIST, PITCH_LIMIT, MAX_SPIN, TAP_MAX_MS, GUESS_TAP_MAX_MS, TAP_MAX_MOVE } from '../core/config.js';
 import { clamp } from '../core/math.js';
-import { state } from '../core/state.js';
+import { state, viewInputLocked } from '../core/state.js';
 import {
   PIN_COLOR, ANSWER_COLOR, latLngToVec3, vec3ToLatLng, setGlobeQuaternion, canvas, hud, renderer, camera, globe, pointers, radPerPx,
 } from './scene.js';
@@ -490,6 +490,7 @@ function resetAnchor() {
 // Move the view so the grabbed point follows the finger centroid. Runs on
 // pointer moves and every frame (a pinch zoom shifts the mapping between moves).
 export function applyDrag() {
+  if (viewInputLocked()) return;
   const c = centroid();
   // At the limit the exact solve can still hold a point by whirling yaw about
   // the nearby pole, so stay on screen deltas until the drag tilts back off it.
@@ -511,6 +512,13 @@ function resetInput() {
   samples = [];
   grab = grabWorld = dragAt = null;
   canvas.classList.remove('dragging');
+}
+
+export function lockViewInput() {
+  resetInput();
+  state.vYaw = state.vPitch = state.autoSpin = 0;
+  state.revealView = null;
+  state.targetDist = state.dist;
 }
 
 function recordSample() {
@@ -537,7 +545,7 @@ export function initPin(main) {
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   resize();
   canvas.addEventListener('pointerdown', (e) => {
-    if (state.gameMode === 'draw' && state.drawInk) return;
+    if (viewInputLocked()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.delete(e.pointerId); // a stale entry under a reused id
@@ -555,7 +563,7 @@ export function initPin(main) {
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (state.gameMode === 'draw' && state.drawInk) return;
+    if (viewInputLocked()) return;
     const p = pointers.get(e.pointerId);
     if (!p) return;
     p.x = e.clientX;
@@ -579,7 +587,7 @@ export function initPin(main) {
   });
 
   function endPointer(e) {
-    if (state.gameMode === 'draw' && state.drawInk) return;
+    if (viewInputLocked()) return;
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     const now = performance.now();
@@ -622,7 +630,7 @@ export function initPin(main) {
   canvas.addEventListener(
     'wheel',
     (e) => {
-      if (state.gameMode === 'draw' && state.drawInk) return;
+      if (viewInputLocked()) return;
       e.preventDefault();
       traceMark('input-wheel', { deltaY: e.deltaY });
       const unit = e.deltaMode === 1 ? 0.05 : e.ctrlKey ? 0.012 : 0.0015;

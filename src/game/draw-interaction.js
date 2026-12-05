@@ -4,6 +4,7 @@ import { polygonArea } from './draw-geometry.js';
 import { repairLargestFace, resampleStroke } from './draw-stroke.js';
 import { canvas, globe } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
+import { lockViewInput } from '../globe/pin.js';
 
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
@@ -112,7 +113,7 @@ export function initDrawInteraction() {
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
   };
-  ui.draw.addEventListener('click', () => { state.drawInk = true; ui.draw.hidden = true; ui.controls.hidden = false; setMessage('Draw one closed loop.'); });
+  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; ui.controls.hidden = false; setMessage('Draw one closed loop.'); });
   ui.clear.addEventListener('click', clear);
   ui.undo.addEventListener('click', () => {
     if (!history.length) return; completed = history.pop(); screenPoints = completed.screenPoints.map((p) => [...p]);
