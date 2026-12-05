@@ -55,3 +55,8 @@ export function boundingCap(ring, center = sphericalCentroid(ring)) {
 }
 
 export function equivalentRadius(areaKm2) { return Math.sqrt(areaKm2 / Math.PI); }
+
+export function polygonArea(points, radius = EARTH_RADIUS_KM) {
+  const ring = points.map((point) => point.length === 3 ? vectorToLonLat(point) : point);
+  return sphericalRingArea(ring, radius);
+}
