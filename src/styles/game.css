@@ -87,7 +87,11 @@ body {
 .draw-message { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); left: 20px; margin: 0; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
 .draw-message.warning { color: #ffd18a; }
 .draw-start, .draw-controls { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); left: 50%; transform: translateX(-50%); pointer-events: auto; }
-.draw-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; max-width: calc(100vw - 28px); }
+.draw-controls { display: grid; width: min(362px, calc(100vw - 28px)); gap: 8px; }
+.draw-controls__hint { min-height: 20px; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
+.draw-controls__row { display: flex; justify-content: center; gap: 9px; }
+.draw-controls__row > button { flex: 1 1 auto; }
+.draw-controls__row:first-of-type > button { max-width: 176px; }
 .draw-controls button { min-height: 48px; padding: 0 18px; border: 1px solid rgba(var(--rgb-line),.3); border-radius: 999px; background: rgba(5,12,29,.9); color: var(--ink-body); font: inherit; font-weight: 800; }
 .draw-controls .primary { background: var(--ink-btn); color: #071426; }
 .draw-controls button:disabled { opacity: .42; }

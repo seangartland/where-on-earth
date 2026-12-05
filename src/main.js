@@ -991,6 +991,15 @@ function frame() {
     if (pinch) state.dist = state.targetDist;
     else state.dist = 1 + Math.exp(damp(Math.log(state.dist - 1), Math.log(state.targetDist - 1), 9, dt));
   }
+  const yawDifference = state.revealView ? Math.atan2(Math.sin(state.yaw - state.revealView.yaw), Math.cos(state.yaw - state.revealView.yaw)) : Infinity;
+  if (state.revealArrival && state.revealView
+    && Math.abs(yawDifference) < 0.005
+    && Math.abs(state.pitch - state.revealView.pitch) < 0.005
+    && Math.abs(state.dist - state.targetDist) < 0.01) {
+    const onArrival = state.revealArrival;
+    state.revealArrival = null;
+    onArrival();
+  }
   applyCameraNear();
   // Outlines float 0.002 above the globe so they never sink into its facets.
   // Near the ground that lift shows as parallax against the fill and pins, so

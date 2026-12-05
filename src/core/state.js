@@ -16,6 +16,7 @@ export const state = {
   dist: 6,
   targetDist: 3,
   revealView: null,
+  revealArrival: null,
   autoSpin: AUTO_SPIN,
   fitDist: 3,
   maxDist: 4.5,

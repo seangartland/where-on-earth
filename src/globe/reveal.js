@@ -329,6 +329,7 @@ export function clearReveal() {
   clearRegionOutline();
   clearExtentOutline();
   state.revealView = null;
+  state.revealArrival = null;
   for (const pin of pins) pin.release();
   state.activePin = -1;
   host.clearPendingGuess();
@@ -1149,7 +1150,7 @@ export function frameRevealPoints(a, b, strip = revealStrip()) {
 // Frame a spherical cap by treating its opposite rim points as the reveal
 // endpoints. The point solver's circular clearance then leaves the whole cap
 // visible with the same camera damping as every other reveal.
-export function frameRevealCap(cap, strip = revealStrip()) {
+export function frameRevealCap(cap, strip = revealStrip(), onArrival = null) {
   const center = new THREE.Vector3(...cap.center).normalize();
   const reference = Math.abs(center.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
   const tangent = new THREE.Vector3().crossVectors(reference, center).normalize();
@@ -1157,6 +1158,7 @@ export function frameRevealCap(cap, strip = revealStrip()) {
   const a = center.clone().multiplyScalar(Math.cos(radius)).addScaledVector(tangent, Math.sin(radius));
   const b = center.clone().multiplyScalar(Math.cos(radius)).addScaledVector(tangent, -Math.sin(radius));
   frameRevealPoints(a, b, strip);
+  state.revealArrival = onArrival;
 }
 
 // North-up reveals preserve the player's pitch and rotate only around the

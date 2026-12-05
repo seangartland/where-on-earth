@@ -99,6 +99,7 @@ export function beginDrawInteraction({ clue, round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
+  ui.message.hidden = false;
   ui.root.hidden = false; ui.draw.hidden = false; ui.controls.hidden = true;
 }
 
@@ -111,15 +112,15 @@ export function initDrawInteraction() {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), round: document.getElementById('draw-round'),
     draw: document.getElementById('draw-start'), controls: document.getElementById('draw-controls'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
-    message: document.getElementById('draw-message'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
+    message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
   };
-  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; ui.controls.hidden = false; setMessage('Draw one closed loop.'); });
+  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; ui.message.hidden = true; ui.controls.hidden = false; ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.'); });
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;
     if (state.drawInk) {
-      lockViewInput(); ui.move.textContent = 'Move globe'; setMessage('Draw one closed loop.');
+      lockViewInput(); ui.move.textContent = 'Move globe'; ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.');
     } else {
-      ui.move.textContent = 'Resume drawing'; setMessage('Move the globe, then resume drawing.');
+      ui.move.textContent = 'Resume drawing'; ui.controlMessage.textContent = 'Drag to spin · Pinch to zoom'; setMessage('Drag to spin · Pinch to zoom');
     }
   });
   ui.clear.addEventListener('click', clear);

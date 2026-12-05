@@ -3,6 +3,8 @@ import test from 'node:test';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../src/game/draw-explainer.js';
 import { selectDrawTargets } from '../src/game/draw-selection.js';
 import { readFileSync } from 'node:fs';
+import { angularDistance, lonLatToGlobeVector } from '../src/game/draw-geometry.js';
+import { solveDrawRevealCap } from '../src/game/draw-reveal-framing.js';
 
 test('draw sessions contain five diverse targets with no repeated country', () => {
   const targets = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: String(i), source: i < 7 ? 'country' : 'extent', country: i < 7 ? `C${i}` : null, areaKm2: 30000 + i * 10000, boundingCap: { radiusDeg: 10 + i * 3 } }));
@@ -12,11 +14,30 @@ test('draw sessions contain five diverse targets with no repeated country', () =
   assert.equal(new Set(selected.filter((x) => x.country).map((x) => x.country)).size, 3);
 });
 
-test('draw reveal frames the padded cap covering the submitted stroke and target', () => {
-  const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
-  assert.match(source, /const drawingCap = boundingCap\(vectors\.map\(vectorToLonLat\)\);/);
-  assert.match(source, /const cap = combinedBoundingCap\(drawingCap, targetCap\);/);
-  assert.match(source, /host\.frameRevealCap\(\{ \.\.\.cap, radiusDeg: Math\.min\(80, cap\.radiusDeg \+ 4\) \}\);/);
+const drawTargets = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url))).targets;
+const degreesBetween = (a, b) => angularDistance(a, b) * 180 / Math.PI;
+
+test('Afghanistan-adjacent globe strokes frame near the target without the mirrored decode', () => {
+  const target = drawTargets.find((candidate) => candidate.name === 'Afghanistan');
+  const stroke = [[64, 33], [67, 33], [67, 35], [64, 35]].map(lonLatToGlobeVector);
+  const frame = solveDrawRevealCap(target, stroke);
+  assert.ok(degreesBetween(frame.center, target.boundingCap.center) < 4, 'frame should remain at Afghanistan, not its mirrored longitude');
+  assert.ok(frame.radiusDeg < 25, `unexpected wide reveal: ${frame.radiusDeg}`);
+});
+
+test('opposite-side drawing uses the target-favored frame', () => {
+  const target = drawTargets.find((candidate) => candidate.name === 'Afghanistan');
+  const stroke = [[-115, 33], [-112, 33], [-112, 35], [-115, 35]].map(lonLatToGlobeVector);
+  const frame = solveDrawRevealCap(target, stroke);
+  assert.ok(degreesBetween(frame.center, target.boundingCap.center) < 1e-8);
+  assert.equal(frame.radiusDeg, target.boundingCap.radiusDeg + 4);
+});
+
+test('globe-convention stroke decoding does not mirror Afghanistan across Greenwich', () => {
+  const target = drawTargets.find((candidate) => candidate.name === 'Afghanistan');
+  const stroke = [[65, 34], [66, 34], [66, 35], [65, 35]].map(lonLatToGlobeVector);
+  const frame = solveDrawRevealCap(target, stroke);
+  assert.ok(degreesBetween(frame.center, target.boundingCap.center) < 3);
 });
 
 test('draw explainer shows only until its seen flag is stored', () => {

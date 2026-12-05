@@ -1,7 +1,8 @@
 import { state } from '../core/state.js';
 import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
-import { boundingCap, combinedBoundingCap, vectorToLonLat } from '../game/draw-geometry.js';
+import { vectorToLonLat } from '../game/draw-geometry.js';
+import { solveDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 
@@ -43,11 +44,8 @@ function showTruth(target) {
   else host.showExtentOutline({ kind: 'extent', id: target.id.slice(7) }, true);
 }
 
-function frameDrawingReveal(target, vectors) {
-  const drawingCap = boundingCap(vectors.map(vectorToLonLat));
-  const targetCap = target.boundingCap || boundingCap(target.silhouette);
-  const cap = combinedBoundingCap(drawingCap, targetCap);
-  host.frameRevealCap({ ...cap, radiusDeg: Math.min(80, cap.radiusDeg + 4) });
+function frameDrawingReveal(target, vectors, onArrival) {
+  host.frameRevealCap(solveDrawRevealCap(target, vectors), undefined, onArrival);
 }
 
 function reveal(target, stroke) {
@@ -57,15 +55,16 @@ function reveal(target, stroke) {
   path.style.fill = 'rgba(255,79,163,.28)';
   ui.reveal.hidden = false; ui.reveal.classList.add('waiting');
   ui.revealName.textContent = target.name; ui.score.textContent = 'Scoring…'; ui.components.innerHTML = '';
-  frameDrawingReveal(target, stroke.vectors);
-  setTimeout(() => showTruth(target), 0);
+  frameDrawingReveal(target, stroke.vectors, () => showTruth(target));
   setTimeout(() => {
     const score = scoreDrawing(stroke.vectors, target);
     results.push({ target, score }); saveAttempt(target, stroke, score);
     ui.score.textContent = score.total;
-    ui.components.innerHTML = componentLine('Size', score.displayed.size, `${Math.round(score.raw.drawAreaKm2).toLocaleString()} km² drawn`)
-      + componentLine('Shape', score.displayed.shape, 'Normalized overlap')
-      + componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km between centers`);
+    const sizeDifference = Math.round(Math.abs(score.raw.drawAreaKm2 - score.raw.targetAreaKm2) / score.raw.targetAreaKm2 * 100);
+    const sizeFact = sizeDifference === 0 ? 'Same size' : `${sizeDifference}% ${score.raw.drawAreaKm2 > score.raw.targetAreaKm2 ? 'larger' : 'smaller'}`;
+    ui.components.innerHTML = componentLine('Size', sizeFact, `${Math.round(score.raw.drawAreaKm2).toLocaleString()} km² drawn`)
+      + componentLine('Shape', `${Math.round(score.shape * 100)}% similar`, 'Shape overlap')
+      + componentLine('Location', `${Math.round(score.raw.distanceKm).toLocaleString()} km`, 'between centers');
     ui.reveal.classList.remove('waiting'); ui.next.textContent = round === 5 ? 'See results' : 'Next round';
   }, 1100);
 }
