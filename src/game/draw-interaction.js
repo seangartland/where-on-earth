@@ -82,6 +82,7 @@ function syncButtons() {
 
 function clear() {
   completed = null; screenPoints = []; rawVectors = []; renderPath([]); ui.start.hidden = true;
+  ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
   setMessage(state.drawInk ? 'Draw one closed loop.' : 'Position the globe, then tap Draw.'); syncButtons();
 }
 

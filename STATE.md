@@ -28,3 +28,13 @@
 - Added live close preview, 24 px snap-close, minimum point and 1,000 km2 validation, visible largest-face crossing repair, three-stroke Undo, Clear, and Submit.
 - Added a soft elapsed timer that appears after 20 seconds.
 - Verification: `node --test "test/*.mjs"`, 313 passed, 0 failed.
+
+## Phase 4: mode wiring and reveal
+
+- Status: complete
+- Added Draw the Shape to Practice with five name-only rounds, preferring three countries and two extents.
+- Session selection prevents repeated known countries and rejects near-identical area and cap signatures.
+- Reveal keeps the camera fixed for the first beat, fills the player shape magenta, and uses the existing cyan country or extent outline renderer for truth.
+- Added total and component feedback, press-and-hold aligned comparison labeling, local bests, and locally persisted raw unit-vector attempts.
+- Draw remains isolated from Daily, postcards, Passport, and remote account data.
+- Verification: `node --test "test/*.mjs"`, 314 passed, 0 failed.

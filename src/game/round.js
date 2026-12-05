@@ -94,6 +94,14 @@ export function hideScreens() {
   gameEls.survivalHub.hidden = true;
   gameEls.extentTestResults.hidden = true;
   gameEls.extentTestQuit.hidden = true;
+  const drawUi = document.getElementById('draw-ui');
+  const drawReveal = document.getElementById('draw-reveal');
+  const drawResults = document.getElementById('draw-results');
+  if (drawUi) drawUi.hidden = true;
+  if (drawReveal) drawReveal.hidden = true;
+  if (drawResults) drawResults.hidden = true;
+  state.drawInk = false;
+  state.drawStrokeActive = false;
   host.reviewEls.screen.hidden = true;
   if (state.statsScreenEl) state.statsScreenEl.hidden = true;
   if (state.settingsScreenEl) state.settingsScreenEl.hidden = true;

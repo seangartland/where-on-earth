@@ -1,0 +1,91 @@
+import { state } from '../core/state.js';
+import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interaction.js';
+import { scoreDrawing } from '../game/draw-scoring.js';
+import { vectorToLonLat } from '../game/draw-geometry.js';
+import { selectDrawTargets } from '../game/draw-selection.js';
+
+const BEST_KEY = 'where-on-earth-draw-best-v1';
+const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
+let host;
+let pool = [];
+let session = [];
+let results = [];
+let round = 0;
+let ui;
+
+function saveAttempt(target, stroke, score) {
+  let attempts = [];
+  try { attempts = JSON.parse(localStorage.getItem(ATTEMPTS_KEY)) || []; } catch { /* unavailable */ }
+  attempts.push({ at: new Date().toISOString(), targetId: target.id, vectors: stroke.vectors, repaired: stroke.repaired, score });
+  host.safeSetItem(ATTEMPTS_KEY, JSON.stringify(attempts.slice(-100)));
+}
+
+function bestScore() {
+  try { return Math.max(0, Number.parseInt(localStorage.getItem(BEST_KEY), 10) || 0); } catch { return 0; }
+}
+
+function nextRound() {
+  host.clearReveal(); ui.reveal.hidden = true; ui.results.hidden = true;
+  if (round >= session.length) { showResults(); return; }
+  const target = session[round]; round++;
+  host.hideScreens();
+  beginDrawInteraction({ clue: target.name, round, submit: (stroke) => reveal(target, stroke) });
+}
+
+function componentLine(label, value, copy) {
+  return `<li><span>${label}</span><strong>${value}</strong><small>${copy}</small></li>`;
+}
+
+function showTruth(target) {
+  const [lng, lat] = vectorToLonLat(target.centroid);
+  if (target.source === 'country') host.showCountryOutline(target.country, { lat, lng }, true);
+  else host.showExtentOutline({ kind: 'extent', id: target.id.slice(7) }, true);
+}
+
+function reveal(target, stroke) {
+  state.gameMode = 'draw-reveal'; state.drawInk = false; state.drawStrokeActive = false;
+  document.getElementById('draw-controls').hidden = true;
+  const path = document.getElementById('draw-path'); path.classList.add('submitted');
+  path.style.fill = 'rgba(255,79,163,.28)';
+  ui.reveal.hidden = false; ui.reveal.classList.add('waiting');
+  ui.revealName.textContent = target.name; ui.score.textContent = 'Scoring…'; ui.components.innerHTML = '';
+  setTimeout(() => showTruth(target), 0);
+  setTimeout(() => {
+    const score = scoreDrawing(stroke.vectors, target);
+    results.push({ target, score }); saveAttempt(target, stroke, score);
+    ui.score.textContent = `${score.total} · ${score.band}`;
+    ui.components.innerHTML = componentLine('Size', score.displayed.size, `${Math.round(score.raw.drawAreaKm2).toLocaleString()} km² drawn`)
+      + componentLine('Shape', score.displayed.shape, 'Compared after centering, scaling and rotation')
+      + componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km between centers`);
+    ui.reveal.classList.remove('waiting'); ui.next.textContent = round === 5 ? 'See results' : 'Next round';
+  }, 1100);
+}
+
+function showResults() {
+  endDrawInteraction(); host.clearReveal(); host.hideScreens(); state.gameMode = 'draw-results';
+  const total = results.reduce((sum, result) => sum + result.score.total, 0);
+  const prior = bestScore(); const best = Math.max(prior, total); host.safeSetItem(BEST_KEY, String(best));
+  ui.resultScore.textContent = total.toLocaleString(); ui.resultBest.textContent = `Best ${best.toLocaleString()}`;
+  ui.resultList.innerHTML = results.map(({ target, score }) => `<li><span>${target.name}</span><strong>${score.total}</strong></li>`).join('');
+  ui.results.hidden = false;
+}
+
+export function startDrawMode() {
+  if (pool.length < 5) return;
+  session = selectDrawTargets(pool); results = []; round = 0; nextRound();
+}
+
+export function initDrawMode(main) {
+  host = main;
+  ui = {
+    entry: document.getElementById('draw-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
+    score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), next: document.getElementById('draw-next'),
+    compare: document.getElementById('draw-compare'), results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'),
+    resultBest: document.getElementById('draw-result-best'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'),
+  };
+  ui.entry.addEventListener('click', startDrawMode); ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', startDrawMode);
+  const compare = (active) => { ui.reveal.classList.toggle('compare-active', active); ui.compare.textContent = active ? 'Aligned shape comparison' : 'Hold to compare aligned shape'; };
+  ui.compare.addEventListener('pointerdown', () => compare(true));
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => ui.compare.addEventListener(type, () => compare(false)));
+  fetch('assets/draw-targets.json').then((response) => response.json()).then((data) => { pool = data.targets || []; ui.entry.disabled = pool.length < 5; }).catch(() => {});
+}
