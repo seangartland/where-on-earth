@@ -365,7 +365,7 @@ export function revealGuess(guess, restoring = false) {
       correctPin.drop(b);
       answerLine.visible = true;
       frameNorthUpRevealPoints(a, b);
-      showCountryOutline(countryKey(answer), answer, false);
+      if (answer.kind !== 'extent') showCountryOutline(countryKey(answer), answer, false);
       showExtentOutline(answer, false);
     } else {
       ({ a, b } = placeRevealVisual(guess, answer));
@@ -487,7 +487,8 @@ export function pvpRevealTimeout(answer) {
   const b = latLngToVec3(answer.lat, answer.lng);
   correctPin.drop(b);
   frameRevealPoints(b, b);
-  showCountryOutline(countryKey(answer), answer, false);
+  if (answer.kind === 'extent') showExtentOutline(answer, false);
+  else { showCountryOutline(countryKey(answer), answer, false); showExtentOutline(answer, false); }
   startRevealBeat(b, b, false);
 }
 

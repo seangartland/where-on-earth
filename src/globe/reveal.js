@@ -379,10 +379,18 @@ export function buildAnswerPath(guess, answer) {
 }
 
 // The answer's borders: its country, plus its state inside it when the
-// answer is a US city (regionKey is null for landmarks by design). Also
+// answer is a US city (regionKey is null for landmarks by design). Extent
+// answers show only their extent outline, never the country border too
+// (Sean, 2026-12-04): both at once reads as two answers. Also
 // used by the results review recap (Sean, 2026-11-09) so friend pins can
 // be judged in or out of the correct country at a glance.
 export function showAnswerOutlines(item, fade) {
+  if (item.kind === 'extent') {
+    clearCountryOutline();
+    showExtentOutline(item, fade);
+    clearRegionOutline();
+    return;
+  }
   showCountryOutline(countryKey(item), item, fade);
   showExtentOutline(item, fade);
   const rk = regionKey(item);
