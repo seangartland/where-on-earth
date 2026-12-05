@@ -13,6 +13,18 @@ export function vectorToLonLat([x, y, z]) {
   return [Math.atan2(z, x) / RAD, Math.asin(y / n) / RAD];
 }
 
+// Globe-local vectors use Three.js's texture orientation, which mirrors the
+// longitude axis from the geometry convention used by draw target assets.
+export function globeVectorToLonLat([x, y, z]) {
+  const n = Math.hypot(x, y, z) || 1;
+  return [Math.atan2(-z, x) / RAD, Math.asin(y / n) / RAD];
+}
+
+export function lonLatToGlobeVector([lng, lat]) {
+  const [x, y, z] = lonLatToVector([lng, lat]);
+  return [x, y, -z];
+}
+
 export function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
 export function angularDistance(a, b) {
