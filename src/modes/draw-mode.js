@@ -1,12 +1,8 @@
 import { state } from '../core/state.js';
 import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
-<<<<<<< HEAD
 import { boundingCap, combinedBoundingCap, vectorToLonLat } from '../game/draw-geometry.js';
-=======
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
-import { vectorToLonLat } from '../game/draw-geometry.js';
->>>>>>> 3da53e0b89df036014728bbcbd897daa25af15e2
 import { selectDrawTargets } from '../game/draw-selection.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
@@ -120,8 +116,6 @@ export function initDrawMode(main) {
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
   ui.entry.addEventListener('click', startDrawMode); ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', startDrawMode);
-<<<<<<< HEAD
-=======
   ui.explainerStart.addEventListener('click', beginDrawSession);
   ui.explainerClose.addEventListener('click', dismissDrawExplainer);
   ui.explainerScrim.addEventListener('click', dismissDrawExplainer);
@@ -131,6 +125,5 @@ export function initDrawMode(main) {
       dismissDrawExplainer();
     }
   });
->>>>>>> 3da53e0b89df036014728bbcbd897daa25af15e2
   fetch('assets/draw-targets.json').then((response) => response.json()).then((data) => { pool = data.targets || []; ui.entry.disabled = pool.length < 5; }).catch(() => {});
 }
