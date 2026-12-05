@@ -65,3 +65,10 @@ test('draw score is prepared at submit and shown after camera arrival and outlin
   outlineComplete();
   assert.deepEqual(events, ['score', 'frame', 'truth', 'show:500']);
 });
+
+test('draw reveal component lines show displayed scores with explanatory subtitles', () => {
+  const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  assert.match(source, /componentLine\('Size', score\.displayed\.size, sizeFact\)/);
+  assert.match(source, /componentLine\('Shape', score\.displayed\.shape, `\$\{Math\.round\(score\.shape \* 100\)\}% similarity`\)/);
+  assert.match(source, /componentLine\('Location', score\.displayed\.location, `\$\{Math\.round\(score\.raw\.distanceKm\)\.toLocaleString\(\)\} km between centers`\)/);
+});

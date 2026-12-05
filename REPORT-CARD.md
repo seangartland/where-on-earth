@@ -13,3 +13,7 @@ I measured the real `scoreDrawing` path after a warm-up, using a perfect target 
 ## Phone checks for Sean
 
 Verify the header button's visual alignment, safe-area spacing, and touch target on the phone. Also verify the score becomes visible immediately after the outline finishes on a few country and extent rounds.
+
+## F. Component line layout
+
+The reveal card now displays the three component scores on the 1,000-point scale. Its subtitles provide the size fact, shape similarity percentage, and rounded center-to-center distance.

@@ -65,9 +65,9 @@ function reveal(target, stroke) {
     ui.score.textContent = score.total;
     const sizeDifference = Math.round(Math.abs(score.raw.drawAreaKm2 - score.raw.targetAreaKm2) / score.raw.targetAreaKm2 * 100);
     const sizeFact = sizeDifference === 0 ? 'Same size' : `${sizeDifference}% ${score.raw.drawAreaKm2 > score.raw.targetAreaKm2 ? 'larger' : 'smaller'}`;
-    ui.components.innerHTML = componentLine('Size', sizeFact, `${Math.round(score.raw.drawAreaKm2).toLocaleString()} km² drawn`)
-      + componentLine('Shape', `${Math.round(score.shape * 100)}% similar`, 'Shape overlap')
-      + componentLine('Location', `${Math.round(score.raw.distanceKm).toLocaleString()} km`, 'between centers');
+    ui.components.innerHTML = componentLine('Size', score.displayed.size, sizeFact)
+      + componentLine('Shape', score.displayed.shape, `${Math.round(score.shape * 100)}% similarity`)
+      + componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km between centers`);
     ui.reveal.classList.remove('waiting'); ui.next.textContent = round === 5 ? 'See results' : 'Next round';
     },
   });
