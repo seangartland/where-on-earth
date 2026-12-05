@@ -976,10 +976,10 @@ function frame() {
     state.vYaw *= decay;
     state.vPitch *= decay;
 
-    // gentle idle drift until a pin is placed; cut on touch, eases back in
+    // gentle idle drift on the Home Screen; cut on touch, eases back in
     // after a 7 s pause (any fling has long decayed by then)
     const idle = state.lastInteraction < 0 || performance.now() - state.lastInteraction > 7000;
-    state.autoSpin = damp(state.autoSpin, idle && state.activePin < 0 && state.gameMode !== 'review' ? AUTO_SPIN : 0, 0.8, dt);
+    state.autoSpin = damp(state.autoSpin, idle && state.gameMode === 'start' ? AUTO_SPIN : 0, 0.8, dt);
     state.yaw += state.autoSpin * dt;
   }
 

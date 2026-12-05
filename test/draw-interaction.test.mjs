@@ -28,3 +28,8 @@ test('ink mode locks every shared globe control path', () => {
   assert.match(mainSource, /pointers\.size === 0 && !state\.drawInk/);
   assert.match(mainSource, /if \(!state\.drawInk\) \{[\s\S]*state\.dist =/);
 });
+
+test('idle drift is limited to the Home Screen', () => {
+  const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(mainSource, /idle && state\.gameMode === 'start' \? AUTO_SPIN : 0/);
+});
