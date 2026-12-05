@@ -3,7 +3,7 @@ import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interacti
 import { scoreDrawing } from '../game/draw-scoring.js';
 import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { vectorToLonLat } from '../game/draw-geometry.js';
-import { solveDrawRevealCap } from '../game/draw-reveal-framing.js';
+import { solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 
@@ -47,7 +47,7 @@ function showTruth(target, onComplete) {
 }
 
 function frameDrawingReveal(target, vectors, onArrival) {
-  host.frameRevealCap(solveDrawRevealCap(target, vectors), undefined, onArrival);
+  host.frameRevealCap(solveGlobeDrawRevealCap(target, vectors), undefined, onArrival);
 }
 
 function reveal(target, stroke) {

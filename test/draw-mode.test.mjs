@@ -3,8 +3,8 @@ import test from 'node:test';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../src/game/draw-explainer.js';
 import { selectDrawTargets } from '../src/game/draw-selection.js';
 import { readFileSync } from 'node:fs';
-import { angularDistance, lonLatToGlobeVector } from '../src/game/draw-geometry.js';
-import { solveDrawRevealCap } from '../src/game/draw-reveal-framing.js';
+import { angularDistance, globeVectorToLonLat, lonLatToGlobeVector } from '../src/game/draw-geometry.js';
+import { solveDrawRevealCap, solveGlobeDrawRevealCap } from '../src/game/draw-reveal-framing.js';
 import { startDrawRevealSequence } from '../src/game/draw-reveal-sequence.js';
 
 test('draw sessions contain five diverse targets with no repeated country', () => {
@@ -50,6 +50,27 @@ test('globe-convention stroke decoding does not mirror Afghanistan across Greenw
   const stroke = [[65, 34], [66, 34], [66, 35], [65, 35]].map(lonLatToGlobeVector);
   const frame = solveDrawRevealCap(target, stroke);
   assert.ok(degreesBetween(frame.center, target.boundingCap.center) < 3);
+});
+
+const dominicanRepublic = drawTargets.find((candidate) => candidate.name === 'Dominican Republic');
+const dominicanStroke = [[-71, 18], [-69, 18], [-69, 20], [-71, 20]].map(lonLatToGlobeVector);
+
+test('real Dominican Republic framing crosses the asset cap into globe space', () => {
+  const frame = solveGlobeDrawRevealCap(dominicanRepublic, dominicanStroke);
+  const [lon, lat] = globeVectorToLonLat(frame.center);
+  assert.ok(Math.abs(lon + 70) < 3, `framed longitude ${lon} should be near Dominican Republic`);
+  assert.ok(Math.abs(lat - 19) < 3, `framed latitude ${lat} should be near Dominican Republic`);
+  assert.ok(frame.radiusDeg < 25, `unexpected wide reveal: ${frame.radiusDeg}`);
+});
+
+test('real Dominican Republic far drawing retains the target-favored globe frame', () => {
+  const farStroke = [[70, 18], [72, 18], [72, 20], [70, 20]].map(lonLatToGlobeVector);
+  const frame = solveGlobeDrawRevealCap(dominicanRepublic, farStroke);
+  const [lon, lat] = globeVectorToLonLat(frame.center);
+  assert.ok(Math.abs(lon + 70) < 3, `framed longitude ${lon} should be near Dominican Republic`);
+  assert.ok(Math.abs(lat - 19) < 3, `framed latitude ${lat} should be near Dominican Republic`);
+  assert.ok(frame.radiusDeg < 25, `unexpected wide reveal: ${frame.radiusDeg}`);
+  assert.equal(frame.radiusDeg, dominicanRepublic.boundingCap.radiusDeg + 4);
 });
 
 test('draw explainer shows only until its seen flag is stored', () => {
