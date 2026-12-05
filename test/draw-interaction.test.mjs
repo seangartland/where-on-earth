@@ -29,14 +29,30 @@ test('ink mode locks every shared globe control path', () => {
   assert.match(mainSource, /if \(!state\.drawInk\) \{[\s\S]*state\.dist =/);
 });
 
-test('draw repositioning and reveal reproject the saved geographic shape', () => {
+test('draw segments stay in progress until they close at their starting point', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(interactionSource, /const closesLoop = screenPoints\.length >= 3 && Math\.hypot\([\s\S]*?<= SNAP_PX;/);
+  assert.match(interactionSource, /if \(!closesLoop\) \{[\s\S]*?Keep drawing and close the loop at the start point\.[\s\S]*?renderPath\(\);[\s\S]*?syncButtons\(\);[\s\S]*?return;/);
+  assert.match(interactionSource, /if \(!inProgress\) \{ screenPoints = \[\]; rawVectors = \[\]; segmentStarts = \[\]; \}/);
+  assert.match(interactionSource, /inProgress = true; segmentStarts\.push\(screenPoints\.length\); accept\(event\);/);
+  assert.match(interactionSource, /if \(inProgress\) \{[\s\S]*?const start = segmentStarts\.pop\(\);[\s\S]*?screenPoints = screenPoints\.slice\(0, start\); rawVectors = rawVectors\.slice\(0, start\);/);
+  assert.match(interactionSource, /ui\.submit\.disabled = !completed \|\| inProgress;/);
+});
+
+test('draw repositioning reprojects both working and completed geographic shapes', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(pageSource, /id="draw-move"[^>]*>Move globe<\/button>/);
   assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*Resume drawing/);
-  assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*!completed \|\| state\.drawInk \|\| !\['draw', 'draw-reveal'\]\.includes\(state\.gameMode\)[\s\S]*completed\.vectors\.map[\s\S]*projectToScreen/);
+  assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*\(!completed && !inProgress\)[\s\S]*const vectors = inProgress \? rawVectors : completed\.vectors;[\s\S]*projectToScreen\(inProgress \? vector : new THREE\.Vector3\(\)\.fromArray\(vector\)[\s\S]*renderPath\(screenPoints, !inProgress\);/);
   assert.match(mainSource, /setGlobeQuaternion\(globe, state\.yaw, state\.pitch\);\s*refreshDrawPreview\(\);/);
+});
+
+test('a completed loop enters history only when a fresh loop finalizes', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(interactionSource, /if \(completed\) history\.push\(completed\);[\s\S]*completed = \{ vectors/);
+  assert.match(interactionSource, /if \(!history\.length\) return; completed = history\.pop\(\);/);
 });
 
 test('draw rounds have no timer or comparison control', () => {
