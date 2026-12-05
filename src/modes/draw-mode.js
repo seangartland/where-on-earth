@@ -41,6 +41,7 @@ function componentLine(label, value, copy) {
 function showTruth(target) {
   const [lng, lat] = vectorToLonLat(target.centroid);
   if (target.source === 'country') host.showCountryOutline(target.country, { lat, lng }, true);
+  else if (target.source === 'state') host.showRegionOutline(`US-${target.stateCode}`, { lat, lng }, true);
   else host.showExtentOutline({ kind: 'extent', id: target.id.slice(7) }, true);
 }
 

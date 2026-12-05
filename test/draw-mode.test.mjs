@@ -14,6 +14,17 @@ test('draw sessions contain five diverse targets with no repeated country', () =
   assert.equal(new Set(selected.filter((x) => x.country).map((x) => x.country)).size, 3);
 });
 
+test('seeded draw sessions contain at most one US state', () => {
+  let seed = 1;
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  for (let session = 0; session < 500; session++) {
+    const selected = selectDrawTargets(drawTargets, random);
+    assert.ok(selected.filter((target) => target.source === 'state').length <= 1, `session ${session}`);
+    assert.equal(new Set(selected.filter((target) => target.country).map((target) => target.country)).size,
+      selected.filter((target) => target.country).length, `session ${session}`);
+  }
+});
+
 const drawTargets = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url))).targets;
 const degreesBetween = (a, b) => angularDistance(a, b) * 180 / Math.PI;
 
