@@ -222,7 +222,7 @@ export function buildCountryOutline(lines) {
     group.add(mesh);
     return mat;
   });
-  return { group, mats, geo };
+  return { group, mats, geo, segments: pos.length / 6 };
 }
 
 export function placeCountryOutline({ key, anchor, fade }) {
@@ -269,7 +269,11 @@ export function showExtentOutline(item, fade) {
   const lines = extentLines(item);
   if (!lines.length) return;
   const built = buildCountryOutline(lines);
-  extentOutline = { ...built, reveal: fade ? 0 : 1 };
+  // Extent outlines draw themselves on segment by segment over the reveal
+  // clock instead of fading in whole (Sean, 2026-12-04). A static or
+  // restored reveal (fade false) starts complete.
+  extentOutline = { ...built, reveal: fade ? 0 : 1, draw: true };
+  if (fade) built.geo.instanceCount = 0;
   globe.add(built.group);
   updateCountryOutline(0);
 }
@@ -309,7 +313,13 @@ function updateOneOutline(o, dt) {
   if (!o) return;
   if (o.reveal < 1) o.reveal = Math.min(1, o.reveal + dt / 1.1);
   const ease = 1 - Math.pow(1 - o.reveal, 3);
-  o.mats.forEach((m) => { m.opacity = ease * m.userData.baseOpacity; });
+  if (o.draw) {
+    // Draw-on: segments appear in order along the outline at full opacity.
+    o.geo.instanceCount = Math.round(ease * o.segments);
+    o.mats.forEach((m) => { m.opacity = m.userData.baseOpacity; });
+  } else {
+    o.mats.forEach((m) => { m.opacity = ease * m.userData.baseOpacity; });
+  }
   // Under 12 css px across, an outline is a squiggle under the pin: hide it.
   // Only small countries can get there (2,000 km spans 29 px at the widest framing).
   if (o.geom?.diagKm < 2000) {
