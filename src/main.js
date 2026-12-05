@@ -32,7 +32,7 @@ import {
   initPin, Pin, makeBadgeTexture, pins, correctPin, pinch, applyDrag, sphereHit, nearAngle,
 } from './globe/pin.js';
 import {
-  initReveal, answerLine, answerLineMaterial, peekSlot, timeScale, clearReveal, buildAnswerPath, placeRevealVisual, frameRevealPoints,
+  initReveal, answerLine, answerLineMaterial, peekSlot, timeScale, clearReveal, buildAnswerPath, placeRevealVisual, frameRevealPoints, frameRevealCap,
   frameNorthUpRevealPoints, frameAnswerCenteredRevealPoints, showRevealSheet, showLineLabel, startRevealBeat,
   beginBullseyeReveal, beginTravelReveal, whenPostcardDone, travelView, routeAxis, routeRadius, safeStrip, applyCameraNear,
   updateTravelAnimation, travelPinScale, updateLineLabel,
@@ -320,6 +320,7 @@ const modeHost = {
   latLngToVec3,
   buildAnswerPath,
   frameRevealPoints,
+  frameRevealCap,
   showCountryOutline,
   showExtentOutline,
   startRevealBeat,

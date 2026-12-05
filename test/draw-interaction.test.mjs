@@ -29,14 +29,23 @@ test('ink mode locks every shared globe control path', () => {
   assert.match(mainSource, /if \(!state\.drawInk\) \{[\s\S]*state\.dist =/);
 });
 
-test('draw repositioning suspends ink capture and reprojects the saved geographic shape', () => {
+test('draw repositioning and reveal reproject the saved geographic shape', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(pageSource, /id="draw-move"[^>]*>Move globe<\/button>/);
   assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*Resume drawing/);
-  assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*state\.drawInk \|\| !completed[\s\S]*completed\.vectors\.map[\s\S]*projectToScreen/);
+  assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*!completed \|\| state\.drawInk \|\| !\['draw', 'draw-reveal'\]\.includes\(state\.gameMode\)[\s\S]*completed\.vectors\.map[\s\S]*projectToScreen/);
   assert.match(mainSource, /setGlobeQuaternion\(globe, state\.yaw, state\.pitch\);\s*refreshDrawPreview\(\);/);
+});
+
+test('draw rounds have no timer or comparison control', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  const modeSource = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(interactionSource, /timer|roundStartedAt|tickTimer/);
+  assert.doesNotMatch(modeSource, /draw-compare|compare-active|Hold to compare/);
+  assert.doesNotMatch(pageSource, /draw-timer|draw-compare|Hold to compare/);
 });
 
 test('idle drift is limited to the Home Screen', () => {

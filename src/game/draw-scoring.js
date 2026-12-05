@@ -135,7 +135,7 @@ export function scoreDrawing(draw, target, options = {}) {
   const total = totalDrawScore(size, shape.score, proximity);
   return {
     total, band: drawScoreBand(total), size, shape: shape.score, proximity,
-    displayed: { size: Math.round(size * 100), shape: Math.round(shape.score * 100), location: Math.round(proximity * 100) },
+    displayed: { size: Math.round(size * 1000), shape: Math.round(shape.score * 1000), location: Math.round(proximity * 1000) },
     raw: { drawAreaKm2, targetAreaKm2, distanceKm, twistDeg: shape.twistDeg, rasterResolution: shape.resolution, fallback: Boolean(shape.fallback) },
   };
 }
