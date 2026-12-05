@@ -63,6 +63,7 @@ async function fixture(t) {
   await DB.exec(readFileSync(new URL('../migrations/0006_achievement_community.sql', import.meta.url), 'utf8'));
   await DB.exec(readFileSync(new URL('../migrations/0007_progression_integrity.sql', import.meta.url), 'utf8'));
   await DB.exec(readFileSync(new URL('../migrations/0008_referral_credits.sql', import.meta.url), 'utf8'));
+  await DB.exec(readFileSync(new URL('../migrations/0010_draw_ink.sql', import.meta.url), 'utf8'));
   return { DB };
 }
 
@@ -443,6 +444,17 @@ test('open-field remains a selectable banner', async (t) => {
   const updated = await post(env, 'a', '/v1/progression/loadout', { cardId: 'open-field' });
   assert.equal(updated.status, 200);
   assert.equal(updated.body.loadout.cardId, 'open-field');
+});
+
+test('outline loadouts honor level and achievement gates', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await name(env, 'a', 'Ana');
+  assert.equal((await post(env, 'a', '/v1/progression/loadout', { outlineId: 'ink-blue' })).status, 403);
+  await env.DB.prepare(`INSERT INTO xp_ledger (account_id, source_type, source_key, amount, created_at) VALUES (?, ?, ?, ?, ?)`).bind('a', 'test', 'level-five', 520, 1).run();
+  assert.equal((await post(env, 'a', '/v1/progression/loadout', { outlineId: 'ink-blue' })).status, 200);
+  assert.equal((await post(env, 'a', '/v1/progression/loadout', { outlineId: 'ink-lime' })).status, 403);
+  await env.DB.prepare(`INSERT INTO user_achievements (account_id, achievement_id, earned_at, qualifying_key) VALUES (?, ?, ?, ?)`).bind('a', 'sharp-eye', 1, 'test').run();
+  assert.equal((await post(env, 'a', '/v1/progression/loadout', { outlineId: 'ink-lime' })).status, 200);
 });
 
 test('referral payout: pending on accept, 25 XP on the invitee\'s first canonical Daily, nothing on the second', async (t) => {
