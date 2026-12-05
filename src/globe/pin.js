@@ -537,6 +537,7 @@ export function initPin(main) {
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   resize();
   canvas.addEventListener('pointerdown', (e) => {
+    if (state.gameMode === 'draw' && state.drawInk) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.delete(e.pointerId); // a stale entry under a reused id
@@ -554,6 +555,7 @@ export function initPin(main) {
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (state.gameMode === 'draw' && state.drawInk) return;
     const p = pointers.get(e.pointerId);
     if (!p) return;
     p.x = e.clientX;
@@ -577,6 +579,7 @@ export function initPin(main) {
   });
 
   function endPointer(e) {
+    if (state.gameMode === 'draw' && state.drawInk) return;
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     const now = performance.now();
@@ -619,6 +622,7 @@ export function initPin(main) {
   canvas.addEventListener(
     'wheel',
     (e) => {
+      if (state.gameMode === 'draw' && state.drawInk) return;
       e.preventDefault();
       traceMark('input-wheel', { deltaY: e.deltaY });
       const unit = e.deltaMode === 1 ? 0.05 : e.ctrlKey ? 0.012 : 0.0015;

@@ -1,0 +1,198 @@
+# Draw target pool
+
+Generated from the shipped country topology and extents by `node build/make-draw-targets.mjs`.
+
+Eligible targets: 177 (144 countries, 33 extents)
+
+Rejected records: 178
+
+## Exclusion breakdown
+
+- drawable area below 25,000 km2: 125
+- not polygon geometry: 52
+- editorial oversized-target exclusion: 1
+
+## Multipart treatment
+
+Each polygon record is reduced to its largest connected outer component and holes are filled. The generated asset records the choice in `reduction` for every measured record. This avoids representing scattered components as one drawable loop. The build can be rerun unchanged when new polygon extents arrive.
+
+## Eligible pool
+
+- Afghanistan (country): 642,499 km2, cap 8.2 degrees, single outer component; holes filled
+- Albania (country): 28,279 km2, cap 1.7 degrees, single outer component; holes filled
+- Algeria (country): 2,314,062 km2, cap 12.8 degrees, single outer component; holes filled
+- Angola (country): 1,242,422 km2, cap 8.6 degrees, largest of 3 components; holes filled
+- Argentina (country): 2,761,547 km2, cap 16.3 degrees, largest of 8 components; holes filled
+- Armenia (country): 29,649 km2, cap 1.8 degrees, largest of 2 components; holes filled
+- Australia (country): 7,614,972 km2, cap 20.1 degrees, largest of 94 components; holes filled
+- Austria (country): 83,774 km2, cap 2.7 degrees, single outer component; holes filled
+- Azerbaijan (country): 81,369 km2, cap 2.2 degrees, largest of 6 components; holes filled
+- Bangladesh (country): 133,871 km2, cap 3.6 degrees, largest of 22 components; holes filled
+- Belarus (country): 206,611 km2, cap 3.5 degrees, single outer component; holes filled
+- Belgium (country): 30,606 km2, cap 1.4 degrees, single outer component; holes filled
+- Benin (country): 116,606 km2, cap 3.6 degrees, single outer component; holes filled
+- Bhutan (country): 40,542 km2, cap 1.6 degrees, single outer component; holes filled
+- Bolivia (country): 1,090,432 km2, cap 8.3 degrees, single outer component; holes filled
+- Bosnia and Herzegovina (country): 51,809 km2, cap 1.8 degrees, single outer component; holes filled
+- Botswana (country): 580,441 km2, cap 5.9 degrees, single outer component; holes filled
+- Brazil (country): 8,450,598 km2, cap 23.1 degrees, largest of 43 components; holes filled
+- Bulgaria (country): 112,700 km2, cap 2.6 degrees, single outer component; holes filled
+- Burkina Faso (country): 273,884 km2, cap 4.4 degrees, single outer component; holes filled
+- Burundi (country): 27,250 km2, cap 1.4 degrees, single outer component; holes filled
+- Cambodia (country): 181,275 km2, cap 3.5 degrees, largest of 6 components; holes filled
+- Cameroon (country): 466,254 km2, cap 6.8 degrees, single outer component; holes filled
+- Canada (country): 8,098,355 km2, cap 23.9 degrees, largest of 412 components; holes filled
+- Central African Republic (country): 620,538 km2, cap 6.7 degrees, single outer component; holes filled
+- Chad (country): 1,270,230 km2, cap 12.0 degrees, single outer component; holes filled
+- Chile (country): 648,041 km2, cap 25.8 degrees, largest of 163 components; holes filled
+- China (country): 9,333,921 km2, cap 29.1 degrees, largest of 76 components; holes filled
+- Colombia (country): 1,139,366 km2, cap 9.6 degrees, largest of 11 components; holes filled
+- Congo (country): 346,558 km2, cap 6.0 degrees, single outer component; holes filled
+- Costa Rica (country): 51,479 km2, cap 2.2 degrees, largest of 4 components; holes filled
+- Croatia (country): 51,225 km2, cap 2.2 degrees, largest of 25 components; holes filled
+- Cuba (country): 106,035 km2, cap 5.2 degrees, largest of 41 components; holes filled
+- Czech Republic (country): 78,601 km2, cap 2.2 degrees, single outer component; holes filled
+- Côte d'Ivoire (country): 322,195 km2, cap 3.8 degrees, largest of 2 components; holes filled
+- DR Congo (country): 2,335,570 km2, cap 11.7 degrees, largest of 2 components; holes filled
+- Denmark (country): 2,094,416 km2, cap 13.4 degrees, largest of 154 components; holes filled
+- Dominican Republic (country): 48,451 km2, cap 2.0 degrees, largest of 3 components; holes filled
+- Ecuador (country): 247,124 km2, cap 4.0 degrees, largest of 16 components; holes filled
+- Egypt (country): 1,002,907 km2, cap 9.6 degrees, largest of 8 components; holes filled
+- England (country): 128,974 km2, cap 3.7 degrees, largest of 7 components; holes filled
+- Eritrea (country): 122,445 km2, cap 4.0 degrees, largest of 3 components; holes filled
+- Estonia (country): 41,399 km2, cap 1.6 degrees, largest of 8 components; holes filled
+- Ethiopia (country): 1,131,837 km2, cap 9.9 degrees, single outer component; holes filled
+- Finland (country): 329,454 km2, cap 6.6 degrees, largest of 42 components; holes filled
+- France (country): 537,527 km2, cap 5.3 degrees, largest of 120 components; holes filled
+- Gabon (country): 261,041 km2, cap 3.8 degrees, largest of 3 components; holes filled
+- Georgia (country): 69,423 km2, cap 3.1 degrees, single outer component; holes filled
+- Germany (country): 354,213 km2, cap 4.4 degrees, largest of 22 components; holes filled
+- Ghana (country): 239,653 km2, cap 3.8 degrees, single outer component; holes filled
+- Greece (country): 106,857 km2, cap 3.8 degrees, largest of 74 components; holes filled
+- Guatemala (country): 108,945 km2, cap 2.4 degrees, single outer component; holes filled
+- Guinea (country): 245,112 km2, cap 4.0 degrees, single outer component; holes filled
+- Guinea-Bissau (country): 31,414 km2, cap 1.8 degrees, largest of 13 components; holes filled
+- Guyana (country): 211,757 km2, cap 4.0 degrees, largest of 2 components; holes filled
+- Haiti (country): 25,864 km2, cap 1.7 degrees, largest of 5 components; holes filled
+- Honduras (country): 112,688 km2, cap 3.5 degrees, largest of 7 components; holes filled
+- Hungary (country): 92,987 km2, cap 2.6 degrees, single outer component; holes filled
+- Iceland (country): 101,352 km2, cap 2.7 degrees, largest of 5 components; holes filled
+- India (country): 3,151,127 km2, cap 15.4 degrees, largest of 35 components; holes filled
+- Indonesia (country): 532,135 km2, cap 5.5 degrees, largest of 264 components; holes filled
+- Iran (country): 1,622,014 km2, cap 10.7 degrees, largest of 12 components; holes filled
+- Iraq (country): 437,399 km2, cap 5.4 degrees, single outer component; holes filled
+- Ireland (country): 68,987 km2, cap 2.2 degrees, largest of 7 components; holes filled
+- Italy (country): 250,846 km2, cap 6.2 degrees, largest of 29 components; holes filled
+- Japan (country): 229,570 km2, cap 6.2 degrees, largest of 109 components; holes filled
+- Jordan (country): 88,667 km2, cap 2.6 degrees, single outer component; holes filled
+- Kazakhstan (country): 2,712,784 km2, cap 14.4 degrees, largest of 6 components; holes filled
+- Kenya (country): 588,677 km2, cap 5.4 degrees, largest of 2 components; holes filled
+- Kyrgyzstan (country): 199,313 km2, cap 5.4 degrees, single outer component; holes filled
+- Laos (country): 228,769 km2, cap 5.2 degrees, single outer component; holes filled
+- Latvia (country): 64,260 km2, cap 2.3 degrees, single outer component; holes filled
+- Lesotho (country): 30,150 km2, cap 1.1 degrees, single outer component; holes filled
+- Liberia (country): 95,755 km2, cap 2.9 degrees, single outer component; holes filled
+- Libya (country): 1,627,953 km2, cap 12.7 degrees, single outer component; holes filled
+- Lithuania (country): 64,523 km2, cap 1.9 degrees, largest of 2 components; holes filled
+- Madagascar (country): 593,982 km2, cap 9.0 degrees, largest of 3 components; holes filled
+- Malawi (country): 119,605 km2, cap 4.3 degrees, largest of 3 components; holes filled
+- Malaysia (country): 195,760 km2, cap 5.5 degrees, largest of 17 components; holes filled
+- Mali (country): 1,257,312 km2, cap 11.4 degrees, single outer component; holes filled
+- Mauritania (country): 1,037,642 km2, cap 11.0 degrees, largest of 5 components; holes filled
+- Mexico (country): 1,958,064 km2, cap 15.5 degrees, largest of 51 components; holes filled
+- Moldova (country): 33,133 km2, cap 1.8 degrees, single outer component; holes filled
+- Mongolia (country): 1,560,862 km2, cap 11.8 degrees, single outer component; holes filled
+- Morocco (country): 414,057 km2, cap 8.2 degrees, single outer component; holes filled
+- Mozambique (country): 790,815 km2, cap 10.4 degrees, largest of 4 components; holes filled
+- Myanmar (country): 659,516 km2, cap 9.6 degrees, largest of 39 components; holes filled
+- Namibia (country): 824,704 km2, cap 8.7 degrees, single outer component; holes filled
+- Nepal (country): 147,302 km2, cap 4.1 degrees, single outer component; holes filled
+- Netherlands (country): 35,556 km2, cap 1.8 degrees, largest of 12 components; holes filled
+- New Zealand (country): 149,896 km2, cap 3.9 degrees, largest of 26 components; holes filled
+- Nicaragua (country): 129,062 km2, cap 2.9 degrees, largest of 5 components; holes filled
+- Niger (country): 1,184,648 km2, cap 11.6 degrees, single outer component; holes filled
+- Nigeria (country): 910,548 km2, cap 8.4 degrees, largest of 3 components; holes filled
+- North Korea (country): 122,166 km2, cap 3.8 degrees, largest of 10 components; holes filled
+- North Macedonia (country): 25,398 km2, cap 1.0 degrees, single outer component; holes filled
+- Norway (country): 298,819 km2, cap 8.7 degrees, largest of 120 components; holes filled
+- Oman (country): 310,042 km2, cap 5.9 degrees, largest of 6 components; holes filled
+- Pakistan (country): 873,665 km2, cap 9.1 degrees, largest of 2 components; holes filled
+- Panama (country): 73,507 km2, cap 3.0 degrees, largest of 15 components; holes filled
+- Papua New Guinea (country): 401,695 km2, cap 7.4 degrees, largest of 58 components; holes filled
+- Paraguay (country): 401,148 km2, cap 5.9 degrees, single outer component; holes filled
+- Peru (country): 1,295,502 km2, cap 11.4 degrees, largest of 5 components; holes filled
+- Philippines (country): 106,021 km2, cap 3.9 degrees, largest of 97 components; holes filled
+- Poland (country): 312,776 km2, cap 3.9 degrees, single outer component; holes filled
+- Portugal (country): 88,115 km2, cap 2.8 degrees, largest of 17 components; holes filled
+- Romania (country): 235,820 km2, cap 3.5 degrees, single outer component; holes filled
+- Rwanda (country): 25,414 km2, cap 1.3 degrees, single outer component; holes filled
+- Saudi Arabia (country): 1,925,774 km2, cap 11.6 degrees, largest of 11 components; holes filled
+- Scotland (country): 68,097 km2, cap 2.2 degrees, largest of 47 components; holes filled
+- Senegal (country): 197,149 km2, cap 3.6 degrees, single outer component; holes filled
+- Serbia (country): 77,539 km2, cap 2.3 degrees, single outer component; holes filled
+- Sierra Leone (country): 71,383 km2, cap 1.9 degrees, largest of 2 components; holes filled
+- Slovakia (country): 48,315 km2, cap 1.9 degrees, single outer component; holes filled
+- Somalia (country): 473,627 km2, cap 10.0 degrees, largest of 2 components; holes filled
+- South Africa (country): 1,251,747 km2, cap 9.2 degrees, largest of 3 components; holes filled
+- South Korea (country): 93,600 km2, cap 2.9 degrees, largest of 53 components; holes filled
+- South Sudan (country): 629,567 km2, cap 6.4 degrees, single outer component; holes filled
+- Spain (country): 493,804 km2, cap 5.8 degrees, largest of 23 components; holes filled
+- Sri Lanka (country): 66,279 km2, cap 2.4 degrees, largest of 5 components; holes filled
+- Sudan (country): 1,861,757 km2, cap 9.6 degrees, largest of 2 components; holes filled
+- Suriname (country): 145,747 km2, cap 2.7 degrees, single outer component; holes filled
+- Sweden (country): 437,893 km2, cap 7.7 degrees, largest of 41 components; holes filled
+- Switzerland (country): 41,361 km2, cap 1.8 degrees, single outer component; holes filled
+- Syria (country): 186,099 km2, cap 4.4 degrees, single outer component; holes filled
+- Taiwan (country): 36,052 km2, cap 1.8 degrees, largest of 8 components; holes filled
+- Tajikistan (country): 142,005 km2, cap 3.7 degrees, largest of 3 components; holes filled
+- Tanzania (country): 942,170 km2, cap 8.4 degrees, largest of 7 components; holes filled
+- Thailand (country): 514,581 km2, cap 7.5 degrees, largest of 20 components; holes filled
+- Togo (country): 57,237 km2, cap 2.7 degrees, single outer component; holes filled
+- Tunisia (country): 156,148 km2, cap 4.6 degrees, largest of 4 components; holes filled
+- Turkey (country): 756,229 km2, cap 9.2 degrees, largest of 6 components; holes filled
+- Turkmenistan (country): 470,225 km2, cap 7.2 degrees, largest of 3 components; holes filled
+- Uganda (country): 242,565 km2, cap 4.2 degrees, single outer component; holes filled
+- Ukraine (country): 597,025 km2, cap 6.4 degrees, largest of 4 components; holes filled
+- United Arab Emirates (country): 70,558 km2, cap 2.8 degrees, largest of 10 components; holes filled
+- United States (country): 7,923,628 km2, cap 28.0 degrees, largest of 348 components; holes filled
+- Uruguay (country): 177,541 km2, cap 2.9 degrees, single outer component; holes filled
+- Uzbekistan (country): 446,478 km2, cap 9.1 degrees, largest of 3 components; holes filled
+- Venezuela (country): 913,075 km2, cap 7.4 degrees, largest of 29 components; holes filled
+- Vietnam (country): 328,332 km2, cap 8.0 degrees, largest of 25 components; holes filled
+- Yemen (country): 450,038 km2, cap 7.0 degrees, largest of 9 components; holes filled
+- Zambia (country): 755,063 km2, cap 7.4 degrees, single outer component; holes filled
+- Zimbabwe (country): 390,342 km2, cap 4.5 degrees, single outer component; holes filled
+- Great Barrier Reef (extent): 346,741 km2, cap 9.1 degrees, single outer component; holes filled
+- Sahara (extent): 5,296,867 km2, cap 26.7 degrees, single outer component; holes filled
+- Lake Victoria (extent): 69,298 km2, cap 2.1 degrees, single outer component; holes filled
+- Lake Malawi (extent): 28,888 km2, cap 2.8 degrees, single outer component; holes filled
+- Lake Tanganyika (extent): 32,767 km2, cap 3.3 degrees, single outer component; holes filled
+- Lake Baikal (extent): 32,101 km2, cap 3.2 degrees, single outer component; holes filled
+- Lake Superior (extent): 83,369 km2, cap 3.1 degrees, largest of 4 components; holes filled
+- Lake Michigan (extent): 58,349 km2, cap 2.9 degrees, single outer component; holes filled
+- Lake Huron (extent): 63,958 km2, cap 2.2 degrees, largest of 3 components; holes filled
+- Lake Erie (extent): 25,655 km2, cap 2.0 degrees, single outer component; holes filled
+- Caspian Sea (extent): 378,896 km2, cap 6.2 degrees, single outer component; holes filled
+- Mediterranean Sea (extent): 2,528,790 km2, cap 18.9 degrees, single outer component; holes filled
+- Black Sea (extent): 421,388 km2, cap 6.2 degrees, single outer component; holes filled
+- Red Sea (extent): 448,916 km2, cap 9.1 degrees, single outer component; holes filled
+- Gulf Of Mexico (extent): 1,406,925 km2, cap 9.9 degrees, single outer component; holes filled
+- Baltic Sea (extent): 384,804 km2, cap 7.5 degrees, single outer component; holes filled
+- Mojave Desert (extent): 127,758 km2, cap 3.0 degrees, single outer component; holes filled
+- Namib (extent): 80,732 km2, cap 4.6 degrees, single outer component; holes filled
+- Atacama (extent): 105,034 km2, cap 4.4 degrees, single outer component; holes filled
+- Kalahari (extent): 662,990 km2, cap 8.8 degrees, largest of 6 components; holes filled
+- Rub Al Khali (extent): 698,884 km2, cap 11.0 degrees, largest of 109 components; holes filled
+- Great Britain (extent): 217,687 km2, cap 4.6 degrees, single outer component; holes filled
+- Sicily (extent): 25,627 km2, cap 1.4 degrees, single outer component; holes filled
+- Svalbard (extent): 37,146 km2, cap 2.0 degrees, largest of 11 components; holes filled
+- Borneo (extent): 720,936 km2, cap 6.7 degrees, largest of 3 components; holes filled
+- New Guinea (extent): 782,572 km2, cap 11.4 degrees, largest of 3 components; holes filled
+- Java (extent): 127,757 km2, cap 4.9 degrees, single outer component; holes filled
+- Hispaniola (extent): 74,205 km2, cap 3.2 degrees, single outer component; holes filled
+- Strait Of Malacca (extent): 198,583 km2, cap 5.0 degrees, single outer component; holes filled
+- English Channel (extent): 96,762 km2, cap 3.0 degrees, single outer component; holes filled
+- Taiwan Strait (extent): 48,980 km2, cap 2.3 degrees, single outer component; holes filled
+- Straits Of Florida (extent): 85,823 km2, cap 3.1 degrees, single outer component; holes filled
+- Bass Strait (extent): 110,335 km2, cap 3.5 degrees, largest of 2 components; holes filled
+

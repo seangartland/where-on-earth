@@ -43,6 +43,8 @@ import {
 } from './game/round.js';
 import { scoreGuess } from './game/scoring.js';
 import { setExtentData } from './game/extents.js';
+import { initDrawInteraction } from './game/draw-interaction.js';
+import { initDrawMode } from './modes/draw-mode.js';
 import { extentTest, initExtentTest, extentTestRoundHeader, extentTestRecordGuess, extentTestRevealCard, extentTestNext } from './modes/extent-test.js';
 import { shareResult } from './game/share.js';
 import {
@@ -165,6 +167,7 @@ const pinHost = {
   get extentOutline() { return extentOutline; },
 };
 initPin(pinHost);
+initDrawInteraction();
 
 // The reveal reaches the round screen only through this host.
 const revealHost = { gameEls, currentItem, revealThumbCurrent, clearPendingGuess, hideReviewVisuals, applyCardTier };
@@ -318,6 +321,7 @@ const modeHost = {
   buildAnswerPath,
   frameRevealPoints,
   showCountryOutline,
+  showExtentOutline,
   startRevealBeat,
   countryGeom,
   addToPath,
@@ -501,6 +505,7 @@ gameEls.header.prepend(createHomeButton());
 // src/modes/survival.js.
 // ---------------------------------------------------------------------------
 initSurvival(modeHost);
+initDrawMode(modeHost);
 
 // ---------------------------------------------------------------------------
 // Survival: Tap the Country (the run, its tap reveal and share text) lives in

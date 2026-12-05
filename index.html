@@ -91,6 +91,16 @@
     <div class="load-bar"><i class="load-fill"></i></div>
   </div>
   <canvas id="globe"></canvas>
+  <section id="draw-ui" class="draw-ui" hidden aria-live="polite">
+    <button class="icon-close home-nav" type="button" aria-label="Go home">×</button>
+    <header class="draw-header glass"><span id="draw-round">Round 1 of 5</span><strong id="draw-clue"></strong><span id="draw-timer" hidden>20s</span></header>
+    <svg class="draw-overlay" aria-hidden="true"><path id="draw-close-path" class="draw-close-path"></path><path id="draw-path" class="draw-path"></path><circle id="draw-start-point" class="draw-start-point" r="6" hidden></circle></svg>
+    <p id="draw-message" class="draw-message">Position the globe, then tap Draw.</p>
+    <button id="draw-start" class="primary primary--gold draw-start" type="button">Draw</button>
+    <div id="draw-controls" class="draw-controls" hidden>
+      <button id="draw-undo" type="button" disabled>Undo</button><button id="draw-clear" type="button" disabled>Clear</button><button id="draw-submit" class="primary primary--gold" type="button" disabled>Submit</button>
+    </div>
+  </section>
   <main id="game" aria-live="polite">
     <section id="start-screen" class="screen start-screen">
       <h1>Where on Earth?</h1>
@@ -233,6 +243,7 @@
       <h2 id="survival-hub-heading" class="logotype">Practice</h2>
       <p id="hub-intro">Play freely. Practice records visits and bests, but postcards are earned in the Daily, the pack and Expeditions.</p>
       <div class="expedition-list" id="hub-main-list">
+        <button id="draw-hub-entry" class="expedition-choice" type="button" disabled><span><strong>Draw the Shape</strong><small>Position the globe, then draw each named place.</small></span><span class="badge">›</span></button>
         <button id="survival-styles-entry" class="expedition-choice" type="button"><span><strong>Survival</strong><small>Endless runs in three styles: cities &amp; places, tap the country, trivia clues.</small></span><span class="badge">›</span></button>
         <button id="extent-hub-entry" class="expedition-choice" type="button"><span><strong>Extent locations</strong><small>Rivers, seas, deserts and ranges. Pin each one on the globe.</small></span><span class="badge">›</span></button>
         <button id="blackout-button" class="expedition-choice" type="button" disabled><span><strong>Country Blackout</strong><small>Find every country in a region. One miss ends the run.</small><small data-hub-best="blackout"></small></span><span class="badge">›</span></button>
@@ -246,6 +257,15 @@
         </div>
       </div>
     </div>
+  </section>
+  <section id="draw-reveal" class="draw-reveal glass" hidden>
+    <p class="eyebrow">Shape revealed</p><h2 id="draw-reveal-name"></h2><strong id="draw-reveal-score" class="draw-reveal-score">Scoring…</strong>
+    <ul id="draw-components" class="draw-components"></ul>
+    <button id="draw-compare" class="draw-compare" type="button">Hold to compare aligned shape</button>
+    <button id="draw-next" class="primary primary--gold" type="button">Next round</button>
+  </section>
+  <section id="draw-results" class="screen results-screen" hidden>
+    <div class="results-card glass"><button class="icon-close home-nav finished-home-nav" type="button">×</button><p class="eyebrow">Practice complete</p><h2 id="draw-result-score" class="logotype">0</h2><p id="draw-result-best"></p><ol id="draw-result-list" class="round-breakdown"></ol><button id="draw-again" class="primary primary--gold" type="button">Play again</button></div>
   </section>
   <div id="hud">Drag to spin · Pinch to zoom</div>
   <div id="travel-distance" aria-live="polite" hidden><span>0 km</span><small>away</small></div>
