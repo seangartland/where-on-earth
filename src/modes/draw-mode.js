@@ -1,7 +1,7 @@
 import { state } from '../core/state.js';
 import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
-import { vectorToLonLat } from '../game/draw-geometry.js';
+import { boundingCap, combinedBoundingCap, vectorToLonLat } from '../game/draw-geometry.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
@@ -42,6 +42,13 @@ function showTruth(target) {
   else host.showExtentOutline({ kind: 'extent', id: target.id.slice(7) }, true);
 }
 
+function frameDrawingReveal(target, vectors) {
+  const drawingCap = boundingCap(vectors.map(vectorToLonLat));
+  const targetCap = target.boundingCap || boundingCap(target.silhouette);
+  const cap = combinedBoundingCap(drawingCap, targetCap);
+  host.frameRevealCap({ ...cap, radiusDeg: Math.min(80, cap.radiusDeg + 4) });
+}
+
 function reveal(target, stroke) {
   state.gameMode = 'draw-reveal'; state.drawInk = false; state.drawStrokeActive = false;
   document.getElementById('draw-controls').hidden = true;
@@ -49,6 +56,7 @@ function reveal(target, stroke) {
   path.style.fill = 'rgba(255,79,163,.28)';
   ui.reveal.hidden = false; ui.reveal.classList.add('waiting');
   ui.revealName.textContent = target.name; ui.score.textContent = 'Scoring…'; ui.components.innerHTML = '';
+  frameDrawingReveal(target, stroke.vectors);
   setTimeout(() => showTruth(target), 0);
   setTimeout(() => {
     const score = scoreDrawing(stroke.vectors, target);

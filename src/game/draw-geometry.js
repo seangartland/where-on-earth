@@ -54,6 +54,23 @@ export function boundingCap(ring, center = sphericalCentroid(ring)) {
   return { center, radiusDeg: radiusRad / RAD };
 }
 
+export function combinedBoundingCap(a, b) {
+  const aRadius = a.radiusDeg * RAD;
+  const bRadius = b.radiusDeg * RAD;
+  const separation = angularDistance(a.center, b.center);
+  if (aRadius >= separation + bRadius) return { center: a.center, radiusDeg: a.radiusDeg };
+  if (bRadius >= separation + aRadius) return { center: b.center, radiusDeg: b.radiusDeg };
+  const radius = Math.min(Math.PI, (separation + aRadius + bRadius) / 2);
+  const fromA = (radius - aRadius) / Math.max(separation, 1e-9);
+  const sinSeparation = Math.sin(separation);
+  const center = sinSeparation < 1e-9 ? a.center : [0, 1, 2].map((index) => (
+    Math.sin((1 - fromA) * separation) / sinSeparation * a.center[index]
+      + Math.sin(fromA * separation) / sinSeparation * b.center[index]
+  ));
+  const length = Math.hypot(...center) || 1;
+  return { center: center.map((value) => value / length), radiusDeg: radius / RAD };
+}
+
 export function equivalentRadius(areaKm2) { return Math.sqrt(areaKm2 / Math.PI); }
 
 export function polygonArea(points, radius = EARTH_RADIUS_KM) {

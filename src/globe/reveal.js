@@ -1146,6 +1146,19 @@ export function frameRevealPoints(a, b, strip = revealStrip()) {
   state.vYaw = state.vPitch = state.autoSpin = 0;
 }
 
+// Frame a spherical cap by treating its opposite rim points as the reveal
+// endpoints. The point solver's circular clearance then leaves the whole cap
+// visible with the same camera damping as every other reveal.
+export function frameRevealCap(cap, strip = revealStrip()) {
+  const center = new THREE.Vector3(...cap.center).normalize();
+  const reference = Math.abs(center.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const tangent = new THREE.Vector3().crossVectors(reference, center).normalize();
+  const radius = Math.min(84, cap.radiusDeg) * DEG;
+  const a = center.clone().multiplyScalar(Math.cos(radius)).addScaledVector(tangent, Math.sin(radius));
+  const b = center.clone().multiplyScalar(Math.cos(radius)).addScaledVector(tangent, -Math.sin(radius));
+  frameRevealPoints(a, b, strip);
+}
+
 // North-up reveals preserve the player's pitch and rotate only around the
 // globe's polar axis whenever a yaw+distance solve exists that keeps both
 // pins on screen; only then does pitch step by the minimum amount needed.

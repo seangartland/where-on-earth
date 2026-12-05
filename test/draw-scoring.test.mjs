@@ -30,6 +30,13 @@ test('Italy worked component examples reproduce their published totals within a 
   assert.ok(placed.shape > 0.95 && far.shape > 0.75);
 });
 
+test('draw totals and displayed components use the 1,000-point scale', () => {
+  const target = { silhouette: boot, areaKm2: polygonArea(boot) };
+  const score = scoreDrawing(boot, target, { resolution: 128 });
+  assert.equal(score.total, 1000);
+  assert.deepEqual(score.displayed, { size: 1000, shape: 1000, location: 1000 });
+});
+
 test('draw score bands use mode-specific language', () => {
   assert.equal(drawScoreBand(900), 'Masterful');
   assert.equal(drawScoreBand(750), 'Strong');
