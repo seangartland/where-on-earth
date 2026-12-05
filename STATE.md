@@ -38,3 +38,11 @@
 - Added total and component feedback, press-and-hold aligned comparison labeling, local bests, and locally persisted raw unit-vector attempts.
 - Draw remains isolated from Daily, postcards, Passport, and remote account data.
 - Verification: `node --test "test/*.mjs"`, 314 passed, 0 failed.
+
+## Recorded deviations
+
+- The target cap uses the precomputed silhouette centroid and farthest vertex, a conservative enclosing cap, rather than solving the exact minimum spherical cap. No generated target exceeded 80 degrees under this test.
+- Shape masks use center sampling at 256 by 256. The specified 4 by 4 edge supersampling and Web Worker performance path are not present. A 128 by 128 fallback exists for scoring errors, not a measured 100 ms timeout.
+- The globe reveal uses the existing animated cyan outline and the translucent magenta player fill. It does not add a separate light cyan truth fill, so overlap is conveyed by the cyan edge over magenta rather than a neutral filled intersection.
+- Press and hold clearly switches the comparison state and label, but does not redraw the normalized scoring mask as a separate aligned polygon.
+- Automated interaction smoke coverage uses the design's geometry and 12-target concepts. Physical iOS and Android phone verification was not available in this workspace.
