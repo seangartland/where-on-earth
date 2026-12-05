@@ -163,7 +163,7 @@ Each polygon record is reduced to its largest connected outer component and hole
 - Zambia (country): 755,063 km2, cap 7.4 degrees, single outer component; holes filled
 - Zimbabwe (country): 390,342 km2, cap 4.5 degrees, single outer component; holes filled
 - Great Barrier Reef (extent): 346,741 km2, cap 9.1 degrees, single outer component; holes filled
-- Sahara (extent): 5,296,867 km2, cap 26.7 degrees, single outer component; holes filled
+- Sahara Desert (extent): 5,296,867 km2, cap 26.7 degrees, single outer component; holes filled
 - Lake Victoria (extent): 69,298 km2, cap 2.1 degrees, single outer component; holes filled
 - Lake Malawi (extent): 28,888 km2, cap 2.8 degrees, single outer component; holes filled
 - Lake Tanganyika (extent): 32,767 km2, cap 3.3 degrees, single outer component; holes filled
@@ -176,12 +176,12 @@ Each polygon record is reduced to its largest connected outer component and hole
 - Mediterranean Sea (extent): 2,528,790 km2, cap 18.9 degrees, single outer component; holes filled
 - Black Sea (extent): 421,388 km2, cap 6.2 degrees, single outer component; holes filled
 - Red Sea (extent): 448,916 km2, cap 9.1 degrees, single outer component; holes filled
-- Gulf Of Mexico (extent): 1,406,925 km2, cap 9.9 degrees, single outer component; holes filled
+- Gulf of Mexico (extent): 1,406,925 km2, cap 9.9 degrees, single outer component; holes filled
 - Baltic Sea (extent): 384,804 km2, cap 7.5 degrees, single outer component; holes filled
 - Mojave Desert (extent): 127,758 km2, cap 3.0 degrees, single outer component; holes filled
-- Namib (extent): 80,732 km2, cap 4.6 degrees, single outer component; holes filled
-- Atacama (extent): 105,034 km2, cap 4.4 degrees, single outer component; holes filled
-- Kalahari (extent): 662,990 km2, cap 8.8 degrees, largest of 6 components; holes filled
+- Namib Desert (extent): 80,732 km2, cap 4.6 degrees, single outer component; holes filled
+- Atacama Desert (extent): 105,034 km2, cap 4.4 degrees, single outer component; holes filled
+- Kalahari Desert (extent): 662,990 km2, cap 8.8 degrees, largest of 6 components; holes filled
 - Rub Al Khali (extent): 698,884 km2, cap 11.0 degrees, largest of 109 components; holes filled
 - Great Britain (extent): 217,687 km2, cap 4.6 degrees, single outer component; holes filled
 - Sicily (extent): 25,627 km2, cap 1.4 degrees, single outer component; holes filled
@@ -209,9 +209,9 @@ Each polygon record is reduced to its largest connected outer component and hole
 - Great Dividing Range (extent): 212,340 km2, cap 8.4 degrees, largest of 26 components; holes filled
 - Ethiopian Highlands (extent): 637,865 km2, cap 7.4 degrees, single outer component; holes filled
 - Southern Alps (extent): 63,413 km2, cap 3.1 degrees, single outer component; holes filled
-- Strait Of Malacca (extent): 198,583 km2, cap 5.0 degrees, single outer component; holes filled
+- Strait of Malacca (extent): 198,583 km2, cap 5.0 degrees, single outer component; holes filled
 - English Channel (extent): 96,762 km2, cap 3.0 degrees, single outer component; holes filled
 - Taiwan Strait (extent): 48,980 km2, cap 2.3 degrees, single outer component; holes filled
-- Straits Of Florida (extent): 85,823 km2, cap 3.1 degrees, single outer component; holes filled
+- Straits of Florida (extent): 85,823 km2, cap 3.1 degrees, single outer component; holes filled
 - Bass Strait (extent): 110,335 km2, cap 3.5 degrees, largest of 2 components; holes filled
 

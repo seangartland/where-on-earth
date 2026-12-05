@@ -7,6 +7,15 @@ const OUT = new URL('../assets/draw-targets.json', import.meta.url);
 const REPORT = new URL('../DRAW-POOL-REPORT.md', import.meta.url);
 const MIN_AREA = 25000;
 const MAX_CAP = 80;
+const EXTENT_DISPLAY_NAMES = {
+  sahara: 'Sahara Desert',
+  namib: 'Namib Desert',
+  atacama: 'Atacama Desert',
+  kalahari: 'Kalahari Desert',
+  'gulf-of-mexico': 'Gulf of Mexico',
+  'strait-of-malacca': 'Strait of Malacca',
+  'straits-of-florida': 'Straits of Florida',
+};
 
 function decodeArcs(topo) {
   const [sx, sy] = topo.transform.scale;
@@ -49,7 +58,7 @@ function title(id) {
 function extentRecords() {
   return Object.entries(extents).map(([id, value]) => ({
     id: `extent:${id}`,
-    name: value.name || title(id),
+    name: EXTENT_DISPLAY_NAMES[id] || value.name || title(id),
     source: 'extent',
     country: value.country || null,
     geometryType: value.type,
