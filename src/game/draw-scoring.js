@@ -1,5 +1,5 @@
 import {
-  EARTH_RADIUS_KM, angularDistance, equivalentRadius, lonLatToVector,
+  EARTH_RADIUS_KM, angularDistance, equivalentRadius, globeVectorToLonLat, lonLatToVector,
   polygonArea, sphericalCentroid, vectorToLonLat,
 } from './draw-geometry.js';
 
@@ -115,7 +115,7 @@ export function shapeScore(draw, target, options = {}) {
 }
 
 export function scoreDrawing(draw, target, options = {}) {
-  const drawLonLat = draw.map(asLonLat);
+  const drawLonLat = draw.map((point) => point.length === 3 ? globeVectorToLonLat(point) : point);
   const targetLonLat = target.silhouette.map(asLonLat);
   const drawAreaKm2 = polygonArea(drawLonLat);
   const targetAreaKm2 = target.areaKm2 || polygonArea(targetLonLat);

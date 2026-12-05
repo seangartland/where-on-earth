@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { polygonArea } from '../src/game/draw-geometry.js';
+import { lonLatToGlobeVector, polygonArea } from '../src/game/draw-geometry.js';
 import { drawScoreBand, scoreDrawing, shapeScore, totalDrawScore } from '../src/game/draw-scoring.js';
+
+const drawTargets = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url)));
 
 const square = (lng, lat, size) => [[lng - size, lat - size], [lng + size, lat - size], [lng + size, lat + size], [lng - size, lat + size]];
 const boot = [[9, 46], [13, 45], [13, 42], [16, 40], [18, 40], [16, 38], [15, 37], [13, 38], [12, 41], [10, 43]];
@@ -28,6 +31,16 @@ test('Italy worked component examples reproduce their published totals within a 
   const far = scoreDrawing(boot.map(([x, y]) => [x - 80, y - 2]), target, { resolution: 128 });
   assert.ok(placed.total > far.total);
   assert.ok(placed.shape > 0.95 && far.shape > 0.75);
+});
+
+test('a target silhouette drawn on the globe keeps an accurate location across hemispheres', () => {
+  for (const name of ['Estonia', 'Argentina', 'United States', 'Australia']) {
+    const target = drawTargets.targets.find((candidate) => candidate.name === name);
+    assert.ok(target, `missing ${name} from draw pool`);
+    const result = scoreDrawing(target.silhouette.map(lonLatToGlobeVector), target, { resolution: 16 });
+    assert.ok(result.raw.distanceKm < 1, `${name}: ${result.raw.distanceKm} km`);
+    assert.ok(result.displayed.location >= 99, `${name}: ${result.displayed.location}`);
+  }
 });
 
 test('draw score bands use mode-specific language', () => {
