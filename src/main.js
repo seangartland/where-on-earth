@@ -43,7 +43,7 @@ import {
 } from './game/round.js';
 import { scoreGuess } from './game/scoring.js';
 import { setExtentData } from './game/extents.js';
-import { initDrawInteraction } from './game/draw-interaction.js';
+import { initDrawInteraction, refreshDrawPreview } from './game/draw-interaction.js';
 import { initDrawMode } from './modes/draw-mode.js';
 import { extentTest, initExtentTest, extentTestRoundHeader, extentTestRecordGuess, extentTestRevealCard, extentTestNext } from './modes/extent-test.js';
 import { shareResult } from './game/share.js';
@@ -961,7 +961,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 20);
   state.elapsed += dt;
 
-  if (pointers.size === 0) {
+  if (pointers.size === 0 && !state.drawInk) {
     if (state.revealView) {
       state.yaw = damp(state.yaw, state.revealView.yaw, state.revealView.lambda || 4.8, dt);
       state.pitch = damp(state.pitch, state.revealView.pitch, state.revealView.lambda || 4.8, dt);
@@ -976,18 +976,20 @@ function frame() {
     state.vYaw *= decay;
     state.vPitch *= decay;
 
-    // gentle idle drift until a pin is placed; cut on touch, eases back in
+    // gentle idle drift on the Home Screen; cut on touch, eases back in
     // after a 7 s pause (any fling has long decayed by then)
     const idle = state.lastInteraction < 0 || performance.now() - state.lastInteraction > 7000;
-    state.autoSpin = damp(state.autoSpin, idle && state.activePin < 0 && state.gameMode !== 'review' ? AUTO_SPIN : 0, 0.8, dt);
+    state.autoSpin = damp(state.autoSpin, idle && state.gameMode === 'start' ? AUTO_SPIN : 0, 0.8, dt);
     state.yaw += state.autoSpin * dt;
   }
 
   // Ease altitude in log space: map scale goes with altitude, so equal
   // ratios take equal time whether zooming in or out, deep or wide.
   // While pinching, fingers drive zoom directly with no damper tail.
-  if (pinch) state.dist = state.targetDist;
-  else state.dist = 1 + Math.exp(damp(Math.log(state.dist - 1), Math.log(state.targetDist - 1), 9, dt));
+  if (!state.drawInk) {
+    if (pinch) state.dist = state.targetDist;
+    else state.dist = 1 + Math.exp(damp(Math.log(state.dist - 1), Math.log(state.targetDist - 1), 9, dt));
+  }
   applyCameraNear();
   // Outlines float 0.002 above the globe so they never sink into its facets.
   // Near the ground that lift shows as parallax against the fill and pins, so
@@ -998,9 +1000,10 @@ function frame() {
   camera.up.set(0, 1, 0);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
-  if (pointers.size > 0) applyDrag();
+  if (pointers.size > 0 && !state.drawInk) applyDrag();
 
   setGlobeQuaternion(globe, state.yaw, state.pitch);
+  refreshDrawPreview();
   // parallax: same yaw/pitch model scaled down (a slerp toward the globe
   // quaternion takes the short way round and flips the sky at yaw = 180 deg)
   setGlobeQuaternion(stars, state.yaw * 0.12, state.pitch * 0.12);

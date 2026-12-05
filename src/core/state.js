@@ -47,6 +47,8 @@ export const state = {
   collectionsScreenEl: null, // set once the collections page is built
 };
 
+export const viewInputLocked = () => state.gameMode === 'draw' && state.drawInk;
+
 export function postcardAnimValue(saved, packPlacement, filingAnim) {
   if (saved === 'on' || saved === 'off') return saved === 'on';
   if (packPlacement === null && filingAnim === null) return true;
