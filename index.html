@@ -93,7 +93,7 @@
   <canvas id="globe"></canvas>
   <section id="draw-ui" class="draw-ui" hidden aria-live="polite">
     <button class="icon-close home-nav" type="button" aria-label="Go home">×</button>
-    <header class="draw-header glass"><span id="draw-round">Round 1 of 5</span><strong id="draw-clue"></strong><span id="draw-timer" hidden>20s</span></header>
+    <header class="draw-header glass"><span id="draw-round">Round 1 of 5</span><strong id="draw-clue"></strong></header>
     <svg class="draw-overlay" aria-hidden="true"><path id="draw-close-path" class="draw-close-path"></path><path id="draw-path" class="draw-path"></path><circle id="draw-start-point" class="draw-start-point" r="6" hidden></circle></svg>
     <p id="draw-message" class="draw-message">Position the globe, then tap Draw.</p>
     <button id="draw-start" class="primary primary--gold draw-start" type="button">Draw</button>
@@ -259,9 +259,8 @@
     </div>
   </section>
   <section id="draw-reveal" class="draw-reveal glass" hidden>
-    <p class="eyebrow">Shape revealed</p><h2 id="draw-reveal-name"></h2><strong id="draw-reveal-score" class="draw-reveal-score">Scoring…</strong>
+    <h2 id="draw-reveal-name"></h2><strong id="draw-reveal-score" class="draw-reveal-score">Scoring…</strong>
     <ul id="draw-components" class="draw-components"></ul>
-    <button id="draw-compare" class="draw-compare" type="button">Hold to compare aligned shape</button>
     <button id="draw-next" class="primary primary--gold" type="button">Next round</button>
   </section>
   <section id="draw-results" class="screen results-screen" hidden>

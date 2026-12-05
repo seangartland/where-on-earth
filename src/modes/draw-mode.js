@@ -53,9 +53,9 @@ function reveal(target, stroke) {
   setTimeout(() => {
     const score = scoreDrawing(stroke.vectors, target);
     results.push({ target, score }); saveAttempt(target, stroke, score);
-    ui.score.textContent = `${score.total} · ${score.band}`;
+    ui.score.textContent = score.total;
     ui.components.innerHTML = componentLine('Size', score.displayed.size, `${Math.round(score.raw.drawAreaKm2).toLocaleString()} km² drawn`)
-      + componentLine('Shape', score.displayed.shape, 'Compared after centering, scaling and rotation')
+      + componentLine('Shape', score.displayed.shape, 'Normalized overlap')
       + componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km between centers`);
     ui.reveal.classList.remove('waiting'); ui.next.textContent = round === 5 ? 'See results' : 'Next round';
   }, 1100);
@@ -80,12 +80,9 @@ export function initDrawMode(main) {
   ui = {
     entry: document.getElementById('draw-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
     score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), next: document.getElementById('draw-next'),
-    compare: document.getElementById('draw-compare'), results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'),
+    results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'),
     resultBest: document.getElementById('draw-result-best'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'),
   };
   ui.entry.addEventListener('click', startDrawMode); ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', startDrawMode);
-  const compare = (active) => { ui.reveal.classList.toggle('compare-active', active); ui.compare.textContent = active ? 'Aligned shape comparison' : 'Hold to compare aligned shape'; };
-  ui.compare.addEventListener('pointerdown', () => compare(true));
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => ui.compare.addEventListener(type, () => compare(false)));
   fetch('assets/draw-targets.json').then((response) => response.json()).then((data) => { pool = data.targets || []; ui.entry.disabled = pool.length < 5; }).catch(() => {});
 }

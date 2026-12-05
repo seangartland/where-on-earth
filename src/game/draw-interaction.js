@@ -16,8 +16,6 @@ let screenPoints = [];
 let rawVectors = [];
 let completed = null;
 let history = [];
-let roundStartedAt = 0;
-let timerFrame = 0;
 let onSubmit = null;
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -87,15 +85,8 @@ function clear() {
   setMessage(state.drawInk ? 'Draw one closed loop.' : 'Position the globe, then tap Draw.'); syncButtons();
 }
 
-function tickTimer() {
-  const seconds = Math.floor((performance.now() - roundStartedAt) / 1000);
-  ui.timer.hidden = seconds < 20;
-  ui.timer.textContent = `${seconds}s`;
-  if (!ui.root.hidden) timerFrame = requestAnimationFrame(tickTimer);
-}
-
 export function refreshDrawPreview() {
-  if (state.gameMode !== 'draw' || state.drawInk || !completed) return;
+  if (!completed || state.drawInk || !['draw', 'draw-reveal'].includes(state.gameMode)) return;
   screenPoints = completed.vectors.map((vector) => {
     const point = projectToScreen(new THREE.Vector3().fromArray(vector), new THREE.Vector3());
     return [point.x, point.y];
@@ -109,17 +100,16 @@ export function beginDrawInteraction({ clue, round, submit }) {
   onSubmit = submit; history = []; clear();
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
   ui.root.hidden = false; ui.draw.hidden = false; ui.controls.hidden = true;
-  roundStartedAt = performance.now(); cancelAnimationFrame(timerFrame); tickTimer();
 }
 
 export function endDrawInteraction() {
-  ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; cancelAnimationFrame(timerFrame); renderPath([]);
+  ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
 }
 
 export function initDrawInteraction() {
   ui = {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), round: document.getElementById('draw-round'),
-    timer: document.getElementById('draw-timer'), draw: document.getElementById('draw-start'), controls: document.getElementById('draw-controls'),
+    draw: document.getElementById('draw-start'), controls: document.getElementById('draw-controls'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
   };
