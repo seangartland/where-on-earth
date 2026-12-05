@@ -16,6 +16,8 @@ let screenPoints = [];
 let rawVectors = [];
 let completed = null;
 let history = [];
+let inProgress = false;
+let segmentStarts = [];
 let onSubmit = null;
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -54,45 +56,49 @@ function accept(event) {
 function finishStroke() {
   state.drawStrokeActive = false;
   pointerId = null;
-  if (screenPoints.length < 3) { setMessage('Draw at least three distinct points.', true); renderPath([]); return; }
-  if (Math.hypot(screenPoints.at(-1)[0] - screenPoints[0][0], screenPoints.at(-1)[1] - screenPoints[0][1]) <= SNAP_PX) {
-    screenPoints[screenPoints.length - 1] = screenPoints[0]; rawVectors[rawVectors.length - 1] = rawVectors[0].clone();
+  const closesLoop = screenPoints.length >= 3 && Math.hypot(screenPoints.at(-1)[0] - screenPoints[0][0], screenPoints.at(-1)[1] - screenPoints[0][1]) <= SNAP_PX;
+  if (!closesLoop) {
+    setMessage('Keep drawing and close the loop at the start point.');
+    renderPath(); syncButtons();
+    return;
   }
+  screenPoints[screenPoints.length - 1] = screenPoints[0]; rawVectors[rawVectors.length - 1] = rawVectors[0].clone();
   const repaired = repairLargestFace(screenPoints, rawVectors);
   const vectors = resampleStroke(repaired.vectors.map((v) => [v.x, v.y, v.z]));
   const area = polygonArea(vectors);
   if (vectors.length < 3 || area < MIN_AREA_KM2) {
     setMessage(area < MIN_AREA_KM2 ? 'That loop is too small. Draw a larger shape.' : 'That stroke could not be closed.', true);
-    renderPath([]); return;
+    inProgress = false; renderPath([]); syncButtons(); return;
   }
   if (completed) history.push(completed);
   history = history.slice(-3);
   completed = { vectors, screenPoints: repaired.points.map((p) => [...p]), repaired: repaired.repaired, areaKm2: area };
-  screenPoints = completed.screenPoints; renderPath(screenPoints, true);
+  screenPoints = completed.screenPoints; rawVectors = []; inProgress = false; segmentStarts = []; renderPath(screenPoints, true);
   setMessage(repaired.repaired ? 'Crossing repaired. The largest face will be scored.' : 'Shape ready to submit.', repaired.repaired);
   syncButtons();
 }
 
 function syncButtons() {
-  ui.undo.disabled = !history.length;
+  ui.undo.disabled = !inProgress && !history.length;
   ui.clear.disabled = !completed && !screenPoints.length;
-  ui.submit.disabled = !completed;
+  ui.submit.disabled = !completed || inProgress;
 }
 
 function clear() {
-  completed = null; screenPoints = []; rawVectors = []; renderPath([]); ui.start.hidden = true;
+  completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
   setMessage(state.drawInk ? 'Draw one closed loop.' : 'Position the globe, then tap Draw.'); syncButtons();
 }
 
 export function refreshDrawPreview() {
-  if (!completed || state.drawInk || !['draw', 'draw-reveal'].includes(state.gameMode)) return;
-  screenPoints = completed.vectors.map((vector) => {
-    const point = projectToScreen(new THREE.Vector3().fromArray(vector), new THREE.Vector3());
+  if ((!completed && !inProgress) || state.drawInk || !['draw', 'draw-reveal'].includes(state.gameMode)) return;
+  const vectors = inProgress ? rawVectors : completed.vectors;
+  screenPoints = vectors.map((vector) => {
+    const point = projectToScreen(inProgress ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
     return [point.x, point.y];
   });
-  completed.screenPoints = screenPoints.map((point) => [...point]);
-  renderPath(screenPoints, true);
+  if (completed && !inProgress) completed.screenPoints = screenPoints.map((point) => [...point]);
+  renderPath(screenPoints, !inProgress);
 }
 
 export function beginDrawInteraction({ clue, round, submit }) {
@@ -125,6 +131,14 @@ export function initDrawInteraction() {
   });
   ui.clear.addEventListener('click', clear);
   ui.undo.addEventListener('click', () => {
+    if (inProgress) {
+      const start = segmentStarts.pop();
+      screenPoints = screenPoints.slice(0, start); rawVectors = rawVectors.slice(0, start);
+      inProgress = screenPoints.length > 0;
+      if (!inProgress) ui.start.hidden = true;
+      renderPath(); setMessage(inProgress ? 'Last segment removed.' : 'Draw one closed loop.'); syncButtons();
+      return;
+    }
     if (!history.length) return; completed = history.pop(); screenPoints = completed.screenPoints.map((p) => [...p]);
     renderPath(screenPoints, true); setMessage('Previous stroke restored.'); syncButtons();
   });
@@ -132,7 +146,8 @@ export function initDrawInteraction() {
   canvas.addEventListener('pointerdown', (event) => {
     if (state.gameMode !== 'draw' || !state.drawInk || pointerId !== null) return;
     pointerId = event.pointerId; canvas.setPointerCapture(pointerId); state.drawStrokeActive = true;
-    screenPoints = []; rawVectors = []; accept(event); setMessage('Finish near the start point.');
+    if (!inProgress) { screenPoints = []; rawVectors = []; segmentStarts = []; }
+    inProgress = true; segmentStarts.push(screenPoints.length); accept(event); setMessage('Finish near the start point.'); syncButtons();
   });
   canvas.addEventListener('pointermove', (event) => { if (event.pointerId === pointerId) accept(event); });
   const end = (event) => { if (event.pointerId === pointerId) finishStroke(); };
