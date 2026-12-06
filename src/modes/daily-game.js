@@ -458,11 +458,11 @@ export function syncDailyButton() {
     // A played Daily is a slim, quiet row; the gold primary treatment moves
     // to Packs when a pack can be opened (syncPackButton drives .is-gold).
     gameEls.play.querySelector('.mode-name').textContent = 'Daily';
-    desc.textContent = 'Pin and Sketch';
+    desc.textContent = ['Pin and Sketch', streakText(), 'Done today'].filter(Boolean).join(' · ');
     gameEls.play.classList.add('daily-done');
   } else {
     gameEls.play.querySelector('.mode-name').textContent = 'Daily';
-    desc.textContent = gameEls.play.disabled ? 'Loading…' : 'Pin and Sketch';
+    desc.textContent = gameEls.play.disabled ? 'Loading…' : ['Pin and Sketch', streakText(), 'Not played yet'].filter(Boolean).join(' · ');
     gameEls.play.classList.remove('daily-done');
   }
   gameEls.play.classList.toggle('played', Boolean(played));

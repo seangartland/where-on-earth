@@ -927,6 +927,20 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 }
 .home-panels > button:not(:disabled):active { transform: scale(.98); }
 
+/* Tiered home panels (Sean, 2026-12-06, approved from the faithful mockups):
+   Daily is a wide hero carrying today's state, Packs and Practice pair
+   below it at half width, and the globe slice continues across the pair. */
+.home-panels { flex-wrap: wrap; }
+.home-panels #play-button { flex: 1 1 100%; height: 158px; }
+.home-panels #play-button .panel-slice { left: 0; width: 100%; object-position: 50% 42%; }
+.home-panels #play-button .mode-name { font-size: 23px; }
+.home-panels #play-button .mode-desc { min-height: 0; }
+.home-panels #pack-button, .home-panels #survival-hub-button { height: 132px; }
+.home-panels #pack-button .panel-slice, .home-panels #survival-hub-button .panel-slice { width: calc(200% + var(--pg)); }
+.home-panels #pack-button .panel-slice { left: 0; }
+.home-panels #survival-hub-button .panel-slice { left: calc(-100% - var(--pg)); }
+.home-panels .panel-packobj { height: 84px; top: 6px; }
+
 /* The cream mail paper stays inside the Passport screen itself, where it is
    the book's own material; the home card is the cover (below). */
 .start-screen .passport-count b { color: #fff; }
