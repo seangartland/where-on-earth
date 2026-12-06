@@ -29,6 +29,13 @@ for (const [name, setup] of [
   });
 }
 
+test('0011 Daily Draw sessions migration is idempotent', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  apply(db, ['0001_init.sql', '0011_daily_draw_sessions.sql', '0011_daily_draw_sessions.sql']);
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'daily_draw_sessions'").get().name, 'daily_draw_sessions');
+});
+
 test('schema rejects orphan, non-five-round, and moved canonical completions', () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');

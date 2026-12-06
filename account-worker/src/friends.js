@@ -234,6 +234,96 @@ function storedShape(row) {
   };
 }
 
+function drawSessionShape(row) {
+  return {
+    date: row.local_date,
+    seedVersion: row.seed_version,
+    targetIds: JSON.parse(row.target_ids),
+    rounds: JSON.parse(row.rounds),
+    total: row.total,
+    startedAt: row.started_at,
+    completedAt: row.completed_at,
+  };
+}
+
+function validDrawTargets(value) {
+  return Array.isArray(value) && value.length === 5
+    && new Set(value).size === 5 && value.every((id) => typeof id === 'string' && LOCATION_PATTERN.test(id));
+}
+
+function normalizeDrawRound(value) {
+  if (!value || !Number.isInteger(value.slot) || value.slot < 0 || value.slot > 4
+    || !Array.isArray(value.points) || value.points.length > 800) return null;
+  const scores = ['location', 'shape', 'size', 'total'];
+  if (!scores.every((key) => Number.isInteger(value[key]) && value[key] >= 0 && value[key] <= 1000)) return null;
+  if (value.total !== value.location + value.shape + value.size) return null;
+  const points = [];
+  for (const point of value.points) {
+    if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)
+      || point[0] < -180 || point[0] > 180 || point[1] < -90 || point[1] > 90) return null;
+    points.push([Math.round(point[0] * 100) / 100, Math.round(point[1] * 100) / 100]);
+  }
+  return { slot: value.slot, points, location: value.location, shape: value.shape, size: value.size, total: value.total };
+}
+
+async function writeDrawSession(request, env, id) {
+  const input = await body(request);
+  const now = Date.now();
+  if (!validDate(input?.date, now) || !Number.isInteger(input?.seedVersion) || !validDrawTargets(input?.targetIds)
+    || !Array.isArray(input?.rounds)) return json({ code: 'INVALID_DRAW_SESSION' }, 400);
+  const incoming = input.rounds.map(normalizeDrawRound);
+  if (incoming.some((round) => !round) || new Set(incoming.map((round) => round.slot)).size !== incoming.length) {
+    return json({ code: 'INVALID_DRAW_SESSION' }, 400);
+  }
+  await profile(env, id);
+  const existing = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
+    FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, input.date).first();
+  if (existing && (existing.seed_version !== input.seedVersion || existing.target_ids !== JSON.stringify(input.targetIds))) {
+    return json({ code: 'DRAW_SESSION_LOCKED', session: drawSessionShape(existing) }, 409);
+  }
+  const merged = new Map((existing ? JSON.parse(existing.rounds) : []).map((round) => [round.slot, round]));
+  for (const round of incoming) merged.set(round.slot, round);
+  const rounds = [...merged.values()].sort((a, b) => a.slot - b.slot);
+  const total = rounds.reduce((sum, round) => sum + round.total, 0);
+  const completedAt = rounds.length === 5 ? (existing?.completed_at || now) : null;
+  await env.DB.prepare(`INSERT INTO daily_draw_sessions
+    (account_id, local_date, seed_version, target_ids, rounds, total, started_at, completed_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(account_id, local_date) DO UPDATE SET rounds = excluded.rounds, total = excluded.total,
+      completed_at = excluded.completed_at`)
+    .bind(id, input.date, input.seedVersion, JSON.stringify(input.targetIds), JSON.stringify(rounds), total,
+      existing?.started_at || now, completedAt).run();
+  const stored = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
+    FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, input.date).first();
+  return json({ session: drawSessionShape(stored) });
+}
+
+async function getDrawSession(request, env, id) {
+  const date = new URL(request.url).searchParams.get('date');
+  if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
+  const row = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
+    FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, date).first();
+  return json({ session: row ? drawSessionShape(row) : null });
+}
+
+async function getFriendDrawRound(request, env, id) {
+  const url = new URL(request.url);
+  const date = url.searchParams.get('date');
+  const friendId = url.searchParams.get('friendId') || '';
+  const slot = Number(url.searchParams.get('slot'));
+  if (!validDate(date, Date.now()) || !Number.isInteger(slot) || slot < 0 || slot > 4) {
+    return json({ code: 'INVALID_DRAW_ROUND' }, 400);
+  }
+  const relation = await env.DB.prepare('SELECT 1 FROM friendships WHERE account_id = ? AND friend_id = ?')
+    .bind(id, friendId).first();
+  if (!relation) return json({ code: 'NOT_FOUND' }, 404);
+  const row = await env.DB.prepare(`SELECT rounds, total, completed_at FROM daily_draw_sessions
+    WHERE account_id = ? AND local_date = ?`).bind(friendId, date).first();
+  const round = row && JSON.parse(row.rounds).find((item) => item.slot === slot);
+  if (!round) return json({ code: 'NOT_FOUND' }, 404);
+  return json({ date, friendId, slot, round, total: row.total, completedAt: row.completed_at });
+}
+
 async function listFriends(request, env, id) {
   const own = await profile(env, id);
   const rows = await env.DB.prepare(`SELECT f.friend_id, p.display_name, f.created_at,
@@ -487,6 +577,9 @@ export async function handleFriends(request, env, auth) {
   if (pathname === '/v1/friends/remove' && request.method === 'POST') return removeFriend(request, env, id);
   if (pathname === '/v1/daily/guesses' && request.method === 'POST') return submitGuess(request, env, id);
   if (pathname === '/v1/daily/friends' && request.method === 'GET') return getDailyFriends(request, env, id);
+  if (pathname === '/v1/daily/draw/session' && request.method === 'POST') return writeDrawSession(request, env, id);
+  if (pathname === '/v1/daily/draw/session' && request.method === 'GET') return getDrawSession(request, env, id);
+  if (pathname === '/v1/daily/draw/friend-round' && request.method === 'GET') return getFriendDrawRound(request, env, id);
   if (pathname === '/v1/progression' && request.method === 'GET') return getProgression(request, env, id);
   if (pathname === '/v1/progression/friend' && request.method === 'GET') return getFriendProgression(request, env, id);
   if (pathname === '/v1/progression/loadout' && request.method === 'POST') return updateLoadout(request, env, id);
