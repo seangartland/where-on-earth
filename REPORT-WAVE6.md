@@ -19,6 +19,7 @@ Areas are spherical, summed across all retained outer rings (the wave-2 report c
 | holy-roman-empire | Holy Roman Empire | ghost | 856,076 | 1 | Cliopatria, Holy Roman Empire, year 1250 (dataset layer 1250-1259) | pending |
 | polish-lithuanian-commonwealth | Polish-Lithuanian Commonwealth | ghost | 872,577 | 1 | Cliopatria, Polish-Lithuanian Commonwealth, year 1635 (dataset layer 1632-1635) | pending |
 | first-french-empire | First French Empire | ghost | 1,057,298 | 11 | Cliopatria, First French Empire, year 1812 (dataset layer 1812-1813) | pending |
+| mali-empire | Mali Empire | ghost | 977,285 | 1 | Cliopatria, Mali Empire, year 1350 (dataset layer 1241-1414) | pending |
 
 (table fills in as each target is built; pool column is filled in only after the final Draw pool regeneration)
 
