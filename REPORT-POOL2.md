@@ -31,10 +31,10 @@ New pool total: 386 (162 countries, 176 extents, 48 states).
 
 ### Extents
 
-- Kakadu: 19,313 km2
+- Kakadu National Park: 19,313 km2
 - Lake Balkhash: 17,545 km2
 - Lake Ontario: 19,675 km2
-- Bay Of Fundy: 15,505 km2
+- Bay of Fundy: 15,505 km2
 - Kruger National Park: 18,991 km2
 - Serengeti National Park: 13,058 km2
 - Lake Titicaca: 6,889 km2
@@ -43,8 +43,8 @@ New pool total: 386 (162 countries, 176 extents, 48 states).
 - Corsica: 8,744 km2
 - Sardinia: 23,974 km2
 - Crete: 8,322 km2
-- Strait Of Hormuz: 19,481 km2
-- Strait Of Magellan: 13,761 km2
+- Strait of Hormuz: 19,481 km2
+- Strait of Magellan: 13,761 km2
 - Cook Strait: 5,968 km2
 - Chesapeake Bay: 11,679 km2
 - Lake Maracaibo: 12,219 km2
@@ -57,7 +57,7 @@ New pool total: 386 (162 countries, 176 extents, 48 states).
 - Scoresby Sound: 18,212 km2
 - Banff National Park: 6,842 km2
 - Fiordland National Park: 12,365 km2
-- Ngorongoro: 8,299 km2
+- Ngorongoro Crater: 8,299 km2
 - Etosha National Park: 22,944 km2
 - Flanders: 13,748 km2
 - Basque Country: 7,510 km2
