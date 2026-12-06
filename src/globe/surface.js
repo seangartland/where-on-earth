@@ -1657,6 +1657,8 @@ export const LOAD = {
   countryBands: { url: 'assets/country-bands.json', size: 2855 },
   // Lazy, in no load phase: Blackout's United States scope (see "Country outlines")
   states: { url: 'assets/us-states.topo.json', size: 107056 },
+  // Lazy, in no load phase: the Sketch Daily reveal's Canadian province scope (see "Country outlines")
+  provinces: { url: 'assets/ca-provinces.topo.json', size: 160773 },
   // Lazy, in no load phase: Blackout's land-cleared progress statistic
   landAreas: { url: 'assets/land-areas.json', size: 7354 },
 };

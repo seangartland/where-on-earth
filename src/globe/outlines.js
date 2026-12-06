@@ -35,6 +35,12 @@ export const countryGeoms = new Map();
 // machinery works on either without forking.
 export let stateData = null; // { arcs, cut, units, keys, keyOf }
 export const stateGeoms = new Map();
+// Canada's province scope (the Sketch Daily reveal only): assets/ca-provinces.topo.json,
+// decoded through the same decodeCountries() path, resolved through the same
+// dataFor()/countryGeom() chain as stateData. Never merged into countryData or
+// countryBands: the Passport's countryIndex/countryBands must never see 'CA-' keys.
+export let provinceData = null; // { arcs, cut, units, keys, keyOf }
+export const provinceGeoms = new Map();
 
 export function decodeCountries(topo) {
   const { scale, translate } = topo.transform;
@@ -85,6 +91,7 @@ export function mergeBoxes(boxes) {
 function dataFor(key) {
   if (countryData && countryData.keys[key]) return countryData;
   if (stateData && stateData.keys[key]) return stateData;
+  if (provinceData && provinceData.keys[key]) return provinceData;
   return null;
 }
 export const hasKey = (key) => Boolean(dataFor(key));
@@ -118,6 +125,7 @@ function geomFor(key, data, cache) {
 export function countryGeom(key) {
   if (countryData && countryData.keys[key]) return geomFor(key, countryData, countryGeoms);
   if (stateData && stateData.keys[key]) return geomFor(key, stateData, stateGeoms);
+  if (provinceData && provinceData.keys[key]) return geomFor(key, provinceData, provinceGeoms);
   return null;
 }
 
@@ -261,7 +269,7 @@ export function placeRegionOutline({ key, anchor, fade, onComplete }) {
 
 export function showRegionOutline(key, anchor, fade, onComplete) {
   regionOutlineWant = { key, anchor: anchor && { lat: anchor.lat, lng: anchor.lng }, fade, onComplete };
-  if (stateData) placeRegionOutline(regionOutlineWant);
+  if (stateData || provinceData) placeRegionOutline(regionOutlineWant);
 }
 
 export function showExtentOutline(item, fade, onComplete) {
@@ -343,6 +351,7 @@ export function updateCountryOutline(dt) {
 export let countriesP;
 export let countryBandsP;
 export let statesP;
+export let provincesP;
 export let landAreas = null;
 export let landAreasP;
 
@@ -353,7 +362,7 @@ export function initOutlines() {
     .then((data) => {
       countryData = data;
       if (countryOutlineWant) placeCountryOutline({ ...countryOutlineWant, fade: true });
-      if (regionOutlineWant && stateData) placeRegionOutline({ ...regionOutlineWant, fade: true });
+      if (regionOutlineWant && (stateData || provinceData)) placeRegionOutline({ ...regionOutlineWant, fade: true });
     });
   countriesP.catch((err) => console.error('[outlines] failed to load', err));
   countryBandsP = criticalBytesP
@@ -369,6 +378,15 @@ export function initOutlines() {
       if (regionOutlineWant) placeRegionOutline({ ...regionOutlineWant, fade: true });
     });
   statesP.catch((err) => console.error('[outlines] failed to load states', err));
+  // Canada's province scope, same lazy path as statesP.
+  provincesP = criticalBytesP
+    .then(() => loadJSON(LOAD.provinces, { priority: 'low' }))
+    .then((topo) => new Promise((resolve) => whenIdle(() => resolve(decodeCountries(topo)))))
+    .then((data) => {
+      provinceData = data;
+      if (regionOutlineWant) placeRegionOutline({ ...regionOutlineWant, fade: true });
+    });
+  provincesP.catch((err) => console.error('[outlines] failed to load provinces', err));
   landAreasP = criticalBytesP
     .then(() => loadJSON(LOAD.landAreas, { priority: 'low' }))
     .then((data) => { landAreas = data; });
