@@ -7442,8 +7442,7 @@
   "sets": [],
   "difficultyWhy": "p.85·fb2831·K0·iso2679 → 85.4 → 8",
   "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
+  "kind": "landmark"
  },
  {
   "id": "salton-sea",

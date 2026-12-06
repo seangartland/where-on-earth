@@ -51188,134 +51188,6 @@
     "vertices": 323,
     "maxDeviationKm": 1.646
   },
-  "drake-passage": {
-    "type": "polygon",
-    "polygons": [
-      [
-        [
-          [
-            -59.6607,
-            -62.3543
-          ],
-          [
-            -59.6203,
-            -62.3942
-          ],
-          [
-            -59.6607,
-            -62.3543
-          ]
-        ]
-      ],
-      [
-        [
-          [
-            -63.676,
-            -64.3624
-          ],
-          [
-            -63.676,
-            -64.3624
-          ],
-          [
-            -63.676,
-            -64.3624
-          ]
-        ]
-      ],
-      [
-        [
-          [
-            -63.9163,
-            -64.4572
-          ],
-          [
-            -63.7863,
-            -64.4379
-          ],
-          [
-            -63.9163,
-            -64.4572
-          ]
-        ]
-      ],
-      [
-        [
-          [
-            -64.1708,
-            -64.5821
-          ],
-          [
-            -63.904,
-            -64.5184
-          ],
-          [
-            -64.1708,
-            -64.5821
-          ]
-        ]
-      ],
-      [
-        [
-          [
-            -65.6366,
-            -65.5478
-          ],
-          [
-            -65.6536,
-            -65.5905
-          ],
-          [
-            -65.6366,
-            -65.5478
-          ]
-        ]
-      ],
-      [
-        [
-          [
-            -67.2622,
-            -55.7439
-          ],
-          [
-            -67.3032,
-            -55.6972
-          ],
-          [
-            -67.2622,
-            -55.7439
-          ]
-        ]
-      ],
-      [
-        [
-          [
-            -68.0486,
-            -66.6974
-          ],
-          [
-            -67.9374,
-            -66.657
-          ],
-          [
-            -68.0486,
-            -66.6974
-          ],
-          [
-            -68.0486,
-            -66.6974
-          ]
-        ]
-      ]
-    ],
-    "source": "Natural Earth 1:10m geography marine polygons, \"Drake Passage\"",
-    "sourceUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_geography_marine_polys.geojson",
-    "license": "Public domain",
-    "attribution": "Natural Earth",
-    "sourceVertices": 28,
-    "vertices": 22,
-    "maxDeviationKm": 2.192
-  },
   "baltic-sea": {
     "type": "polygon",
     "polygons": [
@@ -468943,8 +468815,7 @@
     "attribution": "Cliopatria and Seshat Global History Databank",
     "sourceYear": 1840,
     "sourceLayer": "1836-1841"
-  }
-,
+  },
   "transylvania": {
     "name": "Transylvania",
     "type": "polygon",
@@ -469189,8 +469060,7 @@
     "attribution": "Cliopatria and Seshat Global History Databank",
     "sourceYear": 1662,
     "sourceLayer": "1662-1669"
-  }
-,
+  },
   "bohemia": {
     "name": "Bohemia",
     "type": "polygon",
