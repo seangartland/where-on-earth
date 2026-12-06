@@ -32,6 +32,7 @@ import { expeditionRun } from './expeditions.js';
 import { endless } from './endless.js';
 import { isSignedIn } from '../account/session.js';
 import { bannerId } from '../account/banners.js';
+import { createDailyHub } from './daily-hub.js';
 
 let applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin;
 let makeBadgeTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
@@ -41,6 +42,7 @@ let nextGameTime;
 let nextGameSub;
 let countdownDay;
 let reviewRounds;
+let dailyHub;
 
 // The friends overlay, for a signed-in accounts build only; null otherwise.
 function loadFriendLayer() {
@@ -132,7 +134,7 @@ export function shareScore(base) {
 export function shareText() {
   const total = state.daily.results.reduce((sum, result) => sum + result.score, 0);
   const scores = state.daily.results.map((result) => shareScore(result.score));
-  return `I scored ${total.toLocaleString()} on\nwww.where-on.earth\n\n${scores.join(' | ')}`;
+  return `I scored ${total.toLocaleString()} on\nwhere-on.earth/pin 📍\n\n${scores.join(' | ')}`;
 }
 
 export function postcardSummaryOutcomes() {
@@ -450,17 +452,17 @@ export function syncDailyButton() {
   const isRecsHome = document.body.classList.contains('home-recs');
   const desc = gameEls.play.querySelector('.mode-desc');
   if (isRecsHome) {
-    desc.textContent = played ? '✓ See results' : '5 places · about 2 minutes';
+    desc.textContent = 'Pin and Sketch';
     gameEls.play.classList.remove('daily-done');
   } else if (played) {
     // A played Daily is a slim, quiet row; the gold primary treatment moves
     // to Packs when a pack can be opened (syncPackButton drives .is-gold).
     gameEls.play.querySelector('.mode-name').textContent = 'Daily';
-    desc.textContent = '✓ See results';
+    desc.textContent = 'Pin and Sketch';
     gameEls.play.classList.add('daily-done');
   } else {
     gameEls.play.querySelector('.mode-name').textContent = 'Daily';
-    desc.textContent = gameEls.play.disabled ? 'Loading…' : '5 places';
+    desc.textContent = gameEls.play.disabled ? 'Loading…' : 'Pin and Sketch';
     gameEls.play.classList.remove('daily-done');
   }
   gameEls.play.classList.toggle('played', Boolean(played));
@@ -477,6 +479,16 @@ export function startGame() {
     showRound();
     revealGuess(state.daily.results[state.daily.round].guess, true);
   } else showRound();
+}
+
+export async function openDailyHub() {
+  if (!dailyHub) return;
+  clearReveal();
+  hideScreens();
+  state.gameMode = 'daily-hub';
+  document.body.className = 'game-results daily-hub-open';
+  dailyHub.screen.hidden = false;
+  await dailyHub.render();
 }
 
 // ---------------------------------------------------------------------------
@@ -501,6 +513,7 @@ export function openNewDaily() {
   survival.active = false;
   endless.active = false;
   loadDaily();
+  dailyHub?.screen.setAttribute('hidden', '');
   clearReveal();
   hideScreens();
   state.gameMode = 'start';
@@ -749,8 +762,28 @@ export function initDailyGame(main) {
   ({ applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin,
     makeBadgeTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints,
     frameAnswerCenteredRevealPoints, safeStrip } = main);
-  gameEls.play.addEventListener('click', startGame);
+  dailyHub = createDailyHub({
+    state,
+    startPin: () => { dailyHub.screen.hidden = true; startGame(); },
+    reviewPin: () => { dailyHub.screen.hidden = true; showResults(); },
+    showSketchPlaceholder: (sketch) => showSketchPlaceholder(sketch),
+  });
+  dailyHub.screen.addEventListener('daily-hub-close', () => openNewDaily());
+  gameEls.play.addEventListener('click', openDailyHub);
   gameEls.share.addEventListener('click', () => shareResult(shareText()));
+}
+
+function showSketchPlaceholder(sketch) {
+  hideScreens();
+  dailyHub?.screen.setAttribute('hidden', '');
+  state.gameMode = 'sketch-placeholder';
+  const screen = document.createElement('section');
+  screen.className = 'screen daily-hub-placeholder';
+  screen.innerHTML = `<article class="daily-hub-placeholder-card glass"><button type="button" class="icon-close" aria-label="Back to Daily">×</button><p class="eyebrow">Sketch</p><h2>${sketch.kind === 'complete' ? `${sketch.total.toLocaleString()} points` : 'Coming next'}</h2><p>${sketch.kind === 'complete' ? 'Your Sketch results will appear here.' : 'The Sketch session is being built. This placeholder will be replaced by lane 3.'}</p><button type="button" class="primary">Back to Daily</button></article></section>`;
+  document.getElementById('game').append(screen);
+  const close = () => { screen.remove(); openDailyHub(); };
+  screen.querySelector('.icon-close').addEventListener('click', close);
+  screen.querySelector('.primary').addEventListener('click', close);
 }
 
 // The next-game panel and its one-second tick.
