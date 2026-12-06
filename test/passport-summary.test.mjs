@@ -62,9 +62,11 @@ test('home card marks its passport and profile tap targets with one chevron each
   assert.ok(markup, 'passport home markup found');
   assert.doesNotMatch(markup, /Passport ›|Profile ›|passport-cue/);
   assert.ok(markup.indexOf('passport-chevron') > markup.indexOf('passport-count'));
-  assert.ok(markup.indexOf('passport-chevron') < markup.indexOf('passport-stamps'));
   assert.match(markup, /class="passport-wordmark">Passport</);
   assert.doesNotMatch(markup, /data-passport="xp"/);
+  // Stamp row removed from the home card (Sean, 2026-12-06): the cover and
+  // counts line are the whole card now.
+  assert.doesNotMatch(markup, /passport-stamps/);
 });
 
 test('home has no identity block; the folded profile heads the Passport screen', () => {
