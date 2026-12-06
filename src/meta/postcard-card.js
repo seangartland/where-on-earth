@@ -15,6 +15,7 @@ export function buildPostcardCard(item, passportState, options) {
     element,
     className = '',
     showFlagInName = true,
+    extentCard = null,
   } = options;
   const compact = variant === 'slot';
   const card = element || document.createElement(compact ? 'li' : 'article');
@@ -26,7 +27,15 @@ export function buildPostcardCard(item, passportState, options) {
 
   const photo = document.createElement('div');
   photo.className = compact ? 'pp-slot-photo' : 'pp-photo';
-  if (item.image && passportState.photo !== 'flag') {
+  if (extentCard) {
+    photo.classList.add('extent-postcard-art');
+    const img = document.createElement('img');
+    img.src = extentCard.thumbnail;
+    img.alt = '';
+    img.loading = loading;
+    img.decoding = 'async';
+    photo.append(img);
+  } else if (item.image && passportState.photo !== 'flag') {
     const img = document.createElement('img');
     img.src = item.image;
     img.alt = '';

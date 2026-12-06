@@ -84,6 +84,7 @@ import {
   initPassportHome, initPassport, syncPassport, passportEntryFor, countryIndex, buildCountryIndex,
   passportEntry, collectionsEntry, bindPostcard, postcardShareText, passportMysterySlot, openPassport, openPackPlacement,
 } from './meta/passport.js';
+import { setExtentPostcards } from './meta/extent-postcards.js';
 
 if (window.__boot) window.__boot('3D engine loaded');
 
@@ -911,6 +912,8 @@ getJSON('assets/weekly-expeditions.json').then(weeklyRoutesLoaded).catch((err) =
 });
 // Landmarks: Expeditions stops, the merged Survival pool and the Passport's Landmarks shelf (state.js).
 const extentsP = getJSON('assets/extents.json').then((data) => setExtentData(data));
+// Optional and non-blocking: a missing manifest leaves ordinary Passport cards intact.
+getJSON('assets/extent-postcards/manifest.json').then(setExtentPostcards).catch(() => {});
 const landmarksP = Promise.all([getJSON('assets/locations-bank.json'), extentsP]).then(([data]) => {
   state.landmarks = Array.isArray(data) ? data : [];
   initExtentTest(modeHost);
