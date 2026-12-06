@@ -12,6 +12,12 @@ const MAX_AREA = Number(globalThis.process.env.DRAW_TARGETS_MAX_AREA || Infinity
 const EXTENTS_ONLY = globalThis.process.env.DRAW_TARGETS_EXTENTS_ONLY === '1';
 const SKIP_EXISTING_CHECK = globalThis.process.env.DRAW_TARGETS_SKIP_EXISTING_CHECK === '1';
 const PREVIOUS_MIN_AREA = 25000;
+// The Russia standard (Sean, 2026-12-05): any target whose drawable area exceeds
+// Russia's (about 17.1 million km2) is ineligible for the Draw pool, regardless of
+// name. This supersedes the editorial Russia/Antarctica exclusion below as the
+// governing mechanism; that exclusion stays only so the record remains absent or
+// ineligible even if this cap ever moves.
+const OVERSIZED_AREA_CAP = 17100000;
 const MAX_CAP = 80;
 const MIN_MAIN_PART_SHARE = 0.85;
 const EXISTING_FIELDS = ['id', 'name', 'areaKm2', 'centroid', 'silhouette', 'boundingCap'];
@@ -120,6 +126,7 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
     return { ...record, eligible: false, exclusion: `main component share ${(mainPartShare * 100).toFixed(1)}% is below ${(MIN_MAIN_PART_SHARE * 100).toFixed(0)}%`, areaKm2: area, mainPartShare, reduction };
   }
   if (area < minArea) return { ...record, eligible: false, exclusion: `drawable area below ${minArea.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
+  if (area > OVERSIZED_AREA_CAP) return { ...record, eligible: false, exclusion: `drawable area exceeds the oversized-target cap of ${OVERSIZED_AREA_CAP.toLocaleString('en-US')} km2 (the Russia standard)`, areaKm2: area, reduction };
   if (area >= MAX_AREA) return { ...record, eligible: false, exclusion: `drawable area is at or above ${MAX_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
   const centroid = sphericalCentroid(ring);
   const cap = boundingCap(ring, centroid);
@@ -130,6 +137,8 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
     areaKm2: area, centroid, equivalentRadiusKm: equivalentRadius(area), boundingCap: cap,
   };
 }
+
+export { process, OVERSIZED_AREA_CAP };
 
 const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords()];
 const records = sourceRecords.map((record) => process(record));
