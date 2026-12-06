@@ -17,6 +17,7 @@ Areas are spherical, summed across all retained outer rings (the wave-2 report c
 | han-dynasty | Han Dynasty | ghost | 4,585,422 | 2 | Cliopatria, Han Dynasty, year 100 (dataset layer 91-105) | pending |
 | byzantine-empire | Byzantine Empire | ghost | 2,542,828 | 17 | Cliopatria, Eastern Roman Empire, year 555 (dataset layer 555-560) | pending |
 | holy-roman-empire | Holy Roman Empire | ghost | 856,076 | 1 | Cliopatria, Holy Roman Empire, year 1250 (dataset layer 1250-1259) | pending |
+| polish-lithuanian-commonwealth | Polish-Lithuanian Commonwealth | ghost | 872,577 | 1 | Cliopatria, Polish-Lithuanian Commonwealth, year 1635 (dataset layer 1632-1635) | pending |
 
 (table fills in as each target is built; pool column is filled in only after the final Draw pool regeneration)
 
