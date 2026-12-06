@@ -76,6 +76,21 @@ export function dailyDrawIds(date, targets, seedVersion = DRAW_SEED_VERSION, ser
   return dailyDrawTargets(date, targets, seedVersion, servedIds).map((target) => target.id);
 }
 
+// A stored session can name a target that has since left the pool (a
+// quarantined extent, for example). Heal it by dealing the day's own picks
+// into the missing slots, in order, and report which slots changed so the
+// caller can drop rounds played against the removed targets. Returns null
+// when every stored id is still in the pool.
+export function healSessionTargetIds(storedIds, targets, date, servedIds = []) {
+  const inPool = new Set(targets.map((target) => target.id));
+  if (storedIds.every((id) => inPool.has(id))) return null;
+  const kept = new Set(storedIds.filter((id) => inPool.has(id)));
+  const substitutes = dailyDrawIds(date, targets, DRAW_SEED_VERSION, servedIds).filter((id) => !kept.has(id));
+  const ids = storedIds.map((id) => (inPool.has(id) ? id : substitutes.shift()));
+  const replacedSlots = storedIds.flatMap((id, slot) => (ids[slot] === id ? [] : [slot]));
+  return { ids, replacedSlots };
+}
+
 export function normalizeDrawing(points) {
   if (!Array.isArray(points)) return [];
   return points.slice(0, DAILY_DRAW_POINT_LIMIT).flatMap((point) => {
@@ -217,7 +232,12 @@ export async function fetchDailyDrawFriends(date) {
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {
   let stored = await getDailyDrawSession(date);
-  const ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets, DRAW_SEED_VERSION, recentServedIds(date));
+  let ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets, DRAW_SEED_VERSION, recentServedIds(date));
+  // Only an unfinished session heals. A completed day stands as played,
+  // even if one of its targets later leaves the pool.
+  const unfinished = stored && !stored.completedAt && !stored.completed_at && !stored.complete;
+  const healed = unfinished ? healSessionTargetIds(ids, targets, date, recentServedIds(date)) : null;
+  if (healed) ids = healed.ids;
   const byId = new Map(targets.map((target) => [target.id, target]));
   const selected = ids.map((id) => byId.get(id)).filter(Boolean);
   if (selected.length !== DAILY_DRAW_ROUNDS) throw new Error('Sketch targets are unavailable');
@@ -228,7 +248,15 @@ export async function openDailySketch({ date, targets }) {
     rounds: [],
     startedAt: new Date().toISOString(),
   };
-  if (!stored) session = (await saveDailyDrawSession(session)) || session;
+  if (healed) {
+    const dropped = new Set(healed.replacedSlots);
+    session = {
+      ...session,
+      targetIds: ids,
+      rounds: (session.rounds || []).filter((round) => !dropped.has(Number(round.slot))),
+    };
+  }
+  if (!stored || healed) session = (await saveDailyDrawSession(session)) || session;
   let friendsPromise = null;
   const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
   const { startDailyDrawSession } = await import('./draw-mode.js');

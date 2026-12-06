@@ -78,3 +78,21 @@ test('drawRoundPoints splits a score into a location/shape/size budget that sums
     }
   }
 });
+
+test('a stored session heals when a target leaves the pool, keeping its other slots', async () => {
+  const { healSessionTargetIds } = await import('../src/modes/daily-draw.js');
+  const date = '2026-12-06';
+  const stored = [...dailyDrawIds(date, pool, DRAW_SEED_VERSION)];
+  const shrunk = pool.filter((target) => target.id !== stored[2]);
+  const healed = healSessionTargetIds(stored, shrunk, date);
+  assert.ok(healed);
+  assert.equal(healed.ids.length, 5);
+  assert.deepEqual(healed.replacedSlots, [2]);
+  assert.equal(healed.ids[0], stored[0]);
+  assert.equal(healed.ids[1], stored[1]);
+  assert.equal(healed.ids[3], stored[3]);
+  assert.equal(healed.ids[4], stored[4]);
+  assert.ok(shrunk.some((target) => target.id === healed.ids[2]));
+  assert.equal(new Set(healed.ids).size, 5);
+  assert.equal(healSessionTargetIds(stored, pool, date), null);
+});
