@@ -36,6 +36,15 @@ test('0011 Daily Draw sessions migration is idempotent', () => {
   assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'daily_draw_sessions'").get().name, 'daily_draw_sessions');
 });
 
+test('0012 flagship config migration is idempotent and rejects an unknown game id', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  apply(db, ['0001_init.sql', '0012_flagship_config.sql', '0012_flagship_config.sql']);
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'flagship_config'").get().name, 'flagship_config');
+  assert.throws(() => db.exec(`INSERT INTO flagship_config (id, flagship, evaluated_date, pin_sessions, sketch_sessions, updated_at)
+    VALUES ('current', 'kayak', '2026-12-14', 0, 0, 1)`));
+});
+
 test('schema rejects orphan, non-five-round, and moved canonical completions', () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
