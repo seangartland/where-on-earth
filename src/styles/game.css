@@ -464,10 +464,9 @@ button { font: inherit; }
 .settings-danger:active, .settings-cancel:active { transform: scale(.98); }
 .settings-cancel { width: 100%; min-height: 48px; padding: 0 18px; border: 1px solid rgba(var(--rgb-line), .22); border-radius: 14px; background: rgba(var(--rgb-line),.08); color: var(--ink-dim); font-size: var(--fs-base); font-weight: 800; cursor: pointer; touch-action: manipulation; }
 body.game-settings #hud { opacity: 0; }
-.start-screen { display: flex; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 16px) 28px calc(env(safe-area-inset-bottom, 0px) + 28px); text-align: center; background: linear-gradient(180deg, rgba(2,4,9,.12), rgba(2,4,9,.56)); }
+.start-screen { display: flex; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 28px) 28px calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; background: linear-gradient(180deg, rgba(2,4,9,.12), rgba(2,4,9,.56)); }
 .eyebrow { margin: 0 0 10px; color: #77caff; font-size: var(--fs-caption); font-weight: 750; letter-spacing: .18em; text-transform: uppercase; }
 h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; font-size: clamp(50px, 16.5vw, 72px); line-height: .95; letter-spacing: .01em; -webkit-text-stroke: 2px #1E4E9C; text-shadow: 0 3px 0 #1E4E9C, 0 6px 14px rgba(0,0,0,.45); }
-.start-screen h1 { margin-top: -14px; }
 @media (max-width: 600px) {
   .start-screen h1 { font-size: clamp(44px, 14vw, 60px); transform: translateX(-12px); }
 }
@@ -487,8 +486,8 @@ h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Lucki
 .daily-hub-cards { display: grid; gap: 10px; }.daily-hub-card { display: flex; align-items: end; justify-content: space-between; gap: 12px; min-height: 112px; padding: 16px; border: 1px solid rgba(var(--rgb-line),.24); border-radius: 18px; background: linear-gradient(135deg, rgba(21,53,91,.82), rgba(4,11,25,.94)); }.daily-hub-card.sketch { background: linear-gradient(135deg, rgba(78,24,69,.84), rgba(11,8,29,.94)); }.daily-hub-card.is-flagship { min-height: 172px; border: 2px solid var(--gold); box-shadow: 0 0 0 4px rgba(var(--rgb-gold),.12); }.daily-hub-card.is-complete { min-height: 78px; opacity: .78; }
 .daily-hub-game { margin: 0; color: var(--ink-hi); font-size: 22px; font-weight: 800; }.daily-hub-state { margin: 4px 0 0; color: rgba(var(--rgb-muted),.82); font-size: var(--fs-small); font-weight: 650; }.daily-hub-action { flex: none; min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: linear-gradient(135deg, var(--gold), #ff9f6a); color: #21152f; font: inherit; font-size: var(--fs-body); font-weight: 800; cursor: pointer; }.daily-hub-card:not(.is-flagship) .daily-hub-action { border: 1px solid rgba(var(--rgb-line),.3); background: rgba(236,247,255,.12); color: var(--ink-btn); }
 .daily-hub-placeholder-card { text-align: center; }.daily-hub-placeholder-card h2 { margin: 0 0 8px; color: var(--ink-hi); font-size: 28px; }.daily-hub-placeholder-card p:not(.eyebrow) { color: rgba(var(--rgb-muted),.8); line-height: 1.45; }.daily-hub-placeholder-card .primary { margin-top: 10px; }
-/* Returning players: the passport card replaces the how-to and carries the streak. */
-.start-screen.has-passport .how-to, .start-screen.has-passport .streak { display: none; }
+/* All players: the Daily status line carries the streak, not this paragraph. */
+.start-screen .how-to, .start-screen > .streak { display: none; }
 .round-screen { pointer-events: none; }
 .round-header { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; right: 12px; box-sizing: border-box; min-height: 56px; padding: 7px 52px 8px 12px; border-radius: 18px; text-align: left; }
 /* Home sits in the card's top-right corner; the transparent outer area preserves a 44px target. */
@@ -857,19 +856,8 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 /* Postcard Packs: a full-width row under the Daily, sharing the one
    dark-glass treatment with Expeditions and Practice; the title stays gold. */
 #pack-button { position: relative; grid-column: 1 / -1; color: #ffe2a0; }
-/* On gold the pack button's own text flips to ink, like the Daily's; the
-   token pill keeps its gold-on-dark chrome via .pack-token-pill. */
+/* On gold the pack button's own text flips to ink, like the Daily's. */
 #pack-button.is-gold { color: #21152f; }
-/* Skip-token pill pinned to the pack button's right edge; the pill chrome
-   itself is the shared .pack-skip-balance rule. The pill keeps its own gold
-   text so it stays readable when the button itself goes gold. */
-.pack-token-pill { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); font-size: var(--fs-caption); color: #ffe2a0; }
-/* Slim refill bar along the pack button's bottom edge, clipped by the pill
-   radius; the fill uses the same 12h fraction as the pack screen bar. */
-.pack-home-bar { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: rgba(var(--rgb-gold),.18); pointer-events: none; }
-.pack-home-bar i { display: block; height: 100%; background: var(--gold); }
-#pack-button.is-gold .pack-home-bar { background: rgba(33,21,47,.18); }
-#pack-button.is-gold .pack-home-bar i { background: #21152f; }
 
 /* Home panels (2026-11-08, Sean's picks from the home mockups): the three
    mode buttons are tall portrait panels over one continuous globe image,
@@ -906,7 +894,6 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 /* Every status reserves two lines, so the three names share one baseline
    whatever state the pack panel is in. */
 .home-panels .mode-desc { min-height: 2.6em; font-size: var(--fs-small); font-weight: 600; line-height: 1.3; opacity: .78; font-variant-numeric: tabular-nums; white-space: pre-line; }
-.home-panels .pack-token-pill { top: 8px; right: 8px; z-index: 2; transform: none; }
 .home-panels #play-button.daily-done { min-height: 0; flex-direction: column; }
 /* A played Daily dims its own slice of the globe. */
 .home-panels #play-button.daily-done .panel-slice { filter: brightness(.58) saturate(.82); }
@@ -914,8 +901,6 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    .is-gold ink color (for the old gold-gradient button) outranks the generic
    panel rule and made the pack name and status unreadable over the art. */
 .home-panels #pack-button, .home-panels #pack-button.is-gold { color: var(--ink-hi); }
-.home-panels #pack-button.is-gold .pack-home-bar { background: rgba(var(--rgb-gold),.18); }
-.home-panels #pack-button.is-gold .pack-home-bar i { background: var(--gold); }
 /* The pack art carries its own baked-in title, so the pack panel gets a
    deeper scrim than the others to keep the overlaid name and status clear. */
 .home-panels #pack-button .panel-info { background: linear-gradient(180deg, transparent, rgba(3,6,14,.93) 48%); }
@@ -947,6 +932,15 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .home-panels #survival-hub-button .panel-slice { left: calc(-100% - var(--pg)); }
 .home-panels .panel-packobj { height: 84px; top: 6px; }
 
+/* Short screens (Sean, 2026-12-06): the hero and the pair give back 30px
+   so the title keeps its top padding at 700px tall. */
+@media (max-height: 720px) {
+  .start-screen .home-panels { margin-top: 16px; }
+  .home-panels #play-button { height: 140px; }
+  .home-panels #pack-button, .home-panels #survival-hub-button { height: 120px; }
+  .home-panels .panel-packobj { height: 72px; }
+}
+
 /* The fold (Sean, 2026-12-06): the traveler identity lives at the top of the
    Passport screen and the friends list at its bottom, reusing the traveler
    card, stats and achievement treatments from the profile's old home. */
@@ -960,31 +954,24 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    the book's own material; the home card is the cover (below). */
 .start-screen .passport-count b { color: #fff; }
 .start-screen .passport-earned, .start-screen .passport-streak { color: #f0b64a; }
-.start-screen .passport-stamps img { background: #0d1730; border-color: rgba(180,198,240,.35); }
-.start-screen .passport-stamps img[data-tier="gold"] { border-color: #e9b558; }
-.start-screen .passport-stamps img[data-tier="cyan"] { border-color: rgba(125,211,252,.55); }
 /* Home card as a passport cover (Sean, 2026-12-05): deep navy board with a
    fine grain, an inset foil rule, a foil globe emblem and the cover
-   wordmark, centered over the count and recent stamps. One chevron for the
-   one tap target. The card has no fixed height (Sean, 2026-12-06
-   correction): it grows with its content, with comfortable bottom padding
-   under the stamps row so a populated passport never crowds or clips the
-   bottom edge. */
-.start-screen .passport { min-height: 180px; padding: 16px 16px 22px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
+   wordmark, centered over the count. One chevron for the one tap target.
+   The card has no fixed height (Sean, 2026-12-06 correction): it grows
+   with its content, and the content is now just the cover and the counts
+   line, so the min-height floor is gone. */
+.start-screen .passport { min-height: 0; padding: 16px 16px 18px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
 .start-screen .passport::before { position: absolute; inset: 6px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; content: ''; pointer-events: none; }
+/* Passport gap (Sean, 2026-12-06): the gutter above the Passport joins the
+   10px rhythm used elsewhere in the card stack. */
+.start-screen > .passport { margin-top: 10px; }
 .passport-cover { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #e7bf72; }
 .passport-seal { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
 .passport-emblem { display: block; width: 34px; height: 34px; stroke: currentColor; stroke-width: 1.4; filter: drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
 .passport-wordmark { padding-left: .34em; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
 .start-screen .passport-count { margin: 12px 0 0; padding: 0 24px; color: rgba(214,226,250,.82); font-size: var(--fs-base); font-weight: 600; }
 .start-screen .passport-count b { font-size: var(--fs-display); }
-.start-screen .passport-stamps { justify-content: center; margin: 10px 0 0; }
-.start-screen .passport-stamps:empty { display: none; }
 .start-screen .passport-chevron { position: absolute; top: 50%; right: 18px; color: rgba(231,191,114,.72); font-size: 22px; font-weight: 600; line-height: 1; transform: translateY(-50%); }
-@media (max-width: 360px) {
-  .start-screen .passport-stamps { gap: 6px; }
-  .start-screen .passport-stamps img { width: 34px; height: 34px; }
-}
 
 /* The player's name, level and XP head the home as a compact text block, no
    seal medallion (Sean, 2026-12-06 correction; the seal moved onto the
@@ -1388,21 +1375,15 @@ body.game-stats #hud { opacity: 0; }
 .passport-count { margin: 11px 14px 0; color: rgba(52,72,96,.78); font-size: var(--fs-body); font-weight: 700; }
 .passport-earned, .passport-streak { color: #b27c20; }
 .passport-count b { color: #22355c; font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-shadow: none; }
-.passport-stamps { display: flex; justify-content: flex-start; gap: 7px; margin: 11px 14px 0; }
-.passport-stamps img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #fffdf6; border: 2px solid rgba(52,72,96,.35); }
-.passport-stamps img[data-tier="gold"] { border-color: #b27c20; box-shadow: none; }
-.passport-stamps img[data-tier="cyan"] { border-color: #34486a; }
-.passport-stamps img[data-tier="dim"] { filter: saturate(.65) brightness(.7); }
 
 /* Recommended home variant: the card as a one-line strip at the mode grid's
    width, with the default card's padding and type. */
 .home-recs .passport { box-sizing: border-box; width: min(100%, 354px); max-width: calc(100vw - 32px); }
 .home-recs .passport-count { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.home-recs .passport-stamps, .home-recs .passport-streak { display: none; }
+.home-recs .passport-streak { display: none; }
 @media (max-height: 700px) {
   .passport { margin-bottom: 18px; }
   .passport-count b { font-size: 23px; }
-  .passport-stamps img { width: 34px; height: 34px; }
 }
 
 /* In the recs variant, hide the intro sentence (.how-to) since the passport

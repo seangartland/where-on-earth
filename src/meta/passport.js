@@ -72,17 +72,6 @@ export function syncPassport() {
   host.gameEls.start.classList.toggle('has-passport', summary.found > 0);
   passportEls.found.textContent = summary.found.toLocaleString();
   passportEls.earned.textContent = summary.earned ? ` · ${summary.earned.toLocaleString()} postcards` : '';
-  passportEls.stamps.replaceChildren(...summary.recent.map((spot) => {
-    const img = document.createElement('img');
-    img.src = spot.item.image;
-    img.alt = '';
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.dataset.tier = host.tierOf(spot.base);
-    img.title = `${spot.item.short || spot.item.clue} · ${spot.base}/1000`;
-    img.addEventListener('error', () => img.remove(), { once: true });
-    return img;
-  }));
 }
 // Same overlay pattern as the stats screen (a fixed .screen over a frozen start
 // screen, closed by ×, backdrop tap or Escape). Cards are rebuilt on each open
@@ -1358,8 +1347,7 @@ export function initPassportHome(main) {
   // stamps. The globe is the fallback shown until the real seal loads.
   passportBox.innerHTML = `
   <div class="passport-cover" aria-hidden="true"><span class="passport-seal" data-passport="cover-seal"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span><span class="passport-wordmark">Passport</span></div>
-  <p class="passport-count"><b data-passport="found">0</b> places<span class="passport-earned" data-passport="earned"></span><span class="passport-chevron" aria-hidden="true">›</span></p>
-  <div class="passport-stamps" data-passport="stamps"></div>`;
+  <p class="passport-count"><b data-passport="found">0</b> places<span class="passport-earned" data-passport="earned"></span><span class="passport-chevron" aria-hidden="true">›</span></p>`;
   // The fold (Sean, 2026-12-06): the name, level and XP block that used to
   // head the home screen moved down into the Passport itself (the identity
   // section at the top of the Passport screen); the home top is now just
@@ -1379,7 +1367,6 @@ export function initPassportHome(main) {
     box: passportBox,
     found: passportBox.querySelector('[data-passport="found"]'),
     earned: passportBox.querySelector('[data-passport="earned"]'),
-    stamps: passportBox.querySelector('[data-passport="stamps"]'),
     coverSeal: passportBox.querySelector('[data-passport="cover-seal"]'),
   };
   refreshHomeProgression();

@@ -80,20 +80,13 @@ export function syncPackButton() {
   const after = progress ? `${progress} in progress`
     : record.stamina.nextAt == null ? '' : `Next ${countdownText(record)}`;
   entry.querySelector('.mode-desc').textContent = [ready, after].filter(Boolean).join('\n');
-  entry.querySelector('.pack-token-count').textContent = record.skips;
-  // Slim refill bar on the home button's bottom edge: same fraction as the
-  // pack screen bar, full at cap.
-  const { stored, nextAt } = record.stamina;
-  const refillPct = stored >= STAMINA_MAX || nextAt == null ? 100
-    : Math.min(100, Math.max(0, (1 - (nextAt - Date.now()) / STAMINA_PERIOD) * 100));
-  entry.querySelector('.pack-home-bar i').style.width = `${refillPct.toFixed(1)}%`;
   // The gold primary treatment is state-driven: the unplayed Daily holds it;
   // once the Daily is played, Packs takes it when a pack can be opened or
   // resumed, and nothing is gold when no pack is available. This runs on the
   // 1s tick, so it flips live as the Daily completes or a pack refills.
   if (!document.body.classList.contains('home-recs')) {
     const dailyPlayed = Boolean(state.daily?.complete && state.daily?.date === localDateKey());
-    entry.classList.toggle('is-gold', dailyPlayed && (stored > 0 || progress > 0));
+    entry.classList.toggle('is-gold', dailyPlayed && (record.stamina.stored > 0 || progress > 0));
     document.getElementById('play-button')?.classList.toggle('is-gold', !dailyPlayed);
   }
 

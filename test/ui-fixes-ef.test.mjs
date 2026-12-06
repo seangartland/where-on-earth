@@ -15,9 +15,9 @@ test('home progression renders its seal on the Passport cover and refreshes afte
   assert.match(css, /\.passport-seal \{[^}]*width: 40px; height: 40px;/s);
 });
 
-test('home Passport card grows from a minimum height and preserves bottom stamp padding', () => {
+test('home Passport card has no height floor now the stamp row is gone (Sean, 2026-12-06)', () => {
   const homePassport = css.match(/\.start-screen \.passport \{([^}]*)\}/)?.[1];
-  assert.match(homePassport, /min-height: 180px; padding: 16px 16px 22px;/);
+  assert.match(homePassport, /min-height: 0; padding: 16px 16px 18px;/);
   assert.doesNotMatch(homePassport, /(?<!-)height:/);
 });
 
