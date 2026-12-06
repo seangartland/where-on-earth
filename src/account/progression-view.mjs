@@ -14,9 +14,9 @@ export function rewardLabel(reward, catalogs) {
   if (reward === 'topper:santa-hat') return 'Santa Hat topper';
   if (reward === 'topper:antlers') return 'Antlers topper';
   const [type, id] = String(reward || '').split(':');
-  const group = type === 'title' ? catalogs?.Titles : type === 'card' ? catalogs?.Banners : null;
+  const group = type === 'title' ? catalogs?.Titles : type === 'card' ? catalogs?.Banners : type === 'outline' ? catalogs?.Outline : null;
   const found = group?.find(([itemId]) => itemId === id);
-  return found ? `${found[1]} ${type === 'title' ? 'title' : 'banner'}` : 'Achievement reward';
+  return found ? `${found[1]} ${type === 'title' ? 'title' : type === 'card' ? 'banner' : 'outline'}` : 'Achievement reward';
 }
 
 function nextUnlock(level) { return LEVEL_UNLOCKS.find((unlock) => unlock.level > level); }

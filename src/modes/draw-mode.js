@@ -6,6 +6,7 @@ import { vectorToLonLat } from '../game/draw-geometry.js';
 import { solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
+import { drawInkColor } from '../game/draw-ink.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
@@ -54,7 +55,7 @@ function reveal(target, stroke) {
   state.gameMode = 'draw-reveal'; state.drawInk = false; state.drawStrokeActive = false;
   document.getElementById('draw-controls').hidden = true;
   const path = document.getElementById('draw-path'); path.classList.add('submitted');
-  path.style.fill = 'rgba(255,79,163,.28)';
+  path.style.fill = `${drawInkColor()}47`;
   ui.reveal.hidden = false; ui.reveal.classList.add('waiting');
   ui.revealName.textContent = target.name; ui.score.textContent = 'Scoring…'; ui.components.innerHTML = '';
   startDrawRevealSequence({

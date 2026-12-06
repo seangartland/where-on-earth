@@ -5,6 +5,7 @@ import { repairLargestFace, resampleStroke } from './draw-stroke.js';
 import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
+import { drawInkColor } from './draw-ink.js';
 
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
@@ -33,6 +34,10 @@ function setControlsVisible(visible) {
 }
 
 function renderPath(points = screenPoints, close = false) {
+  const ink = drawInkColor();
+  ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 3px color-mix(in srgb, ${ink} 55%, transparent))`;
+  ui.closePath.style.stroke = ink;
+  ui.start.style.stroke = ink;
   if (!points.length) { ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); return; }
   ui.path.setAttribute('d', `M${points.map((p) => `${p[0]},${p[1]}`).join(' L')}${close ? ' Z' : ''}`);
   ui.closePath.setAttribute('d', !close && points.length >= 3 ? `M${points.at(-1)[0]},${points.at(-1)[1]} L${points[0][0]},${points[0][1]}` : '');
