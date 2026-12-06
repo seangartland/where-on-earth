@@ -54,6 +54,7 @@ export function flagForLocation(item) {
 
 export const SHARE_URL = 'www.where-on.earth';
 export const SHARE_HASHTAG = '#WhereOnEarth';
+export const SKETCH_SHARE_LINE = 'where-on.earth/sketch \u270d\ufe0f';
 
 export function closestGuessLines(results, items) {
   return results
