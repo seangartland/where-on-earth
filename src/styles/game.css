@@ -1565,6 +1565,15 @@ body.game-collections #hud { opacity: 0; }
 .ppd-flip:focus-visible .ppd-face { outline: 2px solid #67e8ff; outline-offset: 3px; }
 .ppd-face-front .pp-photo { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
 .ppd-face-front .pp-photo::after { font-size: 44px; }
+.pp-slot-photo.extent-postcard-art { aspect-ratio: 88 / 76; background: #101b35; }
+.pp-slot-photo.extent-postcard-art img { object-fit: contain; }
+.ppd-card.ppd-extent .ppd-face-front { background: #111b35; }
+.ppd-card.ppd-extent .ppd-face-front .pp-photo { inset: 12px 12px 58px; background: #111b35; }
+.ppd-card.ppd-extent .ppd-face-front .pp-photo::after { display: none; }
+.ppd-card.ppd-extent .ppd-face-front .pp-photo img { object-fit: contain; }
+.ppd-card.ppd-extent .ppd-caption { right: 15px; bottom: 10px; left: 15px; max-width: none; background: transparent; box-shadow: none; color: #fffdf6; text-align: left; }
+.ppd-card.ppd-extent .ppd-caption h3 { font-size: 18px; white-space: normal; }
+.ppd-card.ppd-extent .ppd-caption p { color: rgba(255,253,246,.8); }
 /* Tier frames on the postcard front (Option A, Sean, 2026-11-04): the detail
    front speaks the same language as the dex thumbnails. Bullseye frames the
    photo in the satin gold foil; pinpoint mats the photo on the pale gold card
