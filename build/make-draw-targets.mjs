@@ -21,6 +21,16 @@ const OVERSIZED_AREA_CAP = 17100000;
 const MAX_CAP = 80;
 const MIN_MAIN_PART_SHARE = 0.85;
 const EXISTING_FIELDS = ['id', 'name', 'areaKm2', 'centroid', 'silhouette', 'boundingCap'];
+const SMALL_POOL_EXCLUDED_IDS = new Set([
+  'extent:sognefjord',
+  'extent:tonle-sap',
+  'extent:qinghai-lake',
+  'extent:lake-van',
+  'extent:lencois-maranhenses',
+  'extent:oresund',
+  'extent:jeju',
+  'extent:lake-chad',
+]);
 const DISPLAY_NAME_OVERRIDES = {
   'country:Georgia': 'Republic of Georgia',
   'state:georgia': 'Georgia, USA',
@@ -164,7 +174,12 @@ const bandRejected = rejected.filter((record) => record.areaKm2 >= MIN_AREA && r
 const belowFloor = rejected.filter((record) => record.areaKm2 < MIN_AREA);
 const output = { version: 1, generatedAt: new Date().toISOString(), rules: { minAreaKm2: MIN_AREA, maxBoundingCapDeg: MAX_CAP, minMainPartShare: MIN_MAIN_PART_SHARE }, targets, rejected };
 fs.writeFileSync(OUT, `${JSON.stringify(output)}\n`);
-const smallRecords = extentRecords().map((record) => process(record, 1000, 5000));
+const smallRecords = extentRecords().map((record) => {
+  const processed = process(record, 1000, 5000);
+  return SMALL_POOL_EXCLUDED_IDS.has(processed.id)
+    ? { ...processed, eligible: false, exclusion: 'editorial small-pool exclusion' }
+    : processed;
+});
 const smallTargets = smallRecords.filter((record) => record.eligible && record.areaKm2 < 5000);
 const smallOutput = {
   version: 1,
