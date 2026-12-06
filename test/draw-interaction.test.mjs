@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
+import { finalSegmentDistanceToStart, firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
 
 test('stroke resampling limits spherical segment spacing to about 25 km', () => {
   const a = [1, 0, 0]; const b = [Math.cos(0.1), 0, Math.sin(0.1)];
@@ -31,7 +31,7 @@ test('ink mode locks every shared globe control path', () => {
 
 test('draw segments stay in progress until they close at their starting point', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
-  assert.match(interactionSource, /const closesLoop = screenPoints\.length >= 3 && Math\.hypot\([\s\S]*?<= SNAP_PX;/);
+  assert.match(interactionSource, /const closesLoop = screenPoints\.length >= 3 && finalSegmentDistanceToStart\(screenPoints\) <= SNAP_PX;/);
   assert.match(interactionSource, /if \(!closesLoop\) \{[\s\S]*?Keep drawing and close the loop at the start point\.[\s\S]*?renderPath\(\);[\s\S]*?syncButtons\(\);[\s\S]*?return;/);
   assert.match(interactionSource, /if \(!inProgress\) \{ screenPoints = \[\]; rawVectors = \[\]; segmentStarts = \[\]; \}/);
   assert.match(interactionSource, /inProgress = true; segmentStarts\.push\(screenPoints\.length\); accept\(event\);/);
@@ -44,7 +44,7 @@ test('draw repositioning reprojects both working and completed geographic shapes
   const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(pageSource, /id="draw-move"[^>]*aria-label="Move globe"[^>]*title="Move globe"[^>]*>Move<\/button>/);
-  assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*setMoveLabel\('Resume', 'Resume drawing'\)/);
+  assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*setMoveLabel\('Draw', 'Draw'\)/);
   assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*\(!completed && !inProgress\)[\s\S]*const vectors = inProgress \? rawVectors : completed\.vectors;[\s\S]*projectToScreen\(inProgress \? vector : new THREE\.Vector3\(\)\.fromArray\(vector\)[\s\S]*renderPath\(screenPoints, !inProgress\);/);
   assert.match(mainSource, /setGlobeQuaternion\(globe, state\.yaw, state\.pitch\);\s*refreshDrawPreview\(\);/);
 });
@@ -78,4 +78,52 @@ test('draw rounds have no timer or comparison control', () => {
 test('idle drift is limited to the Home Screen', () => {
   const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(mainSource, /idle && state\.gameMode === 'start' \? AUTO_SPIN : 0/);
+});
+
+test('final-segment distance finds the closest point of the last segment, not just its end', () => {
+  // The final segment sweeps directly over the start even though neither of
+  // its own endpoints sits there.
+  assert.equal(finalSegmentDistanceToStart([[0, 0], [5, 5], [-10, 0], [10, 0]]), 0);
+  assert.equal(finalSegmentDistanceToStart([[0, 0], [10, 10], [10, 0]]), 10);
+  assert.equal(finalSegmentDistanceToStart([[0, 0]]), Infinity);
+});
+
+test('the toggle label reads Move / Draw, and the snap distance is forgiving', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(interactionSource, /const SNAP_PX = 30;/);
+  assert.match(interactionSource, /setMoveLabel\('Move', 'Move globe'\)/);
+  assert.match(interactionSource, /setMoveLabel\('Draw', 'Draw'\)/);
+  assert.doesNotMatch(interactionSource, /Resume/);
+});
+
+test('a near miss within twice the snap distance names itself as nearly closed', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(interactionSource, /const nearMiss = screenPoints\.length >= 3 && finalSegmentDistanceToStart\(screenPoints\) <= SNAP_PX \* 2;/);
+  assert.match(interactionSource, /So close: join the line back to the glowing start dot to close the loop\./);
+});
+
+test('the closing gap renders as a two-layer dark-cased white dash, never ink-colored', () => {
+  const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(css, /\.draw-close-path \{ stroke: #06101f;/);
+  assert.match(css, /\.draw-close-fg \{ stroke: #fff;/);
+  assert.doesNotMatch(interactionSource, /ui\.closePath\.style\.stroke/);
+});
+
+test('the start marker pulses while open and switches to an in-range state near the start', () => {
+  const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(css, /\.draw-start-point\.open \{ animation: draw-start-pulse/);
+  assert.match(interactionSource, /const inRange = open && points\.length >= 3 && finalSegmentDistanceToStart\(points\) <= SNAP_PX;/);
+  assert.match(interactionSource, /ui\.start\.classList\.toggle\('in-range', inRange\);/);
+});
+
+test('the Quit button and its handler are gone; the X exit is the only way out', () => {
+  const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const modeSource = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  const dailyDrawSource = readFileSync(new URL('../src/modes/daily-draw.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(pageSource, /draw-quit/);
+  assert.doesNotMatch(modeSource, /quit|Quit/);
+  assert.doesNotMatch(dailyDrawSource, /onQuit/);
+  assert.match(pageSource, /<button class="icon-close home-nav" type="button" aria-label="Go home">×<\/button>\s*<header class="draw-header glass">/);
 });

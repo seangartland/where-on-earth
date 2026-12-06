@@ -7,7 +7,8 @@ const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'ut
 const interaction = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
 
 test('draw header follows the Pin pattern: meta row, then the clue line', () => {
-  assert.match(html, /<div class="draw-header-meta"><span id="draw-round">Round 1 of 5<\/span><button id="draw-quit"[^>]*>Quit<\/button><\/div><strong id="draw-clue"><\/strong>/);
+  assert.match(html, /<div class="draw-header-meta"><span id="draw-round">Round 1 of 5<\/span><\/div><strong id="draw-clue"><\/strong>/);
+  assert.doesNotMatch(html, /draw-quit/);
   assert.match(css, /\.draw-header-meta \{ display: flex;/);
   assert.match(css, /\.draw-header strong \{ display: block; overflow: hidden;/);
 });
