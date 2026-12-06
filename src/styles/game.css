@@ -91,7 +91,9 @@ body {
 .draw-controls__hint { min-height: 20px; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
 .draw-controls__row { display: flex; justify-content: center; gap: 9px; }
 .draw-controls__row > button { flex: 1 1 auto; }
-.draw-controls__row > .draw-controls__icon { display: grid; flex: 0 0 60px; place-items: center; padding: 0; }
+.draw-controls__row > .draw-controls__icon { display: grid; flex: 0 0 52px; place-items: center; padding: 0; }
+.draw-controls__row > #draw-move { flex-grow: 1; }
+.draw-controls__row > #draw-submit { flex-grow: 1.25; }
 .draw-controls__icon svg { width: 20px; height: 20px; }
 .draw-controls button { min-height: 48px; padding: 0 18px; border: 1px solid rgba(var(--rgb-line),.3); border-radius: 999px; background: rgba(5,12,29,.9); color: var(--ink-body); font: inherit; font-weight: 800; }
 .draw-controls .primary { background: var(--ink-btn); color: #071426; }

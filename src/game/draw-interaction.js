@@ -33,6 +33,12 @@ function setControlsVisible(visible) {
   ui.message.hidden = visible;
 }
 
+function setMoveLabel(text, accessibleLabel) {
+  ui.move.textContent = text;
+  ui.move.setAttribute('aria-label', accessibleLabel);
+  ui.move.title = accessibleLabel;
+}
+
 function renderPath(points = screenPoints, close = false) {
   const ink = drawInkColor();
   ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 3px color-mix(in srgb, ${ink} 55%, transparent))`;
@@ -114,6 +120,7 @@ export function refreshDrawPreview() {
 export function beginDrawInteraction({ clue, round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();
+  setMoveLabel('Move', 'Move globe');
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
   ui.root.hidden = false; ui.draw.hidden = false; setControlsVisible(false);
 }
@@ -133,9 +140,9 @@ export function initDrawInteraction() {
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;
     if (state.drawInk) {
-      lockViewInput(); ui.move.textContent = 'Move globe'; ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.');
+      lockViewInput(); setMoveLabel('Move', 'Move globe'); ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.');
     } else {
-      ui.move.textContent = 'Resume drawing'; ui.controlMessage.textContent = 'Drag to spin · Pinch to zoom'; setMessage('Drag to spin · Pinch to zoom');
+      setMoveLabel('Resume', 'Resume drawing'); ui.controlMessage.textContent = 'Drag to spin · Pinch to zoom'; setMessage('Drag to spin · Pinch to zoom');
     }
     setControlsVisible(true);
   });
