@@ -11,8 +11,8 @@ test('home progression uses the account loadout at the enlarged seal size and re
   assert.match(passport, /progression\(\)\.then\(\(profile\).*renderXpBar\(profile, \{ compact: true, sealSize: 60 \}\)/s);
   assert.match(sheet, /window\.dispatchEvent\(new CustomEvent\('progression-loadout-change'\)\)/);
   assert.match(progression, /renderAvatar\(profile\.loadout\?\.avatar, sealSize/);
-  assert.match(css, /\.passport-xp \{[^}]*min-height: 76px[^}]*padding: 7px 0 8px/s);
-  assert.match(css, /\.passport-xp \.xp-bar-seal \{ width: 60px; height: 60px; \}/);
+  assert.match(css, /\.home-id \{[^}]*min-height: 48px/s);
+  assert.match(css, /\.home-id \.xp-bar-seal \{ order: 1; width: 60px; height: 60px; \}/);
 });
 
 test('own traveler profile contains exactly the approved XP explainer copy', () => {
