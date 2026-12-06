@@ -1,0 +1,40 @@
+[
+  {
+    "name": "home-level-844.png",
+    "height": 844,
+    "passportHeight": 145,
+    "levelBlockHidden": false,
+    "levelHeadText": "LEVEL 7",
+    "levelHeadTransform": "uppercase",
+    "levelHeadColor": "rgb(231, 191, 114)",
+    "levelFillWidth": "46.6667%",
+    "levelXpText": "480 XP to Level 8",
+    "hasCountsLine": false,
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script.",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script."
+    ]
+  },
+  {
+    "name": "home-level-700.png",
+    "height": 700,
+    "passportHeight": 145,
+    "levelBlockHidden": false,
+    "levelHeadText": "LEVEL 7",
+    "levelHeadTransform": "uppercase",
+    "levelHeadColor": "rgb(231, 191, 114)",
+    "levelFillWidth": "46.6667%",
+    "levelXpText": "480 XP to Level 8",
+    "hasCountsLine": false,
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script.",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script."
+    ]
+  }
+]
