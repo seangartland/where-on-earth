@@ -224,12 +224,44 @@ test('Daily Draw friend round requires friendship', async (t) => {
     status: 404, body: { code: 'NOT_FOUND' },
   });
   await invite(env, 'a', 'b');
+  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`), {
+    status: 404, body: { code: 'NOT_FOUND' },
+  });
+  assert.equal((await post(env, 'a', '/v1/daily/draw/session', session)).status, 200);
   const visible = await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`);
   assert.equal(visible.status, 200);
   assert.deepEqual(visible.body.round.points, [[12.35, 45.68]]);
   assert.deepEqual(await get(env, 'c', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`), {
     status: 404, body: { code: 'NOT_FOUND' },
   });
+});
+
+test('Daily Draw completion awards Pin-scale XP once and partial sessions award none', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a');
+  const date = dateOffset(0);
+  const targetIds = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
+  const round = (slot, total) => ({ slot, points: [[slot, slot]], location: total, shape: 0, size: 0, total });
+  const partial = await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds, rounds: [round(0, 900)],
+  });
+  assert.equal(partial.body.progressionAward, undefined);
+  const complete = await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds, rounds: [round(0, 900), round(1, 900), round(2, 900), round(3, 900), round(4, 900)],
+  });
+  assert.deepEqual(complete.body.progressionAward && {
+    base: complete.body.progressionAward.base,
+    score: complete.body.progressionAward.score,
+    postcards: complete.body.progressionAward.postcards,
+    bullseyes: complete.body.progressionAward.bullseyes,
+    total: complete.body.progressionAward.total,
+  }, { base: 100, score: 45, postcards: 0, bullseyes: 0, total: 145 });
+  const retry = await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds, rounds: [round(0, 900), round(1, 900), round(2, 900), round(3, 900), round(4, 900)],
+  });
+  assert.equal(retry.body.progressionAward, undefined);
+  const ledger = await env.DB.prepare('SELECT source_type, amount FROM xp_ledger WHERE account_id = ? ORDER BY source_type').bind('a').all();
+  assert.deepEqual(ledger.results.map((row) => ({ ...row })), [{ source_type: 'draw-completion', amount: 100 }, { source_type: 'draw-score', amount: 45 }]);
 });
 
 function drawRound(slot, total) {

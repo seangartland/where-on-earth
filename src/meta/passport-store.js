@@ -11,6 +11,22 @@ import { clamp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { readJSON, writeJSON } from '../core/storage.js';
 import { localDateKey } from '../core/format.js';
+import { extentPostcardFor } from './extent-postcards.js';
+
+const DAILY_POSTCARD_CAP = 5;
+const DAILY_POSTCARD_CAP_KEY = 'where-on-earth-daily-postcards-v1';
+
+function dailyPostcardCount(date) {
+  const saved = readJSON(DAILY_POSTCARD_CAP_KEY);
+  return saved?.date === date ? Number(saved.count) || 0 : 0;
+}
+
+function reserveDailyPostcard(date) {
+  const count = dailyPostcardCount(date);
+  if (count >= DAILY_POSTCARD_CAP) return false;
+  writeJSON(DAILY_POSTCARD_CAP_KEY, { date, count: count + 1 });
+  return true;
+}
 
 let globe;
 let latLngToVec3;
@@ -168,7 +184,7 @@ export function readPassport() {
 
 // Non-earning modes do not touch the Passport. A false canEarn is exactly as if
 // the round never reached this store.
-export function recordVisit(id, base, km, canEarn = true) {
+export function recordVisit(id, base, km, canEarn = true, dailyDate = null) {
   if (!canEarn) return 0;
   if (!id || !Number.isFinite(base)) return 0;
   const score = clamp(Math.round(base), 0, 1000);
@@ -183,7 +199,8 @@ export function recordVisit(id, base, km, canEarn = true) {
   const kms = (canEarn ? [km, prev.d] : [prev.d]).filter(Number.isFinite);
   if (kms.length) entry.d = Math.round(Math.min(...kms));
   if (prev.f || !legacy) entry.f = prev.f || localDateKey();
-  const earned = Math.max(prevEarned, Number.isFinite(km) && canEarn ? earnForKm(km) : 0);
+  const candidate = Number.isFinite(km) && canEarn ? earnForKm(km) : 0;
+  const earned = candidate > prevEarned && dailyDate && !reserveDailyPostcard(dailyDate) ? prevEarned : Math.max(prevEarned, candidate);
   if (earned) entry.e = earned;
   // earnedAt: timestamp of first earn, set once and never overwritten
   if (earned && !prev.ea) entry.ea = Date.now();
@@ -205,6 +222,13 @@ export function recordVisit(id, base, km, canEarn = true) {
   passportDirty = true;
   // Return newly earned tier (0 if not newly earned)
   return earned > prevEarned ? earned : 0;
+}
+
+export function awardSketchPostcards(results, date) {
+  for (const { target, score } of results) {
+    const extent = target?.source === 'extent' && extentPostcardFor({ ...target, kind: 'extent', extentType: 'polygon' });
+    if (extent) recordVisit(target.id, score.total, score.raw?.distanceKm, true, date);
+  }
 }
 
 export const _dotVec = new THREE.Vector3();

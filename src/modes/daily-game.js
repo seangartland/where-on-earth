@@ -87,10 +87,17 @@ export function streakText() {
 }
 
 export function finishStreak() {
+  return finishStreakForDate(state.daily.date);
+}
+
+// Pin and Sketch share this one local streak record. A session's captured
+// start date is passed in so finishing after midnight credits the right day.
+export function finishStreakForDate(date) {
   const existing = readJSON(STREAK_KEY);
-  if (existing && existing.last === state.daily.date) return existing.count || 1;
-  const count = existing && existing.last === localYesterday() ? (existing.count || 0) + 1 : 1;
-  writeJSON(STREAK_KEY, { last: state.daily.date, count });
+  if (existing && existing.last === date) return existing.count || 1;
+  const yesterday = localYesterday(new Date(`${date}T12:00:00`));
+  const count = existing && existing.last === yesterday ? (existing.count || 0) + 1 : 1;
+  writeJSON(STREAK_KEY, { last: date, count });
   return count;
 }
 

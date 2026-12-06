@@ -275,7 +275,7 @@ export function revealGuess(guess, restoring = false) {
   // Expeditions. PvP records each accepted round once (pvp.recordVisit), never
   // on a replay. Trivia is score-only: it never records.
   const record = pvp.active ? pvp.recordVisit : !restoring && !trivia.active && !extentTest.active;
-  const newlyEarned = record ? recordVisit(answer.id, base, pvpScored ? pvpScored.distanceKm : kmExact, !endless.active && !pvp.active && !survival.active) : 0; // exact, so earning matches the flyover tier
+  const newlyEarned = record ? recordVisit(answer.id, base, pvpScored ? pvpScored.distanceKm : kmExact, !endless.active && !pvp.active && !survival.active, !oneOff ? state.daily.date : null) : 0; // exact, so earning matches the flyover tier
   const packCard = !restoring && pack.active ? packRecordGuess(guess, km, kmExact, base, wasVisited, previousEarn, newlyEarned) : null;
   if (!restoring && !oneOff) {
     const slot = state.daily.round;
