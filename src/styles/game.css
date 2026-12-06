@@ -1748,6 +1748,18 @@ body.game-review #hud { opacity: 0; }
 .friend-pop { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 1; margin: 0; padding: 6px 12px; border: 1px solid rgba(var(--rgb-line),.28); border-radius: 999px; background: rgba(5,12,29,.94); color: var(--ink-hi); font-size: var(--fs-small); font-weight: 700; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
 .friend-pop[hidden] { display: none; }
 @keyframes friends-in { from { opacity: 0; } to { opacity: 1; } }
+.draw-friends { margin-top: 14px; min-width: 0; }
+.draw-friends-title, .draw-friends-empty { margin: 0 0 7px; color: rgba(var(--rgb-muted),.66); font-size: var(--fs-small); font-weight: 700; }
+.draw-friends-empty { display: inline; margin: 0; font-weight: 600; }
+.draw-friends-invite { margin-left: 4px; color: var(--gold); font-size: var(--fs-small); font-weight: 750; }
+.draw-friend-chips { display: flex; gap: 7px; overflow-x: auto; padding: 1px 1px 7px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.draw-friend-chips::-webkit-scrollbar { display: none; }
+.draw-friend-chip { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 5px; border: 1px solid rgba(var(--rgb-line),.25); border-radius: 999px; background: rgba(var(--rgb-line),.08); color: var(--ink-body); font: inherit; font-size: var(--fs-small); font-weight: 750; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.draw-friend-chip.is-selected { border-color: rgba(var(--rgb-gold),.72); background: rgba(var(--rgb-gold),.14); color: var(--ink-hi); }
+.draw-friend-chip.is-loading { opacity: .72; cursor: wait; }
+.draw-friend-chip b { color: var(--gold); font-size: var(--fs-small); }
+.draw-friend-seal { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #f3e7d3; color: #231a05; font-size: 11px; font-weight: 850; }
+.draw-friends-summary { margin-top: 0; }
 @media (max-height: 700px) {
   .recap-band { height: 100px; }
   .recap-fact { margin: 8px 0 0; }
