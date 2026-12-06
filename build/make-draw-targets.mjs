@@ -4,9 +4,12 @@ import { boundingCap, equivalentRadius, sphericalCentroid, sphericalRingArea } f
 const countries = JSON.parse(fs.readFileSync(new URL('../assets/country-outlines.topo.json', import.meta.url)));
 const extents = JSON.parse(fs.readFileSync(new URL('../assets/extents.json', import.meta.url)));
 const states = JSON.parse(fs.readFileSync(new URL('../assets/us-states.topo.json', import.meta.url)));
-const OUT = new URL('../assets/draw-targets.json', import.meta.url);
-const REPORT = new URL('../REPORT-POOL2.md', import.meta.url);
-const MIN_AREA = 5000;
+const OUT = new URL(globalThis.process.env.DRAW_TARGETS_OUTPUT || '../assets/draw-targets.json', import.meta.url);
+const REPORT = new URL(globalThis.process.env.DRAW_TARGETS_REPORT || '../REPORT-POOL2.md', import.meta.url);
+const MIN_AREA = Number(globalThis.process.env.DRAW_TARGETS_MIN_AREA || 5000);
+const MAX_AREA = Number(globalThis.process.env.DRAW_TARGETS_MAX_AREA || Infinity);
+const EXTENTS_ONLY = globalThis.process.env.DRAW_TARGETS_EXTENTS_ONLY === '1';
+const SKIP_EXISTING_CHECK = globalThis.process.env.DRAW_TARGETS_SKIP_EXISTING_CHECK === '1';
 const PREVIOUS_MIN_AREA = 25000;
 const MAX_CAP = 80;
 const MIN_MAIN_PART_SHARE = 0.85;
@@ -102,6 +105,7 @@ function process(record) {
     return { ...record, eligible: false, exclusion: `main component share ${(mainPartShare * 100).toFixed(1)}% is below ${(MIN_MAIN_PART_SHARE * 100).toFixed(0)}%`, areaKm2: area, mainPartShare, reduction };
   }
   if (area < MIN_AREA) return { ...record, eligible: false, exclusion: `drawable area below ${MIN_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
+  if (area >= MAX_AREA) return { ...record, eligible: false, exclusion: `drawable area is at or above ${MAX_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
   const centroid = sphericalCentroid(ring);
   const cap = boundingCap(ring, centroid);
   if (cap.radiusDeg > MAX_CAP) return { ...record, eligible: false, exclusion: `bounding cap exceeds ${MAX_CAP} degrees`, areaKm2: area, boundingCap: cap, reduction };
@@ -112,12 +116,13 @@ function process(record) {
   };
 }
 
-const records = [...countryRecords(), ...extentRecords(), ...stateRecords()].map(process);
+const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords()];
+const records = sourceRecords.map(process);
 const targets = records.filter((record) => record.eligible);
 const rejected = records.filter((record) => !record.eligible);
-const previous = JSON.parse(fs.readFileSync(OUT));
-const previousTargets = previous.targets;
-const existingTargetsIdentical = previousTargets.every((target) => {
+const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
+const previousTargets = previous?.targets || [];
+const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.every((target) => {
   const next = targets.find((candidate) => candidate.id === target.id);
   return next && EXISTING_FIELDS.every((field) => JSON.stringify(next[field]) === JSON.stringify(target[field]));
 });
