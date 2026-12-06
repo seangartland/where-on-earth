@@ -23,9 +23,9 @@ test('shape alignment ignores translation, uniform size, and twist without refle
   assert.ok(shapeScore([...boot].reverse(), boot, { resolution: 128 }).score > 0.95);
 });
 
-test('Italy worked component examples reproduce their published totals within a few points', () => {
-  const examples = [[0.92, 0.84, 0.95, 903], [0.50, 0.82, 0.98, 778], [1, 0.90, 0.02, 202]];
-  for (const [size, shape, proximity, expected] of examples) assert.ok(Math.abs(totalDrawScore(size, shape, proximity) - expected) <= 3);
+test('draw total is the weighted arithmetic sum', () => {
+  const examples = [[0.92, 0.84, 0.95, 904], [0.50, 0.82, 0.98, 804], [1, 0.90, 0.02, 573], [0.247, 0.817, 0, 348]];
+  for (const [size, shape, proximity, expected] of examples) assert.equal(totalDrawScore(size, shape, proximity), expected);
   const target = { silhouette: boot, areaKm2: polygonArea(boot) };
   const placed = scoreDrawing(boot, target, { resolution: 128 });
   const far = scoreDrawing(boot.map(([x, y]) => [x - 80, y - 2]), target, { resolution: 128 });
@@ -33,19 +33,21 @@ test('Italy worked component examples reproduce their published totals within a 
   assert.ok(placed.shape > 0.95 && far.shape > 0.75);
 });
 
-test('location curve follows the amended forgiving proximity anchors', () => {
+test('location pays the kinder Gaussian or Daily distance curve', () => {
   const points = (distance, area) => Math.round(proximityScore(distance, area) * 1000);
-  assert.ok(points(663, 145746) >= 300 && points(663, 145746) <= 650, `Iowa: ${points(663, 145746)}`);
+  assert.ok(points(3254, 267667) >= 350 && points(3254, 267667) <= 450, `Gabon: ${points(3254, 267667)}`);
+  assert.ok(points(663, 145746) >= 800 && points(663, 145746) <= 900, `Iowa: ${points(663, 145746)}`);
   assert.ok(points(100, 648041) >= 950, `Chile: ${points(100, 648041)}`);
-  assert.ok(points(663, 1849000) >= 600, `Sudan: ${points(663, 1849000)}`);
-  assert.ok(points(5000, 145746) < 50, `far: ${points(5000, 145746)}`);
+  assert.ok(points(663, 1849000) >= 850, `Sudan: ${points(663, 1849000)}`);
   assert.ok(points(8, 11800) >= 990, `Lake Malawi: ${points(8, 11800)}`);
+  assert.ok(points(10000, 145746) >= 20 && points(10000, 145746) <= 60, `10,000 km: ${points(10000, 145746)}`);
+  assert.ok(points(5000, 145746) >= 180 && points(5000, 145746) <= 270, `5,000 km: ${points(5000, 145746)}`);
 });
 
-test('a wrong shape or far location no longer hard-zeros an area drawing', () => {
-  assert.ok(totalDrawScore(1, 0, 1) > 0);
-  assert.ok(totalDrawScore(1, 1, 0) > 0);
-  assert.equal(totalDrawScore(0, 1, 1), 0);
+test('zero-valued components contribute their weighted zero without special casing', () => {
+  assert.equal(totalDrawScore(1, 0, 1), 650);
+  assert.equal(totalDrawScore(1, 1, 0), 600);
+  assert.equal(totalDrawScore(0, 1, 1), 750);
 });
 
 test('a target silhouette drawn on the globe keeps an accurate location across hemispheres', () => {
