@@ -134,7 +134,7 @@ export function shareScore(base) {
 export function shareText() {
   const total = state.daily.results.reduce((sum, result) => sum + result.score, 0);
   const scores = state.daily.results.map((result) => shareScore(result.score));
-  return `I scored ${total.toLocaleString()} on\nwww.where-on.earth\n\n${scores.join(' | ')}`;
+  return `I scored ${total.toLocaleString()} on\nwhere-on.earth/pin 📍\n\n${scores.join(' | ')}`;
 }
 
 export function postcardSummaryOutcomes() {

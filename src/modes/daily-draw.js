@@ -14,6 +14,6 @@ export function sketchState(session) {
 export async function fetchSketchSession(date) {
   if (!isSignedIn()) return null;
   const session = readAccountSession();
-  const response = await accountApi(`/v1/daily-draw/session?${new URLSearchParams({ date })}`, { token: session?.sessionToken });
+  const response = await accountApi(`/v1/daily/draw/session?${new URLSearchParams({ date })}`, { token: session?.sessionToken });
   return response?.session || response || null;
 }

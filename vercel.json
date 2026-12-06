@@ -23,6 +23,14 @@
   ],
   "rewrites": [
     {
+      "source": "/sketch",
+      "destination": "/?intent=sketch"
+    },
+    {
+      "source": "/pin",
+      "destination": "/?intent=pin"
+    },
+    {
       "source": "/lib/:ver/:path*",
       "destination": "/vendor/:path*"
     },
