@@ -56,6 +56,12 @@ function refreshHomeProgression() {
   progression().then((profile) => {
     if (!profile || !passportEls?.coverSeal) return;
     passportEls.coverSeal.replaceChildren(renderAvatar(profile.loadout?.avatar, PASSPORT_COVER_SEAL_SIZE, { compact: true, name: profile.displayName, level: profile.level }));
+    const span = Math.max(1, Number(profile.levelSpan) || 1);
+    const into = Math.max(0, Number(profile.xpIntoLevel) || 0);
+    const percent = Math.min(100, (into / span) * 100);
+    passportEls.levelNum.textContent = profile.level;
+    passportEls.levelFill.style.width = `${percent}%`;
+    passportEls.levelXp.textContent = `${profile.xpToNext} XP to Level ${profile.level + 1}`;
   }).catch(() => {});
 }
 
@@ -70,8 +76,6 @@ export function syncPassport() {
     passportEls.box.hidden = summary.found === 0;
   }
   host.gameEls.start.classList.toggle('has-passport', summary.found > 0);
-  passportEls.found.textContent = summary.found.toLocaleString();
-  passportEls.earned.textContent = summary.earned ? ` · ${summary.earned.toLocaleString()} postcards` : '';
 }
 // Same overlay pattern as the stats screen (a fixed .screen over a frozen start
 // screen, closed by ×, backdrop tap or Escape). Cards are rebuilt on each open
@@ -1347,7 +1351,7 @@ export function initPassportHome(main) {
   // stamps. The globe is the fallback shown until the real seal loads.
   passportBox.innerHTML = `
   <div class="passport-cover" aria-hidden="true"><span class="passport-seal" data-passport="cover-seal"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span><span class="passport-wordmark">Passport</span></div>
-  <p class="passport-count"><b data-passport="found">0</b> places<span class="passport-earned" data-passport="earned"></span><span class="passport-chevron" aria-hidden="true">›</span></p>`;
+  <div class="passport-level-block" data-passport="level-block"><span class="passport-level-head">LEVEL <span data-passport="level-num"></span></span><span class="passport-level-track"><i class="passport-level-fill" data-passport="level-fill"></i></span><p class="passport-level-xp" data-passport="level-xp"></p><span class="passport-chevron" aria-hidden="true">›</span></div>`;
   // The fold (Sean, 2026-12-06): the name, level and XP block that used to
   // head the home screen moved down into the Passport itself (the identity
   // section at the top of the Passport screen); the home top is now just
@@ -1365,9 +1369,10 @@ export function initPassportHome(main) {
   }
   passportEls = {
     box: passportBox,
-    found: passportBox.querySelector('[data-passport="found"]'),
-    earned: passportBox.querySelector('[data-passport="earned"]'),
     coverSeal: passportBox.querySelector('[data-passport="cover-seal"]'),
+    levelNum: passportBox.querySelector('[data-passport="level-num"]'),
+    levelFill: passportBox.querySelector('[data-passport="level-fill"]'),
+    levelXp: passportBox.querySelector('[data-passport="level-xp"]'),
   };
   refreshHomeProgression();
   window.addEventListener('progression-loadout-change', refreshHomeProgression);

@@ -952,14 +952,12 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 
 /* The cream mail paper stays inside the Passport screen itself, where it is
    the book's own material; the home card is the cover (below). */
-.start-screen .passport-count b { color: #fff; }
-.start-screen .passport-earned, .start-screen .passport-streak { color: #f0b64a; }
 /* Home card as a passport cover (Sean, 2026-12-05): deep navy board with a
    fine grain, an inset foil rule, a foil globe emblem and the cover
-   wordmark, centered over the count. One chevron for the one tap target.
-   The card has no fixed height (Sean, 2026-12-06 correction): it grows
-   with its content, and the content is now just the cover and the counts
-   line, so the min-height floor is gone. */
+   wordmark, centered over the level block. One chevron for the one tap
+   target. The card has no fixed height (Sean, 2026-12-06 correction): it
+   grows with its content, and the content is now just the cover and the
+   level block, so the min-height floor is gone. */
 .start-screen .passport { min-height: 0; padding: 16px 16px 18px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
 .start-screen .passport::before { position: absolute; inset: 6px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; content: ''; pointer-events: none; }
 /* Passport gap (Sean, 2026-12-06): the gutter above the Passport joins the
@@ -969,8 +967,15 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .passport-seal { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
 .passport-emblem { display: block; width: 34px; height: 34px; stroke: currentColor; stroke-width: 1.4; filter: drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
 .passport-wordmark { padding-left: .34em; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
-.start-screen .passport-count { margin: 12px 0 0; padding: 0 24px; color: rgba(214,226,250,.82); font-size: var(--fs-base); font-weight: 600; }
-.start-screen .passport-count b { font-size: var(--fs-display); }
+/* Level block (Sean, 2026-12-06): replaces the counts line on the home
+   card's cover. LEVEL reads in the same spaced gold capitals as the
+   wordmark above it; the bar is thin so the block adds only a few px
+   over the old counts line's height. */
+.start-screen .passport-level-block { position: relative; margin: 8px 0 0; padding: 0 24px; color: #e7bf72; }
+.start-screen .passport-level-head { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.start-screen .passport-level-track { display: block; margin: 4px 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+.start-screen .passport-level-fill { display: block; height: 100%; border-radius: 2px; background: #e7bf72; }
+.start-screen .passport-level-xp { margin: 4px 0 0; color: rgba(214,226,250,.72); font-size: var(--fs-small); font-weight: 600; line-height: 1; }
 .start-screen .passport-chevron { position: absolute; top: 50%; right: 18px; color: rgba(231,191,114,.72); font-size: 22px; font-weight: 600; line-height: 1; transform: translateY(-50%); }
 
 /* The player's name, level and XP head the home as a compact text block, no
@@ -1372,18 +1377,12 @@ body.game-stats #hud { opacity: 0; }
 .passport { position: relative; overflow: hidden; box-sizing: border-box; width: min(100%, 354px); max-width: calc(100vw - 32px); margin: 20px auto 0; padding: 0 0 11px; border: 0; border-radius: 19px; background: var(--mail-paper); box-shadow: 0 3px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(101,78,38,.18); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .passport:active { transform: scale(.99); }
 .passport:focus-visible { outline: 2px solid #67e8ff; outline-offset: 2px; }
-.passport-count { margin: 11px 14px 0; color: rgba(52,72,96,.78); font-size: var(--fs-body); font-weight: 700; }
-.passport-earned, .passport-streak { color: #b27c20; }
-.passport-count b { color: #22355c; font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-shadow: none; }
 
 /* Recommended home variant: the card as a one-line strip at the mode grid's
    width, with the default card's padding and type. */
 .home-recs .passport { box-sizing: border-box; width: min(100%, 354px); max-width: calc(100vw - 32px); }
-.home-recs .passport-count { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.home-recs .passport-streak { display: none; }
 @media (max-height: 700px) {
   .passport { margin-bottom: 18px; }
-  .passport-count b { font-size: 23px; }
 }
 
 /* In the recs variant, hide the intro sentence (.how-to) since the passport

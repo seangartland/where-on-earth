@@ -52,20 +52,30 @@ test('mixed passport counts each city and landmark once', () => {
 
 test('recommended home still forces the shared summary card visible', () => {
   assert.match(source, /if \(isRecsHome\) \{\s*passportEls\.box\.hidden = false;/);
-  assert.match(source, /passportEls\.found\.textContent = summary\.found\.toLocaleString\(\);/);
-  assert.match(source, /<b data-passport="found">0<\/b> places</);
   assert.doesNotMatch(source, /passportEls\.total|data-passport="total"/);
+});
+
+test('level block replaces the counts line with LEVEL progress (Sean, 2026-12-06)', () => {
+  const markup = source.match(/passportBox\.innerHTML = `([\s\S]*?)`;/)?.[1];
+  assert.ok(markup, 'passport home markup found');
+  assert.doesNotMatch(markup, /passport-count|data-passport="found"|data-passport="earned"/);
+  assert.match(markup, /data-passport="level-block"/);
+  assert.match(markup, /LEVEL <span data-passport="level-num">/);
+  assert.match(markup, /class="passport-level-track"><i class="passport-level-fill" data-passport="level-fill">/);
+  assert.match(markup, /data-passport="level-xp"/);
+  assert.match(source, /passportEls\.levelNum\.textContent = profile\.level;/);
+  assert.match(source, /passportEls\.levelXp\.textContent = `\$\{profile\.xpToNext\} XP to Level \$\{profile\.level \+ 1\}`;/);
 });
 
 test('home card marks its passport and profile tap targets with one chevron each, no text cues', () => {
   const markup = source.match(/passportBox\.innerHTML = `([\s\S]*?)`;/)?.[1];
   assert.ok(markup, 'passport home markup found');
   assert.doesNotMatch(markup, /Passport ›|Profile ›|passport-cue/);
-  assert.ok(markup.indexOf('passport-chevron') > markup.indexOf('passport-count'));
+  assert.ok(markup.indexOf('passport-chevron') > markup.indexOf('passport-cover'));
   assert.match(markup, /class="passport-wordmark">Passport</);
   assert.doesNotMatch(markup, /data-passport="xp"/);
   // Stamp row removed from the home card (Sean, 2026-12-06): the cover and
-  // counts line are the whole card now.
+  // level block are the whole card now.
   assert.doesNotMatch(markup, /passport-stamps/);
 });
 
