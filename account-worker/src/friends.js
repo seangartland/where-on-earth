@@ -307,6 +307,13 @@ async function getDrawSession(request, env, id) {
   return json({ session: row ? drawSessionShape(row) : null });
 }
 
+async function listDrawSessions(env, id) {
+  const rows = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
+    FROM daily_draw_sessions WHERE account_id = ? AND completed_at IS NOT NULL
+    ORDER BY local_date DESC`).bind(id).all();
+  return json({ sessions: rows.results.map(drawSessionShape) });
+}
+
 async function getFriendDrawRound(request, env, id) {
   const url = new URL(request.url);
   const date = url.searchParams.get('date');
@@ -610,6 +617,7 @@ export async function handleFriends(request, env, auth) {
   if (pathname === '/v1/daily/friends' && request.method === 'GET') return getDailyFriends(request, env, id);
   if (pathname === '/v1/daily/draw/session' && request.method === 'POST') return writeDrawSession(request, env, id);
   if (pathname === '/v1/daily/draw/session' && request.method === 'GET') return getDrawSession(request, env, id);
+  if (pathname === '/v1/daily/draw/sessions' && request.method === 'GET') return listDrawSessions(env, id);
   if (pathname === '/v1/daily/draw/friend-round' && request.method === 'GET') return getFriendDrawRound(request, env, id);
   if (pathname === '/v1/daily/draw/friends' && request.method === 'GET') return getDailyDrawFriends(request, env, id);
   if (pathname === '/v1/progression' && request.method === 'GET') return getProgression(request, env, id);

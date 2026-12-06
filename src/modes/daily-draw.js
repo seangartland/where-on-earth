@@ -118,6 +118,14 @@ export async function fetchSketchSession(date) {
   return response?.session || response || null;
 }
 
+export async function fetchSketchSessions() {
+  const { isSignedIn, readAccountSession } = await import('../account/session.js');
+  if (!isSignedIn()) return [];
+  const { accountApi } = await import('../account/api.js');
+  const response = await accountApi('/v1/daily/draw/sessions', { token: readAccountSession()?.sessionToken });
+  return Array.isArray(response?.sessions) ? response.sessions : [];
+}
+
 export async function getDailyDrawSession(date) {
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;

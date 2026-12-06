@@ -20,6 +20,7 @@ import { progression } from '../account/friends.js';
 import { renderXpBar } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
 import { extentPostcardFor } from './extent-postcards.js';
+import { mountSketchGallery } from './daily-sketch-gallery.js';
 
 let host = null;
 const PASSPORT_STAMPS = 5; // recent photo stamps
@@ -653,6 +654,7 @@ function renderPassportPage(held = null) {
     items: data.everythingElse, collected: data.everythingElse.length,
   }, false);
   ppShelf.els.dex.replaceChildren(frag);
+  mountSketchGallery(ppEls.shelfView.querySelector('[data-pp="dex"]'));
 }
 
 // ---------------------------------------------------------------------------
