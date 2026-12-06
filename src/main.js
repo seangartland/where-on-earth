@@ -72,7 +72,7 @@ import {
 import { pack, initPack, syncPackButton, packRoundHeader, packRecordGuess, packIsLastCard, packNext } from './modes/pack.js';
 import { AUDIT_MODE, initAudit, auditFlagsLocationsLoaded, addAuditFlagButton, mountAuditBanner } from './modes/audit.js';
 import {
-  initDailyGame, initDailyCountdown, initReview, loadDaily, saveDaily, streakText, syncDailyButton, startGame, runHaul,
+  initDailyGame, initDailyCountdown, initReview, loadDaily, saveDaily, streakText, syncDailyButton, startGame, runHaul, openDailyIntent,
   showRunHaul, showPostcardSummary, hideReviewVisuals, pickReviewRound, updateReview, reviewEls,
 } from './modes/daily-game.js';
 import { initStats, recordHistory, statsEntry } from './meta/stats.js';
@@ -890,6 +890,11 @@ Promise.all([locationsP, pinsP]).then(([data, pinsData]) => {
   // and shared challenge links all stay live; only the home entry point is
   // hidden. Remove the attribute (and re-enable the button) to bring it back.
   if (pvpLinkInvite) (pvpLinkIsGroup ? openPvpGroupJoin : openPvpJoin)({ inviteToken: pvpLinkInvite });
+  const dailyIntent = location.pathname === '/pin' ? 'pin' : location.pathname === '/sketch' ? 'sketch' : new URLSearchParams(location.search).get('intent');
+  if (dailyIntent === 'pin' || dailyIntent === 'sketch') {
+    history.replaceState(null, '', '/');
+    openDailyIntent(dailyIntent);
+  }
   window.__renderAuditFlags?.();
   if (window.__boot) window.__boot('locations loaded');
   loadJobDone('critical', 'locations');

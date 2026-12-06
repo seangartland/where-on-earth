@@ -80,7 +80,7 @@ export function createDailyHub({ state, startPin, reviewPin }) {
   async function render() {
     const today = localDateKey();
     let sketch = { kind: 'new', rounds: 0, total: 0 };
-    try { sketch = sketchState(await fetchSketchSession(today)); } catch { /* Sketch starts clean while the session service is unavailable. */ }
+    try { sketch = sketchState(await fetchSketchSession(today)); } catch { /* Local Sketch records remain available offline. */ }
     const flagship = await fetchFlagship();
     const model = dailyHubModel({ pin: pinState(state.daily, today), sketch, streak: readJSON(STREAK_KEY), flagship });
     date.textContent = formatDailyDate(today);
@@ -99,5 +99,5 @@ export function createDailyHub({ state, startPin, reviewPin }) {
     }));
   }
 
-  return { screen, render };
+  return { screen, render, openSketch };
 }
