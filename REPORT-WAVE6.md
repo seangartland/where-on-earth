@@ -13,6 +13,7 @@ Areas are spherical, summed across all retained outer rings (the wave-2 report c
 | timurid-empire | Timurid Empire | ghost | 5,141,591 | 2 | Cliopatria, Timurid Empire, year 1405 (dataset layer 1402-1406) | pending |
 | mughal-empire | Mughal Empire | ghost | 3,721,069 | 2 | Cliopatria, Mughal Empire, year 1707 (dataset layer 1706-1708) | pending |
 | maurya-empire | Maurya Empire | ghost | 3,954,938 | 1 | Cliopatria, Maurya Empire, year -250 (dataset layer -256--248) | pending |
+| tang-dynasty | Tang Dynasty | ghost | 4,245,454 | 4 | Cliopatria, Tang Dynasty, year 700 (dataset layer 692-704) | pending |
 
 (table fills in as each target is built; pool column is filled in only after the final Draw pool regeneration)
 
