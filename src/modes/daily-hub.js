@@ -2,7 +2,7 @@ import { DAILY_HUB_FLAGSHIP } from '../core/config.js';
 import { formatDailyDate, localDateKey } from '../core/format.js';
 import { readJSON } from '../core/storage.js';
 import { STREAK_KEY } from '../core/config.js';
-import { fetchSketchSession, sketchState } from './daily-draw.js';
+import { fetchSketchSession, sketchState, openDailySketch } from './daily-draw.js';
 
 export function pinState(daily, today = localDateKey()) {
   if (daily?.complete && daily.date === today) {
@@ -32,7 +32,7 @@ function actionCopy(state) {
   return state.kind === 'progress' ? 'Resume' : 'Play';
 }
 
-export function createDailyHub({ state, startPin, reviewPin, showSketchPlaceholder }) {
+export function createDailyHub({ state, startPin, reviewPin }) {
   const screen = document.createElement('section');
   screen.className = 'screen daily-hub-screen';
   screen.hidden = true;
@@ -51,6 +51,19 @@ export function createDailyHub({ state, startPin, reviewPin, showSketchPlacehold
   const cards = screen.querySelector('.daily-hub-cards');
   screen.querySelector('.daily-hub-close').addEventListener('click', () => screen.dispatchEvent(new CustomEvent('daily-hub-close')));
 
+  // Play, Resume, and Review are all the same call: openDailySketch loads
+  // whatever session is stored for today and starts, continues, or (once
+  // all five rounds are in) immediately shows it as already complete.
+  async function openSketch() {
+    screen.hidden = true;
+    try {
+      const { getDrawPool } = await import('./draw-mode.js');
+      await openDailySketch({ date: localDateKey(), targets: getDrawPool() });
+    } catch {
+      screen.hidden = false; // Draw pool not loaded yet; stay on the hub.
+    }
+  }
+
   async function render() {
     const today = localDateKey();
     let sketch = { kind: 'new', rounds: 0, total: 0 };
@@ -66,7 +79,7 @@ export function createDailyHub({ state, startPin, reviewPin, showSketchPlacehold
       card.innerHTML = `<div><p class="daily-hub-game">${game.emoji} ${game.name}</p><p class="daily-hub-state">${stateCopy(game.state)}</p></div><button type="button" class="daily-hub-action">${actionCopy(game.state)}</button>`;
       card.querySelector('button').addEventListener('click', () => {
         if (game.id === 'pin') (game.state.kind === 'complete' ? reviewPin : startPin)();
-        else showSketchPlaceholder(game.state);
+        else openSketch();
       });
       return card;
     }));

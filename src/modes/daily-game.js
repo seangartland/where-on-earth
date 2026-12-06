@@ -766,24 +766,10 @@ export function initDailyGame(main) {
     state,
     startPin: () => { dailyHub.screen.hidden = true; startGame(); },
     reviewPin: () => { dailyHub.screen.hidden = true; showResults(); },
-    showSketchPlaceholder: (sketch) => showSketchPlaceholder(sketch),
   });
   dailyHub.screen.addEventListener('daily-hub-close', () => openNewDaily());
   gameEls.play.addEventListener('click', openDailyHub);
   gameEls.share.addEventListener('click', () => shareResult(shareText()));
-}
-
-function showSketchPlaceholder(sketch) {
-  hideScreens();
-  dailyHub?.screen.setAttribute('hidden', '');
-  state.gameMode = 'sketch-placeholder';
-  const screen = document.createElement('section');
-  screen.className = 'screen daily-hub-placeholder';
-  screen.innerHTML = `<article class="daily-hub-placeholder-card glass"><button type="button" class="icon-close" aria-label="Back to Daily">×</button><p class="eyebrow">Sketch</p><h2>${sketch.kind === 'complete' ? `${sketch.total.toLocaleString()} points` : 'Coming next'}</h2><p>${sketch.kind === 'complete' ? 'Your Sketch results will appear here.' : 'The Sketch session is being built. This placeholder will be replaced by lane 3.'}</p><button type="button" class="primary">Back to Daily</button></article></section>`;
-  document.getElementById('game').append(screen);
-  const close = () => { screen.remove(); openDailyHub(); };
-  screen.querySelector('.icon-close').addEventListener('click', close);
-  screen.querySelector('.primary').addEventListener('click', close);
 }
 
 // The next-game panel and its one-second tick.
