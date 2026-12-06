@@ -937,10 +937,14 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 /* Home card as a passport cover (Sean, 2026-12-05): deep navy board with a
    fine grain, an inset foil rule, a foil globe emblem and the cover
    wordmark, centered over the count and recent stamps. One chevron for the
-   one tap target. */
-.start-screen .passport { padding: 16px 16px 18px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
+   one tap target. The card has no fixed height (Sean, 2026-12-06
+   correction): it grows with its content, with comfortable bottom padding
+   under the stamps row so a populated passport never crowds or clips the
+   bottom edge. */
+.start-screen .passport { min-height: 180px; padding: 16px 16px 22px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
 .start-screen .passport::before { position: absolute; inset: 6px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; content: ''; pointer-events: none; }
 .passport-cover { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #e7bf72; }
+.passport-seal { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
 .passport-emblem { display: block; width: 34px; height: 34px; stroke: currentColor; stroke-width: 1.4; filter: drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
 .passport-wordmark { padding-left: .34em; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
 .start-screen .passport-count { margin: 12px 0 0; padding: 0 24px; color: rgba(214,226,250,.82); font-size: var(--fs-base); font-weight: 600; }
@@ -953,15 +957,14 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
   .start-screen .passport-stamps img { width: 34px; height: 34px; }
 }
 
-/* The player's seal heads the home, centered, with the name under it and
-   level and XP set symmetrically either side of one short bar
-   (Sean, 2026-12-05). The whole block opens the traveler profile. */
+/* The player's name, level and XP head the home as a compact text block, no
+   seal medallion (Sean, 2026-12-06 correction; the seal moved onto the
+   Passport cover, above). The whole block opens the traveler profile. */
 .home-id[hidden] { display: none; }
 .home-id { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 48px; margin: 0 0 22px; padding: 4px 12px; border-radius: 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .home-id:active { transform: scale(.98); }
 .home-id:focus-visible { outline: 2px solid #67e8ff; outline-offset: 2px; }
 .home-id [data-passport="xp-bar"], .home-id .xp-bar { display: contents; }
-.home-id .xp-bar-seal { order: 1; width: 60px; height: 60px; }
 .home-id-name { position: relative; order: 2; max-width: 220px; color: var(--ink-hi); font-size: var(--fs-title); font-weight: 750; letter-spacing: -.01em; line-height: 1.2; }
 .home-id-name [data-passport="name"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-id-chevron { position: absolute; top: 50%; left: 100%; margin-left: 6px; color: rgba(205,218,245,.5); font-size: 20px; font-weight: 600; line-height: 1; transform: translateY(-52%); }

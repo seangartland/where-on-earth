@@ -7,12 +7,20 @@ const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 
 const progression = readFileSync(new URL('../src/account/progression-view.mjs', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
 
-test('home progression uses the account loadout at the enlarged seal size and refreshes after saving', () => {
-  assert.match(passport, /progression\(\)\.then\(\(profile\).*renderXpBar\(profile, \{ compact: true, sealSize: 60 \}\)/s);
+test('home progression renders its seal on the Passport cover and refreshes after saving', () => {
+  assert.match(passport, /progression\(\)\.then\(\(profile\).*renderXpBar\(profile, \{ compact: true, seal: false \}\)/s);
+  assert.match(passport, /passportEls\.coverSeal\.replaceChildren\(renderAvatar\(profile\.loadout\?\.avatar, PASSPORT_COVER_SEAL_SIZE/);
   assert.match(sheet, /window\.dispatchEvent\(new CustomEvent\('progression-loadout-change'\)\)/);
   assert.match(progression, /renderAvatar\(profile\.loadout\?\.avatar, sealSize/);
   assert.match(css, /\.home-id \{[^}]*min-height: 48px/s);
-  assert.match(css, /\.home-id \.xp-bar-seal \{ order: 1; width: 60px; height: 60px; \}/);
+  assert.match(css, /\.passport-seal \{[^}]*width: 40px; height: 40px;/s);
+  assert.doesNotMatch(css, /\.home-id \.xp-bar-seal/);
+});
+
+test('home Passport card grows from a minimum height and preserves bottom stamp padding', () => {
+  const homePassport = css.match(/\.start-screen \.passport \{([^}]*)\}/)?.[1];
+  assert.match(homePassport, /min-height: 180px; padding: 16px 16px 22px;/);
+  assert.doesNotMatch(homePassport, /(?<!-)height:/);
 });
 
 test('own traveler profile contains exactly the approved XP explainer copy', () => {

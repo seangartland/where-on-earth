@@ -18,6 +18,7 @@ import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn } from '../account/session.js';
 import { progression } from '../account/friends.js';
 import { renderXpBar } from '../account/progression-view.mjs';
+import { renderAvatar } from '../account/avatar.js';
 import { extentPostcardFor } from './extent-postcards.js';
 
 let host = null;
@@ -46,14 +47,16 @@ function passportSummary() {
 
 let passportBox;
 let passportEls;
+const PASSPORT_COVER_SEAL_SIZE = 40; // the cover emblem, same loadout rendering as the identity block used
 
 function refreshHomeProgression() {
   if (!ACCOUNTS_ENABLED || !isSignedIn()) return;
   progression().then((profile) => {
     if (!profile || !passportEls?.xp) return;
-    passportEls.xpBar.innerHTML = renderXpBar(profile, { compact: true, sealSize: 60 });
+    passportEls.xpBar.innerHTML = renderXpBar(profile, { compact: true, seal: false });
     passportEls.name.textContent = profile.displayName || '';
     passportEls.xp.hidden = false;
+    passportEls.coverSeal.replaceChildren(renderAvatar(profile.loadout?.avatar, PASSPORT_COVER_SEAL_SIZE, { compact: true, name: profile.displayName, level: profile.level }));
   }).catch(() => {});
 }
 
@@ -1285,14 +1288,18 @@ export function initPassportHome(main) {
   passportBox.setAttribute('role', 'button');
   passportBox.tabIndex = 0;
   passportBox.setAttribute('aria-label', 'Open your passport');
-  // Styled as a passport cover (Sean, 2026-12-05): foil globe emblem and
-  // cover wordmark over the count and recent stamps.
+  // Styled as a passport cover (Sean, 2026-12-05): the player's own seal as
+  // the cover emblem (Sean, 2026-12-06 correction; a generic gold globe
+  // rendered there before) and cover wordmark over the count and recent
+  // stamps. The globe is the fallback shown until the real seal loads.
   passportBox.innerHTML = `
-  <div class="passport-cover" aria-hidden="true"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg><span class="passport-wordmark">Passport</span></div>
+  <div class="passport-cover" aria-hidden="true"><span class="passport-seal" data-passport="cover-seal"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span><span class="passport-wordmark">Passport</span></div>
   <p class="passport-count"><b data-passport="found">0</b> places<span class="passport-earned" data-passport="earned"></span><span class="passport-chevron" aria-hidden="true">›</span></p>
   <div class="passport-stamps" data-passport="stamps"></div>`;
-  // The player's seal heads the home screen, centered above the logotype
-  // (Sean, 2026-12-05); it opens the traveler profile.
+  // The player's name, level and XP head the home screen as a compact text
+  // block above the logotype (Sean, 2026-12-06 correction: the seal medallion
+  // that used to sit here moved onto the Passport cover above instead). Tap
+  // opens the traveler profile.
   const homeId = document.createElement('div');
   homeId.className = 'home-id';
   homeId.dataset.passport = 'xp';
@@ -1318,6 +1325,7 @@ export function initPassportHome(main) {
     found: passportBox.querySelector('[data-passport="found"]'),
     earned: passportBox.querySelector('[data-passport="earned"]'),
     stamps: passportBox.querySelector('[data-passport="stamps"]'),
+    coverSeal: passportBox.querySelector('[data-passport="cover-seal"]'),
     xp: homeId,
     xpBar: homeId.querySelector('[data-passport="xp-bar"]'),
     name: homeId.querySelector('[data-passport="name"]'),
