@@ -67,8 +67,16 @@ test('home card marks its passport and profile tap targets with one chevron each
   assert.doesNotMatch(markup, /data-passport="xp"/);
 });
 
-test('home seal heads the start screen as its own profile button with one chevron', () => {
+test('home profile button keeps only the compact text progression block', () => {
   assert.match(source, /homeId\.className = 'home-id';[\s\S]*?homeId\.setAttribute\('role', 'button'\);/);
   assert.match(source, /homeId\.innerHTML = `[^`]*data-passport="name"[^`]*home-id-chevron/);
   assert.match(source, /host\.gameEls\.start\.prepend\(homeId\);/);
+  assert.match(source, /renderXpBar\(profile, \{ compact: true, seal: false \}\)/);
+});
+
+test('home passport cover replaces its fallback globe with the player seal', () => {
+  const markup = source.match(/passportBox\.innerHTML = `([\s\S]*?)`;/)?.[1];
+  assert.match(markup, /class="passport-seal" data-passport="cover-seal"/);
+  assert.match(source, /passportEls\.coverSeal\.replaceChildren\(renderAvatar\(profile\.loadout\?\.avatar, PASSPORT_COVER_SEAL_SIZE/);
+  assert.match(source, /PASSPORT_COVER_SEAL_SIZE = 40/);
 });
