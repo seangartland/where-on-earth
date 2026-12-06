@@ -169,12 +169,13 @@ test('fixed pinned and derived Daily selections and serialized round fields stay
   }
 });
 
-test('landmark pool preserves point landmarks and adds approved areas and pilot extents', () => {
+test('landmark pool preserves point landmarks, approved areas, and banked extents', () => {
   const oldPool = landmarks.filter((item) => item.kind === 'landmark' && isPlayableLocation(item));
   const newPool = landmarks.filter(isPoolLandmark);
   assert.deepEqual(newPool.filter((item) => item.kind === 'landmark').map((x) => x.id), oldPool.map((x) => x.id));
   assert.deepEqual(newPool.filter((item) => item.kind === 'area').map((x) => x.id).sort(), Object.keys(APPROVED_AREAS).sort());
-  assert.deepEqual(newPool.filter((item) => item.kind === 'extent').map((x) => x.id).sort(), Object.keys(extents).sort());
+  const bankedExtentIds = newPool.filter((item) => item.kind === 'extent').map((x) => x.id).sort();
+  assert.ok(bankedExtentIds.every((id) => Object.hasOwn(extents, id)));
 
   const playable = { image: 'real.jpg', lat: 0, lng: 0 };
   for (const item of [
