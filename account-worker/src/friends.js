@@ -1,6 +1,6 @@
 import { dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
-import { DEFAULT_SEAL, levelForXp, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
+import { DEFAULT_SEAL, levelForXp, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -296,7 +296,10 @@ async function writeDrawSession(request, env, id) {
       existing?.started_at || now, completedAt).run();
   const stored = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
     FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, input.date).first();
-  return json({ session: drawSessionShape(stored) });
+  const progressionAward = !existing?.completed_at && stored.completed_at
+    ? await processDrawCompletion(env, id, input.date, stored.total, now)
+    : null;
+  return json({ session: drawSessionShape(stored), ...(progressionAward ? { progressionAward } : {}) });
 }
 
 async function getDrawSession(request, env, id) {
@@ -318,6 +321,9 @@ async function getFriendDrawRound(request, env, id) {
   const relation = await env.DB.prepare('SELECT 1 FROM friendships WHERE account_id = ? AND friend_id = ?')
     .bind(id, friendId).first();
   if (!relation) return json({ code: 'NOT_FOUND' }, 404);
+  const own = await env.DB.prepare('SELECT rounds FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?')
+    .bind(id, date).first();
+  if (!own || !JSON.parse(own.rounds).some((item) => item.slot === slot)) return json({ code: 'NOT_FOUND' }, 404);
   const row = await env.DB.prepare(`SELECT rounds, total, completed_at FROM daily_draw_sessions
     WHERE account_id = ? AND local_date = ?`).bind(friendId, date).first();
   const round = row && JSON.parse(row.rounds).find((item) => item.slot === slot);

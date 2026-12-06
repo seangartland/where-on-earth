@@ -5,7 +5,8 @@ import test from 'node:test';
 const source = readFileSync(new URL('../src/meta/passport-store.js', import.meta.url), 'utf8');
 const passportSource = readFileSync(new URL('../src/meta/passport.js', import.meta.url), 'utf8');
 const extract = (start, end) => source.slice(source.indexOf(start), source.indexOf(end)).replaceAll('export ', '');
-const logic = `${extract('export function readPassport()', '// Non-earning modes')}\n${extract('export function recordVisit', 'export const _dotVec')}`;
+const dailyCap = source.slice(source.indexOf('const DAILY_POSTCARD_CAP'), source.indexOf('let globe;'));
+const logic = `${dailyCap}\n${extract('export function readPassport()', '// Non-earning modes')}\n${extract('export function recordVisit', 'export function awardSketchPostcards')}`;
 
 const PASSPORT_KEY = 'passport-test';
 const EARN_NEAR = 1;
@@ -58,6 +59,15 @@ test('non-earning revisit preserves an earned entry and its order position', () 
   const before = JSON.stringify(state.passport);
   assert.equal(recordVisit('place', 1000, 0, false), 0);
   assert.equal(JSON.stringify(state.passport), before);
+});
+
+test('the five-postcard daily cap is shared by Pin and Sketch earnings', () => {
+  state.passport = { visits: {}, order: [], meta: {} };
+  for (let index = 0; index < 5; index += 1) {
+    assert.equal(recordVisit(`pin-${index}`, 900, 120, true, '2026-10-24'), EARN_NEAR);
+  }
+  assert.equal(recordVisit('sketch-extent', 900, 120, true, '2026-10-24'), 0);
+  assert.equal(recordVisit('sketch-next-day', 900, 120, true, '2026-10-25'), EARN_NEAR);
 });
 
 test('hidden Passport chunks retain the display fix', () => {

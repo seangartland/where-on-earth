@@ -53,6 +53,15 @@ export function xpForCompletion(total, rounds) {
   const postcardXp = Math.min(25, postcards * 5); const bullseyeXp = Math.min(15, bullseyes * 3);
   return { base, score, postcards: postcardXp, bullseyes: bullseyeXp, total: base + score + postcardXp + bullseyeXp };
 }
+export async function processDrawCompletion(env, accountId, date, total, now = Date.now()) {
+  const awards = xpForCompletion(total, []);
+  const xpBefore = Number((await env.DB.prepare('SELECT COALESCE(SUM(amount), 0) AS xp FROM xp_ledger WHERE account_id = ?').bind(accountId).first())?.xp || 0);
+  const ledger = { completion: awards.base, score: awards.score };
+  await env.DB.batch(Object.entries(ledger).map(([sourceType, amount]) => env.DB.prepare('INSERT OR IGNORE INTO xp_ledger (account_id, source_type, source_key, amount, created_at) VALUES (?, ?, ?, ?, ?)').bind(accountId, `draw-${sourceType}`, `daily-draw:${date}:${sourceType}`, amount, now)));
+  const xpAfter = Number((await env.DB.prepare('SELECT COALESCE(SUM(amount), 0) AS xp FROM xp_ledger WHERE account_id = ?').bind(accountId).first())?.xp || 0);
+  if (xpAfter === xpBefore) return null;
+  return { ...awards, xpBefore, xpAfter, levelBefore: levelForXp(xpBefore), levelAfter: levelForXp(xpAfter) };
+}
 export function levelForXp(xp) { let level = 1; let remaining = Math.max(0, xp); while (remaining >= 100 + 20 * (level - 1)) { remaining -= 100 + 20 * (level - 1); level += 1; } return level; }
 export function xpAtLevel(level) { return level <= 1 ? 0 : (level - 1) * (100 + 10 * (level - 2)); }
 export function validateSeal(value, earnedIds, level = 1) {

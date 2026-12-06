@@ -3,6 +3,8 @@
 import { dayNumber, hashSeed, randomFrom } from '../daily.js';
 import { SKETCH_SHARE_LINE } from '../core/format.js';
 
+const sketchProgressionAwards = new Map();
+
 export const DRAW_SEED_VERSION = 'draw-v1';
 // The worker's daily_draw_sessions storage validates seedVersion as an
 // integer (used only to detect a pool deploy mid-session); it is unrelated
@@ -128,8 +130,12 @@ export async function saveDailyDrawSession(session) {
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
   if (!token) return null;
-  return api('/v1/daily/draw/session', { method: 'POST', token, body: session });
+  const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
+  if (response?.progressionAward) sketchProgressionAwards.set(session.date, response.progressionAward);
+  return response?.session || null;
 }
+
+export function sketchProgressionAwardFor(date) { return sketchProgressionAwards.get(date) || null; }
 
 // Called by the Daily hub after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
@@ -159,7 +165,12 @@ export async function openDailySketch({ date, targets }) {
     onResults: async (results) => {
       const total = results.reduce((sum, result) => sum + result.score.total, 0);
       session = { ...session, complete: true, completedAt: new Date().toISOString(), total };
-      await saveDailyDrawSession(session);
+      session = (await saveDailyDrawSession(session)) || session;
+      const { finishStreakForDate } = await import('./daily-game.js');
+      finishStreakForDate(date);
+      const { awardSketchPostcards } = await import('../meta/passport-store.js');
+      awardSketchPostcards(results, date);
+      window.dispatchEvent(new CustomEvent('sketch-progression-award', { detail: { date } }));
     },
     onQuit: async () => { await saveDailyDrawSession(session); },
     shareText: (results) => sketchShareText({ date, rounds: results, total: results.reduce((sum, result) => sum + result.score.total, 0) }),
