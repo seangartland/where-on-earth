@@ -43,8 +43,8 @@ test('draw repositioning reprojects both working and completed geographic shapes
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(pageSource, /id="draw-move"[^>]*>Move globe<\/button>/);
-  assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*Resume drawing/);
+  assert.match(pageSource, /id="draw-move"[^>]*aria-label="Move globe"[^>]*title="Move globe"[^>]*>Move<\/button>/);
+  assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*setMoveLabel\('Resume', 'Resume drawing'\)/);
   assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*\(!completed && !inProgress\)[\s\S]*const vectors = inProgress \? rawVectors : completed\.vectors;[\s\S]*projectToScreen\(inProgress \? vector : new THREE\.Vector3\(\)\.fromArray\(vector\)[\s\S]*renderPath\(screenPoints, !inProgress\);/);
   assert.match(mainSource, /setGlobeQuaternion\(globe, state\.yaw, state\.pitch\);\s*refreshDrawPreview\(\);/);
 });
@@ -52,7 +52,8 @@ test('draw repositioning reprojects both working and completed geographic shapes
 test('draw controls use one action row and keep the floating message hidden while open', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(pageSource, /draw-controls__row"><button id="draw-undo"[\s\S]*?<button id="draw-clear"[\s\S]*?<button id="draw-move"/);
+  assert.match(pageSource, /draw-controls__row"><button id="draw-undo"[\s\S]*?<button id="draw-clear"[\s\S]*?<button id="draw-move"[\s\S]*?<button id="draw-submit"/);
+  assert.equal((pageSource.match(/class="draw-controls__row"/g) || []).length, 1);
   assert.match(pageSource, /id="draw-undo"[^>]*aria-label="Undo"[^>]*title="Undo"[\s\S]*?<svg[^>]*width="20"/);
   assert.match(pageSource, /id="draw-clear"[^>]*aria-label="Clear drawing"[^>]*title="Clear drawing"[\s\S]*?<svg[^>]*width="20"/);
   assert.match(interactionSource, /function setControlsVisible\(visible\) \{[\s\S]*ui\.controls\.hidden = !visible;[\s\S]*ui\.message\.hidden = visible;/);
