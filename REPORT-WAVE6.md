@@ -9,6 +9,7 @@ Areas are spherical, summed across all retained outer rings (the wave-2 report c
 | id | display name | class | area km2 | parts | source | pool |
 | --- | --- | --- | ---: | ---: | --- | --- |
 | umayyad-caliphate | Umayyad Caliphate | ghost | 5,214,489 | 3 | Cliopatria, Umayyad Caliphate, year 750 (dataset layer 750-750) | pending |
+| seljuk-empire | Seljuk Empire | ghost | 3,125,348 | 2 | Cliopatria, Great Seljuk Empire, year 1080 (dataset layer 1072-1084) | pending |
 
 (table fills in as each target is built; pool column is filled in only after the final Draw pool regeneration)
 
