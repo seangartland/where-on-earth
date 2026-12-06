@@ -4,6 +4,7 @@ import { boundingCap, equivalentRadius, sphericalCentroid, sphericalRingArea } f
 const countries = JSON.parse(fs.readFileSync(new URL('../assets/country-outlines.topo.json', import.meta.url)));
 const extents = JSON.parse(fs.readFileSync(new URL('../assets/extents.json', import.meta.url)));
 const states = JSON.parse(fs.readFileSync(new URL('../assets/us-states.topo.json', import.meta.url)));
+const provinces = JSON.parse(fs.readFileSync(new URL('../assets/ca-provinces.topo.json', import.meta.url)));
 const OUT = new URL(globalThis.process.env.DRAW_TARGETS_OUTPUT || '../assets/draw-targets.json', import.meta.url);
 const SMALL_OUT = new URL('../assets/draw-targets-small.json', import.meta.url);
 const REPORT = new URL(globalThis.process.env.DRAW_TARGETS_REPORT || '../REPORT-POOL2.md', import.meta.url);
@@ -121,6 +122,10 @@ function stateRecords() {
   return topologyRecords(states, 'state', 'United States');
 }
 
+function provinceRecords() {
+  return topologyRecords(provinces, 'state', 'Canada');
+}
+
 function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AREA) {
   const displayName = DISPLAY_NAME_OVERRIDES[record.id] || record.name;
   if (record.geometryType && record.geometryType !== 'polygon') return { ...record, eligible: false, exclusion: 'not polygon geometry' };
@@ -155,7 +160,7 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
 
 export { process, OVERSIZED_AREA_CAP };
 
-const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords()];
+const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords(), ...provinceRecords()];
 const records = sourceRecords.map((record) => process(record));
 const targets = records.filter((record) => record.eligible);
 const rejected = records.filter((record) => !record.eligible);
