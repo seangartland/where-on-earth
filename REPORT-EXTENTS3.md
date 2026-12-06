@@ -23,7 +23,6 @@ Generated from the shipped geometry by `node build/make-extents-wave2-report.mjs
 | east-germany | East Germany | ghost | 112,699 | 1 | Cliopatria (Seshat Global History Databank), German Democratic Republic, year 1980 (dataset layer 1976-1989); year 1980, layer 1976-1989 | main |
 | confederate-states | Confederate States | ghost | 1,318,987 | 2 | Cliopatria (Seshat Global History Databank), Confederate States of America, year 1863 (dataset layer 1863-1863); year 1863, layer 1863-1863 | main |
 | bermuda-triangle | Bermuda Triangle | playful-zone | 1,142,970 | 1 | Published conventional triangle joining Miami, Bermuda, and San Juan; Published convention: straight sides between Miami, Bermuda, and San Juan city coordinates | main |
-| point-nemo | Point Nemo | playful-zone | 196,075 | 1 | Published oceanic pole of inaccessibility, represented by the requested 250 km geodesic disc; 250 km geodesic disc centered at 48.876 S, 123.393 W | main |
 | new-england | New England | region | 169,334 | 27 | Dissolved union of ME, NH, VT, MA, CT, and RI from the Natural Earth admin-1 data used by build/make-us-states.mjs | main |
 
 Ghost geometry comes from the pinned Cliopatria annual polity dataset revision recorded in `build/make-extents-wave2.mjs`. The historical year and the dataset layer containing that year are stated per row. Playful-zone boundaries are published conventions, not claims of legal jurisdiction. New England is an exact dissolve of the six named Natural Earth admin-1 state polygons.
@@ -81,11 +80,15 @@ Ghost geometry comes from the pinned Cliopatria annual polity dataset revision r
 
 The Silk Road would have used one principal land corridor, but no source satisfying that single-line definition was identified. Pacific Crest Trail and Inca Trail were optional and were skipped on the same sourcing gate.
 
+## Merge correction (2026-12-05)
+
+- Point Nemo removal: Sean corrected on 2026-12-05 that Point Nemo is a point, not an extent. The lane had added a point-nemo extent (a 250 km disc). It was deleted from the merged extents.json before the draw pools were regenerated, and it appears in no pool. The lane originally added 19 extents; 18 were retained at merge.
+
 ## Totals
 
-- Extents: 172 total, 19 added by this wave.
-- Main draw pool: 296 targets.
-- Small extent pool: 14 targets.
+- Extents after merge with wave 1: 205 total, 18 retained from this wave (19 added by the lane, point-nemo removed per the correction above).
+- Main draw pool after merge regeneration: 324 targets.
+- Small extent pool after merge regeneration: 19 targets.
 
 ## Quality gates
 
