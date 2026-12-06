@@ -81,9 +81,9 @@ body {
 .draw-header strong { color: var(--ink-hi); font-size: 18px; text-align: center; }
 .draw-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .draw-path, .draw-close-path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.draw-path { stroke: #ff4fa3; stroke-width: 4; filter: drop-shadow(0 0 3px rgba(255,79,163,.55)); }
-.draw-close-path { stroke: rgba(255,255,255,.55); stroke-width: 2; stroke-dasharray: 7 7; }
-.draw-start-point { fill: #fff; stroke: #ff4fa3; stroke-width: 3; }
+.draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 4; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--draw-ink, #FF4D8D) 55%, transparent)); }
+.draw-close-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 2; stroke-dasharray: 7 7; opacity: .55; }
+.draw-start-point { fill: #fff; stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; }
 .draw-message { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); left: 20px; margin: 0; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
 .draw-message.warning { color: #ffd18a; }
 .draw-start, .draw-controls { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); left: 50%; transform: translateX(-50%); pointer-events: auto; }
@@ -95,7 +95,7 @@ body {
 .draw-controls button { min-height: 48px; padding: 0 18px; border: 1px solid rgba(var(--rgb-line),.3); border-radius: 999px; background: rgba(5,12,29,.9); color: var(--ink-body); font: inherit; font-weight: 800; }
 .draw-controls .primary { background: var(--ink-btn); color: #071426; }
 .draw-controls button:disabled { opacity: .42; }
-.draw-path.submitted { stroke: #ff4fa3; }
+.draw-path.submitted { stroke: var(--draw-ink, #FF4D8D); }
 .draw-reveal { position: fixed; z-index: var(--z-nav); right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: 14px; padding: 12px; border-radius: 18px; pointer-events: auto; }
 .draw-reveal[hidden] { display: none; }
 .draw-reveal__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
@@ -321,7 +321,7 @@ button { font: inherit; }
 .cabinet-item span,.cabinet-item small { color: rgba(23,62,104,.74); font-size: 11px; line-height: 1.35; }
 .cabinet-item small { color: #875f18; font-weight: 750; }
 .cabinet-item.locked { opacity: .62; }
-.customize-kind-tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 16px; border-bottom: 1px solid rgba(30,78,156,.25); }
+.customize-kind-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 16px; border-bottom: 1px solid rgba(30,78,156,.25); }
 .customize-kind-tabs button { min-height: 44px; padding: 0 4px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: rgba(23,62,104,.7); font: inherit; font-size: var(--fs-small); font-weight: 800; }
 .customize-kind-tabs button[aria-pressed="true"] { border-color: #1e4e9c; color: #1e4e9c; }
 .seal-builder { display: grid; gap: 14px; }
@@ -350,6 +350,7 @@ button { font: inherit; }
 .identity-parts { grid-template-columns: repeat(2, minmax(0,1fr)); }
 .identity-parts button { min-height: 86px; }
 .identity-preview-title { display: block; width: 100%; box-sizing: border-box; min-height: 34px; margin: -9px -6px 8px; padding: 8px 9px; overflow: hidden; border-radius: 4px 4px 0 0; background: #1e4e9c; color: #f6edd8; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; font-size: 16px; letter-spacing: .02em; line-height: 1; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.outline-swatch { display: block; height: 28px; margin: -2px 0 10px; border-radius: 999px; background: var(--outline-ink); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
 .account-panel[data-view="customize"] { display: flex; max-height: calc(100dvh - env(safe-area-inset-bottom, 0px) - 68px); }
 .customizer { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .customizer .identity-parts, .customizer .seal-builder { min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }

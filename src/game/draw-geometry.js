@@ -60,6 +60,30 @@ export function sphericalCentroid(ring) {
   return [x / n, y / n, z / n];
 }
 
+// Area-weighted spherical centroid. Unlike a vertex mean, this is stable when
+// a coast has many more sampled points in one section than another.
+export function areaCentroid(ring) {
+  const vs = ring.map((point) => lonLatToVector(point.length === 3 ? vectorToLonLat(point) : point));
+  let c0 = [0, 0, 0];
+  for (const v of vs) { c0[0] += v[0]; c0[1] += v[1]; c0[2] += v[2]; }
+  let n = Math.hypot(...c0) || 1;
+  c0 = c0.map((value) => value / n);
+  let sx = 0; let sy = 0; let sz = 0;
+  for (let i = 0; i < vs.length; i++) {
+    const a = vs[i]; const b = vs[(i + 1) % vs.length];
+    const weight = c0[0] * (a[1] * b[2] - a[2] * b[1])
+      + c0[1] * (a[2] * b[0] - a[0] * b[2])
+      + c0[2] * (a[0] * b[1] - a[1] * b[0]);
+    sx += weight * (c0[0] + a[0] + b[0]);
+    sy += weight * (c0[1] + a[1] + b[1]);
+    sz += weight * (c0[2] + a[2] + b[2]);
+  }
+  n = Math.hypot(sx, sy, sz);
+  if (!(n > 0)) return c0;
+  const centroid = [sx / n, sy / n, sz / n];
+  return dot(centroid, c0) < 0 ? centroid.map((value) => -value) : centroid;
+}
+
 export function boundingCap(ring, center = sphericalCentroid(ring)) {
   let radiusRad = 0;
   for (const point of ring) radiusRad = Math.max(radiusRad, angularDistance(center, lonLatToVector(point)));

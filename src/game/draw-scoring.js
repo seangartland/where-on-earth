@@ -1,17 +1,11 @@
 import {
-  EARTH_RADIUS_KM, angularDistance, equivalentRadius, globeVectorToLonLat, lonLatToVector,
-  polygonArea, sphericalCentroid, vectorToLonLat,
+  EARTH_RADIUS_KM, angularDistance, areaCentroid, equivalentRadius, globeVectorToLonLat,
+  lonLatToVector, polygonArea, vectorToLonLat,
 } from './draw-geometry.js';
 
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const asLonLat = (point) => point.length === 3 ? vectorToLonLat(point) : point;
-const SHAPE_POINT_LIMIT = 128;
-
-function simplifyRing(ring) {
-  if (ring.length <= SHAPE_POINT_LIMIT) return ring;
-  const step = ring.length / SHAPE_POINT_LIMIT;
-  return Array.from({ length: SHAPE_POINT_LIMIT }, (_, index) => ring[Math.floor(index * step)]);
-}
+const DEFAULTS = { resolution: 96, tolerance: 0.05, coarseStepDeg: 10, fineStepDeg: 1 };
 
 export function sizeScore(drawArea, targetArea) {
   if (!(drawArea > 0) || !(targetArea > 0)) return 0;
@@ -19,12 +13,12 @@ export function sizeScore(drawArea, targetArea) {
 }
 
 export function proximityScore(distanceKm, targetArea) {
-  const scale = Math.max(equivalentRadius(targetArea), 100);
+  const scale = Math.max(2 * equivalentRadius(targetArea), 750);
   return 2 ** -((distanceKm / scale) ** 2);
 }
 
 export function totalDrawScore(size, shape, proximity) {
-  if (size <= 0 || shape <= 0 || proximity <= 0) return 0;
+  if (!(size > 0)) return 0;
   return Math.round(1000 * Math.max(size, 0.001) ** 0.25
     * Math.max(shape, 0.001) ** 0.35 * Math.max(proximity, 0.001) ** 0.40);
 }
@@ -39,86 +33,120 @@ export function drawScoreBand(score) {
 function basis(center) {
   const up = Math.abs(center[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
   const east0 = [up[1] * center[2] - up[2] * center[1], up[2] * center[0] - up[0] * center[2], up[0] * center[1] - up[1] * center[0]];
-  const en = Math.hypot(...east0);
-  const east = east0.map((x) => x / en);
+  const length = Math.hypot(...east0);
+  const east = east0.map((value) => value / length);
   const north = [center[1] * east[2] - center[2] * east[1], center[2] * east[0] - center[0] * east[2], center[0] * east[1] - center[1] * east[0]];
   return { east, north };
 }
 
-function equalAreaPoint(point, center, frame) {
-  const v = lonLatToVector(asLonLat(point));
-  const k = Math.sqrt(2 / Math.max(1e-9, 1 + v[0] * center[0] + v[1] * center[1] + v[2] * center[2]));
-  return [k * (v[0] * frame.east[0] + v[1] * frame.east[1] + v[2] * frame.east[2]),
-    k * (v[0] * frame.north[0] + v[1] * frame.north[1] + v[2] * frame.north[2])];
+function project(ring, center) {
+  const frame = basis(center);
+  return ring.map((point) => {
+    const v = lonLatToVector(asLonLat(point));
+    const k = Math.sqrt(2 / Math.max(1e-9, 1 + v[0] * center[0] + v[1] * center[1] + v[2] * center[2])) * EARTH_RADIUS_KM;
+    return [k * (v[0] * frame.east[0] + v[1] * frame.east[1] + v[2] * frame.east[2]), k * (v[0] * frame.north[0] + v[1] * frame.north[1] + v[2] * frame.north[2])];
+  });
 }
 
-function pointInPolygon(x, y, ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]; const [xj, yj] = ring[j];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+function planarCentroidArea(points) {
+  let area = 0; let cx = 0; let cy = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [x0, y0] = points[i]; const [x1, y1] = points[(i + 1) % points.length];
+    const cross = x0 * y1 - x1 * y0;
+    area += cross; cx += (x0 + x1) * cross; cy += (y0 + y1) * cross;
   }
-  return inside;
+  area /= 2;
+  return { area: Math.abs(area), cx: cx / (6 * area), cy: cy / (6 * area) };
 }
 
-function bounds(ring) {
-  const xs = ring.map((p) => p[0]); const ys = ring.map((p) => p[1]);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const half = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.575 || 0.01;
-  return { minX: cx - half, minY: cy - half, size: half * 2 };
+function rasterize(points, half, resolution, output) {
+  output.fill(0);
+  const cell = (2 * half) / resolution;
+  const rows = Array.from({ length: resolution }, () => []);
+  for (let i = 0; i < points.length; i++) {
+    const [x0, y0] = points[i]; const [x1, y1] = points[(i + 1) % points.length];
+    if (y0 === y1) continue;
+    const low = Math.min(y0, y1); const high = Math.max(y0, y1);
+    let first = Math.ceil((low + half) / cell - 0.5); let last = Math.ceil((high + half) / cell - 0.5) - 1;
+    first = Math.max(0, first); last = Math.min(resolution - 1, last);
+    for (let row = first; row <= last; row++) {
+      const y = -half + (row + 0.5) * cell;
+      rows[row].push(x0 + (y - y0) * (x1 - x0) / (y1 - y0));
+    }
+  }
+  for (let row = 0; row < resolution; row++) {
+    const xs = rows[row].sort((a, b) => a - b);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const first = Math.max(0, Math.ceil((xs[i] + half) / cell - 0.5));
+      const last = Math.min(resolution - 1, Math.ceil((xs[i + 1] + half) / cell - 0.5) - 1);
+      for (let col = first; col <= last; col++) output[row * resolution + col] = 1;
+    }
+  }
 }
 
-function mask(ring, window, resolution) {
-  const result = new Uint8Array(resolution * resolution);
+function dilate(mask, resolution, radiusCells, distance, output) {
+  if (radiusCells <= 0) { output.set(mask); return; }
+  const inf = 1e9;
+  for (let i = 0; i < mask.length; i++) distance[i] = mask[i] ? 0 : inf;
   for (let y = 0; y < resolution; y++) for (let x = 0; x < resolution; x++) {
-    const px = window.minX + (x + 0.5) * window.size / resolution;
-    const py = window.minY + (y + 0.5) * window.size / resolution;
-    if (pointInPolygon(px, py, ring)) result[y * resolution + x] = 1;
+    const i = y * resolution + x; let d = distance[i];
+    if (x > 0) d = Math.min(d, distance[i - 1] + 3);
+    if (y > 0) { d = Math.min(d, distance[i - resolution] + 3); if (x > 0) d = Math.min(d, distance[i - resolution - 1] + 4); if (x < resolution - 1) d = Math.min(d, distance[i - resolution + 1] + 4); }
+    distance[i] = d;
   }
-  return result;
+  for (let y = resolution - 1; y >= 0; y--) for (let x = resolution - 1; x >= 0; x--) {
+    const i = y * resolution + x; let d = distance[i];
+    if (x < resolution - 1) d = Math.min(d, distance[i + 1] + 3);
+    if (y < resolution - 1) { d = Math.min(d, distance[i + resolution] + 3); if (x < resolution - 1) d = Math.min(d, distance[i + resolution + 1] + 4); if (x > 0) d = Math.min(d, distance[i + resolution - 1] + 4); }
+    distance[i] = d;
+  }
+  const limit = radiusCells * 3;
+  for (let i = 0; i < mask.length; i++) output[i] = distance[i] <= limit ? 1 : 0;
 }
 
 function iou(a, b) {
   let intersection = 0; let union = 0;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] || b[i]) union++;
-    if (a[i] && b[i]) intersection++;
-  }
+  for (let i = 0; i < a.length; i++) { union += a[i] | b[i]; intersection += a[i] & b[i]; }
   return union ? intersection / union : 0;
 }
 
 export function shapeScore(draw, target, options = {}) {
-  const resolution = options.resolution || 256;
-  const targetLonLat = simplifyRing(target.map(asLonLat));
-  const drawLonLat = simplifyRing(draw.map(asLonLat));
-  const targetCenter = sphericalCentroid(targetLonLat);
-  const drawCenter = sphericalCentroid(drawLonLat);
-  const targetFrame = basis(targetCenter);
-  const drawFrame = basis(drawCenter);
-  const targetFlat = targetLonLat.map((point) => equalAreaPoint(point, targetCenter, targetFrame));
-  let drawFlat = drawLonLat.map((point) => equalAreaPoint(point, drawCenter, drawFrame));
-  const scale = Math.sqrt(polygonArea(targetLonLat) / polygonArea(drawLonLat));
-  drawFlat = drawFlat.map(([x, y]) => [x * scale, y * scale]);
-  const window = bounds(targetFlat);
-  const targetMask = mask(targetFlat, window, resolution);
+  const { resolution, tolerance, coarseStepDeg, fineStepDeg } = { ...DEFAULTS, ...options };
+  const flatten = (ring) => {
+    const points = project(ring, areaCentroid(ring));
+    const { area, cx, cy } = planarCentroidArea(points);
+    return { points: points.map(([x, y]) => [x - cx, y - cy]), area };
+  };
+  const targetFlat = flatten(target.map(asLonLat));
+  const drawFlat = flatten(draw.map(asLonLat));
+  if (!(targetFlat.area > 0) || !(drawFlat.area > 0)) return { score: 0, twistDeg: 0, resolution, toleranceKm: 0 };
+  const scale = Math.sqrt(targetFlat.area / drawFlat.area);
+  const scaledDraw = drawFlat.points.map(([x, y]) => [x * scale, y * scale]);
+  const radius = (points) => points.reduce((maximum, [x, y]) => Math.max(maximum, Math.hypot(x, y)), 0);
+  const targetRadius = radius(targetFlat.points);
+  const toleranceKm = tolerance * targetRadius;
+  const half = (Math.max(targetRadius, radius(scaledDraw)) + toleranceKm) * 1.02;
+  const cellKm = (2 * half) / resolution;
+  const toleranceCells = toleranceKm / cellKm;
+  const n = resolution * resolution;
+  const raw = new Uint8Array(n); const distance = new Float32Array(n);
+  const targetMask = new Uint8Array(n); const drawMask = new Uint8Array(n);
+  rasterize(targetFlat.points, half, resolution, raw); dilate(raw, resolution, toleranceCells, distance, targetMask);
   const evaluate = (degrees) => {
-    const angle = degrees * Math.PI / 180; const c = Math.cos(angle); const s = Math.sin(angle);
-    const rotated = drawFlat.map(([x, y]) => [x * c - y * s, x * s + y * c]);
-    return iou(mask(rotated, window, resolution), targetMask);
+    const angle = degrees * Math.PI / 180; const cos = Math.cos(angle); const sin = Math.sin(angle);
+    rasterize(scaledDraw.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]), half, resolution, raw);
+    dilate(raw, resolution, toleranceCells, distance, drawMask);
+    return iou(drawMask, targetMask);
   };
   let best = { angle: 0, score: -1 };
-  for (let angle = 0; angle < 360; angle += 5) {
-    const score = evaluate(angle);
-    if (score > best.score) best = { angle, score };
-  }
+  for (let angle = 0; angle < 360; angle += coarseStepDeg) { const score = evaluate(angle); if (score > best.score) best = { angle, score }; }
   const coarse = best.angle;
-  for (let offset = -5; offset <= 5; offset++) {
-    const angle = (coarse + offset + 360) % 360;
-    const score = evaluate(angle);
+  for (let offset = -coarseStepDeg + fineStepDeg; offset < coarseStepDeg; offset += fineStepDeg) {
+    if (offset === 0) continue;
+    const angle = (coarse + offset + 360) % 360; const score = evaluate(angle);
     if (score > best.score) best = { angle, score };
   }
-  return { score: clamp01(best.score), twistDeg: best.angle, resolution };
+  return { score: clamp01(best.score), twistDeg: best.angle, resolution, toleranceKm };
 }
 
 export function scoreDrawing(draw, target, options = {}) {
@@ -127,22 +155,13 @@ export function scoreDrawing(draw, target, options = {}) {
   const drawAreaKm2 = polygonArea(drawLonLat);
   const targetAreaKm2 = target.areaKm2 || polygonArea(targetLonLat);
   const size = sizeScore(drawAreaKm2, targetAreaKm2);
-  const drawCentroid = sphericalCentroid(drawLonLat);
-  const targetCentroid = target.centroid || sphericalCentroid(targetLonLat);
-  const distanceKm = angularDistance(drawCentroid, targetCentroid) * EARTH_RADIUS_KM;
-  let shape;
-  try {
-    shape = shapeScore(drawLonLat, targetLonLat, { resolution: options.resolution || 8 });
-  } catch (error) {
-    if (options.noFallback) throw error;
-    shape = shapeScore(drawLonLat, targetLonLat, { resolution: 128 });
-    shape.fallback = true;
-  }
+  const distanceKm = angularDistance(areaCentroid(drawLonLat), areaCentroid(targetLonLat)) * EARTH_RADIUS_KM;
+  const shape = shapeScore(drawLonLat, targetLonLat, options);
   const proximity = proximityScore(distanceKm, targetAreaKm2);
   const total = totalDrawScore(size, shape.score, proximity);
   return {
     total, band: drawScoreBand(total), size, shape: shape.score, proximity,
     displayed: { size: Math.round(size * 1000), shape: Math.round(shape.score * 1000), location: Math.round(proximity * 1000) },
-    raw: { drawAreaKm2, targetAreaKm2, distanceKm, twistDeg: shape.twistDeg, rasterResolution: shape.resolution, fallback: Boolean(shape.fallback) },
+    raw: { drawAreaKm2, targetAreaKm2, distanceKm, twistDeg: shape.twistDeg, rasterResolution: shape.resolution, toleranceKm: shape.toleranceKm },
   };
 }

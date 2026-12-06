@@ -6,6 +6,9 @@ export const DEFAULT_SEAL = Object.freeze({ v: 2, initials: null, disc: 'navy', 
 export const TRUE_NAVY_BANNER = 'true-navy';
 export const REMOVED_BANNER_IDS = Object.freeze(['blue-horizon', 'airmail']);
 export function normalizeBannerId(value) { return REMOVED_BANNER_IDS.includes(value) || !value ? TRUE_NAVY_BANNER : value; }
+export const DEFAULT_OUTLINE = 'ink-pink';
+export const OUTLINE_IDS = Object.freeze(['ink-pink', 'ink-orange', 'ink-gold', 'ink-blue', 'ink-violet', 'ink-lime', 'ink-red']);
+export function normalizeOutlineId(value) { return OUTLINE_IDS.includes(value) ? value : DEFAULT_OUTLINE; }
 export const THANKSGIVING_2026_WINDOW = Object.freeze({ month: 11, startDay: 25, endDay: 29 });
 export const CHRISTMAS_2026_WINDOW = Object.freeze({ month: 12, startDay: 20, endDay: 26 });
 // Kept as the public name used by the first seasonal drop.
@@ -80,6 +83,9 @@ export function isHolidayTopperDate(date, now = Date.now()) { return isSeasonalD
 export function ownsIdentity(type, id, level, earned, levelTwoTitle = null) {
   const defaults = { title: ['traveler'], card: ['true-navy', 'open-field', 'low-tide'] };
   if (defaults[type]?.includes(id)) return true;
+  if (type === 'outline') return ['ink-pink', 'ink-orange', 'ink-gold'].includes(id)
+    || (id === 'ink-blue' && level >= 5) || (id === 'ink-violet' && level >= 10)
+    || (id === 'ink-lime' && earned.has('outline:ink-lime')) || (id === 'ink-red' && earned.has('outline:ink-red'));
   if (type === 'title' && ['window-seat', 'aisle-seat'].includes(id)) return level >= 5 || (level >= 2 && id === levelTwoTitle);
   return earned.has(`${type}:${id}`);
 }
@@ -162,7 +168,7 @@ export async function processReferralPayout(env, inviteeId, now = Date.now()) {
 export async function progressionProfile(env, accountId) {
   const xp = Number((await env.DB.prepare('SELECT COALESCE(SUM(amount), 0) AS xp FROM xp_ledger WHERE account_id = ?').bind(accountId).first())?.xp || 0);
   const level = levelForXp(xp); const summary = await stats(env, accountId);
-  const loadout = await env.DB.prepare(`SELECT l.title_id, l.card_id, l.avatar_json,
+  const loadout = await env.DB.prepare(`SELECT l.title_id, l.card_id, l.outline_id, l.avatar_json,
     c.title_id AS level_two_title FROM profile_loadouts l
     LEFT JOIN level_two_title_choices c ON c.account_id = l.account_id
     WHERE l.account_id = ?`).bind(accountId).first();
@@ -171,5 +177,5 @@ export async function progressionProfile(env, accountId) {
   const community = await communityPercentages(env);
   const avatar = normalizeSeal(loadout?.avatar_json, new Set(achievements.map(({ achievement_id }) => achievement_id)), level);
   const xpIntoLevel = xp - xpAtLevel(level); const levelSpan = 100 + 20 * (level - 1);
-  return { displayName: account?.display_name || 'Traveler', level, totalXp: xp, xpIntoLevel, levelSpan, xpToNext: levelSpan - xpIntoLevel, stats: { dailies: summary.dailies, averageScore: summary.dailies ? Math.round(summary.totalScore / summary.dailies) : 0, bestScore: summary.bestScore, bullseyes: summary.bullseyes, postcards: summary.postcards, bestStreak: summary.bestStreak, countries: summary.countries, referrals: summary.referrals }, loadout: { titleId: loadout?.title_id || 'traveler', cardId: normalizeBannerId(loadout?.card_id), avatar, levelTwoTitle: loadout?.level_two_title || null }, achievements: achievements.map((row) => ({ id: row.achievement_id, earnedAt: row.earned_at })), achievementDefinitions: ACHIEVEMENTS.map(([id, category, name, condition, reward]) => ({ id, category, name, condition, reward, progress: achievementProgress(id, summary), ...(community.get(id) ? { communityPercentage: community.get(id) } : {}) })), progressionStartsAt: 'first canonical Daily' };
+  return { displayName: account?.display_name || 'Traveler', level, totalXp: xp, xpIntoLevel, levelSpan, xpToNext: levelSpan - xpIntoLevel, stats: { dailies: summary.dailies, averageScore: summary.dailies ? Math.round(summary.totalScore / summary.dailies) : 0, bestScore: summary.bestScore, bullseyes: summary.bullseyes, postcards: summary.postcards, bestStreak: summary.bestStreak, countries: summary.countries, referrals: summary.referrals }, loadout: { titleId: loadout?.title_id || 'traveler', cardId: normalizeBannerId(loadout?.card_id), outlineId: normalizeOutlineId(loadout?.outline_id), avatar, levelTwoTitle: loadout?.level_two_title || null }, achievements: achievements.map((row) => ({ id: row.achievement_id, earnedAt: row.earned_at })), achievementDefinitions: ACHIEVEMENTS.map(([id, category, name, condition, reward]) => ({ id, category, name, condition, reward, progress: achievementProgress(id, summary), ...(community.get(id) ? { communityPercentage: community.get(id) } : {}) })), progressionStartsAt: 'first canonical Daily' };
 }

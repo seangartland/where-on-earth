@@ -1,6 +1,6 @@
 import { dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
-import { DEFAULT_SEAL, levelForXp, normalizeBannerId, normalizeSeal, ownsIdentity, processCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
+import { DEFAULT_SEAL, levelForXp, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -450,20 +450,23 @@ async function updateLoadout(request, env, id) {
     const definition = profile.achievementDefinitions.find((item) => item.id === id);
     return definition?.reward ? [definition.reward] : [];
   }));
+  if (profile.achievements.some(({ id: achievementId }) => achievementId === 'sharp-eye')) earned.add('outline:ink-lime');
+  if (profile.achievements.some(({ id: achievementId }) => achievementId === 'around-the-world')) earned.add('outline:ink-red');
   const titleId = input.titleId || profile.loadout.titleId;
   const cardId = normalizeBannerId(input.cardId || profile.loadout.cardId);
+  const outlineId = normalizeOutlineId(input.outlineId || profile.loadout.outlineId);
   const earnedIds = new Set(profile.achievements.map(({ id }) => id));
   const avatar = validateSeal(input.avatar || profile.loadout.avatar, earnedIds, profile.level);
   const levelTwoTitle = profile.loadout.levelTwoTitle || (profile.level >= 2 && ['window-seat', 'aisle-seat'].includes(titleId) ? titleId : null);
   if (typeof titleId !== 'string' || typeof cardId !== 'string' || !avatar
     || !ownsIdentity('title', titleId, profile.level, earned, levelTwoTitle)
-    || !ownsIdentity('card', cardId, profile.level, earned)) return json({ code: 'UNOWNED_COSMETIC' }, 403);
-  await env.DB.prepare(`INSERT INTO profile_loadouts (account_id, title_id, card_id, avatar_json, updated_at)
-    VALUES (?, ?, ?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET title_id = excluded.title_id,
-    card_id = excluded.card_id, avatar_json = excluded.avatar_json, updated_at = excluded.updated_at`)
-    .bind(id, titleId, cardId, JSON.stringify(avatar || DEFAULT_SEAL), Date.now()).run();
+    || !ownsIdentity('card', cardId, profile.level, earned) || !ownsIdentity('outline', outlineId, profile.level, earned)) return json({ code: 'UNOWNED_COSMETIC' }, 403);
+  await env.DB.prepare(`INSERT INTO profile_loadouts (account_id, title_id, card_id, outline_id, avatar_json, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET title_id = excluded.title_id,
+    card_id = excluded.card_id, outline_id = excluded.outline_id, avatar_json = excluded.avatar_json, updated_at = excluded.updated_at`)
+    .bind(id, titleId, cardId, outlineId, JSON.stringify(avatar || DEFAULT_SEAL), Date.now()).run();
   if (levelTwoTitle) await env.DB.prepare('INSERT OR IGNORE INTO level_two_title_choices (account_id, title_id) VALUES (?, ?)').bind(id, levelTwoTitle).run();
-  return json({ loadout: { titleId, cardId, avatar } });
+  return json({ loadout: { titleId, cardId, outlineId, avatar } });
 }
 
 async function getDailyFriends(request, env, id) {
