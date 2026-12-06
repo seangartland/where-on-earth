@@ -42,6 +42,11 @@ const DISPLAY_NAME_OVERRIDES = {
   'extent:tonle-sap': 'Tonlé Sap',
   'extent:qinghai-lake': 'Qinghai Lake',
   'extent:sognefjord': 'Sognefjord',
+  'extent:ngorongoro': 'Ngorongoro Crater',
+  'extent:kakadu': 'Kakadu National Park',
+  'extent:bay-of-fundy': 'Bay of Fundy',
+  'extent:strait-of-hormuz': 'Strait of Hormuz',
+  'extent:strait-of-magellan': 'Strait of Magellan',
 };
 
 function decodeArcs(topo) {
