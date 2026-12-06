@@ -8,6 +8,12 @@
 // photo was an Unsplash URL (counted as a non-image gap); its replacement
 // is a Commons thumb URL, so locations.json gains one image reference, one
 // unique URL, and one thumb.wikimedia.org host count, and loses one gap.
+// Updated 2026-12-06: the drake-passage record moved from
+// locations-bank.json to locations-bank-quarantine.json at Sean's direction
+// (its extent was dropped the same night). The record carries one
+// thumb.wikimedia.org image, so the bank loses one entry, one image
+// reference, one unique URL, and one thumb count, and the quarantine gains
+// the same; all union totals are unchanged.
 export const EXPECTED_INVENTORY_SNAPSHOT = {
   perFile: {
     'assets/locations.json': {
@@ -17,16 +23,16 @@ export const EXPECTED_INVENTORY_SNAPSHOT = {
       hostCounts: { 'thumb.wikimedia.org': 627, 'upload.wikimedia.org': 156, 'commons.wikimedia.org': 19 },
     },
     'assets/locations-bank.json': {
-      entries: 479,
-      imageReferences: 478,
-      exactUniqueUrls: 478,
-      hostCounts: { 'thumb.wikimedia.org': 394, 'upload.wikimedia.org': 77, 'commons.wikimedia.org': 7 },
+      entries: 478,
+      imageReferences: 477,
+      exactUniqueUrls: 477,
+      hostCounts: { 'thumb.wikimedia.org': 393, 'upload.wikimedia.org': 77, 'commons.wikimedia.org': 7 },
     },
     'assets/locations-bank-quarantine.json': {
-      entries: 244,
-      imageReferences: 244,
-      exactUniqueUrls: 237,
-      hostCounts: { 'thumb.wikimedia.org': 187, 'upload.wikimedia.org': 37, 'commons.wikimedia.org': 13 },
+      entries: 245,
+      imageReferences: 245,
+      exactUniqueUrls: 238,
+      hostCounts: { 'thumb.wikimedia.org': 188, 'upload.wikimedia.org': 37, 'commons.wikimedia.org': 13 },
     },
     'assets/trivia-bank.json': {
       entries: 1303,
