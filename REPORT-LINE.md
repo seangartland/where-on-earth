@@ -6,4 +6,4 @@ After merge with current main (ink colors preserved): `.draw-path { stroke: var(
 
 Only the stroke width (6 to 4) and the glow (5px at .7 to 3px at .55) changed. The stroke color from the ink-colors build on main was preserved.
 
-Suite result: see the verification run in the check log; the lane run ran 313 tests with 310 passed and 3 image-mirror tests failing on the missing sharp package in that environment.
+Suite result: full suite in woe-prod-deploy after the merge ran 337 tests, 337 passed, 0 failed. No conflict markers in source.
