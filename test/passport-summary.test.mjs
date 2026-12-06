@@ -63,5 +63,12 @@ test('home card marks its passport and profile tap targets with one chevron each
   assert.doesNotMatch(markup, /Passport ›|Profile ›|passport-cue/);
   assert.ok(markup.indexOf('passport-chevron') > markup.indexOf('passport-count'));
   assert.ok(markup.indexOf('passport-chevron') < markup.indexOf('passport-stamps'));
-  assert.match(markup, /class="passport-xp"[^>]*role="button"[\s\S]*?passport-xp-chevron/);
+  assert.match(markup, /class="passport-wordmark">Passport</);
+  assert.doesNotMatch(markup, /data-passport="xp"/);
+});
+
+test('home seal heads the start screen as its own profile button with one chevron', () => {
+  assert.match(source, /homeId\.className = 'home-id';[\s\S]*?homeId\.setAttribute\('role', 'button'\);/);
+  assert.match(source, /homeId\.innerHTML = `[^`]*data-passport="name"[^`]*home-id-chevron/);
+  assert.match(source, /host\.gameEls\.start\.prepend\(homeId\);/);
 });
