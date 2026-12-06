@@ -13,7 +13,7 @@ export const THANKSGIVING_2026_WINDOW = Object.freeze({ month: 11, startDay: 25,
 export const CHRISTMAS_2026_WINDOW = Object.freeze({ month: 12, startDay: 20, endDay: 26 });
 // Kept as the public name used by the first seasonal drop.
 export const HOLIDAY_TOPPER_WINDOW = CHRISTMAS_2026_WINDOW;
-const SEASONAL_TOPPER_ACHIEVEMENTS = Object.freeze({ 'santa-hat': 'holiday-santa', antlers: 'holiday-antlers', 'leaf-cluster': 'thanksgiving-2026-leaf-cluster' });
+const SEASONAL_TOPPER_ACHIEVEMENTS = Object.freeze({ 'santa-hat': 'holiday-santa', antlers: 'holiday-antlers' });
 
 export const ACHIEVEMENTS = Object.freeze([
   ['first-departure', 'consistency', 'First Departure', 'Complete 1 Daily', 'title:day-tripper', (s) => s.dailies >= 1],
@@ -39,7 +39,7 @@ export const ACHIEVEMENTS = Object.freeze([
   ['tour-guide', 'consistency', 'Tour Guide', 'Refer 5 friends', null, (s) => s.referrals >= 5],
   ['holiday-santa', 'seasonal', 'Holiday Hat', 'Complete a Daily December 20–26', 'topper:santa-hat', () => false],
   ['holiday-antlers', 'seasonal', 'Holiday Antlers', 'Complete a Daily December 20–26', 'topper:antlers', () => false],
-  ['thanksgiving-2026-leaf-cluster', 'seasonal', 'Thanksgiving 2026: Leaf Cluster', 'Complete a Daily November 25–29', 'topper:leaf-cluster', () => false],
+  ['thanksgiving-2026-leaf-cluster', 'seasonal', 'Thanksgiving 2026: Leaf Cluster', 'Complete a Daily November 25–29', null, () => false],
   ['thanksgiving-2026-harvest', 'seasonal', 'Thanksgiving 2026: Harvest', 'Complete a Daily November 25–29', 'card:harvest', () => false],
   ['thanksgiving-2026-grateful-traveler', 'seasonal', 'Thanksgiving 2026: Grateful Traveler', 'Complete a Daily November 25–29', 'title:grateful-traveler', () => false],
   ['christmas-2026-winter-post', 'seasonal', 'Christmas 2026: Winter Post', 'Complete a Daily December 20–26', 'card:winter-post', () => false],
@@ -58,10 +58,9 @@ export function xpAtLevel(level) { return level <= 1 ? 0 : (level - 1) * (100 + 
 export function validateSeal(value, earnedIds, level = 1) {
   if (!value || typeof value !== 'object') return null;
   if ('backdrop' in value || 'skinTone' in value || (value.v != null && value.v !== 2)) return null;
-  const disc = value.disc || DEFAULT_SEAL.disc; const motif = value.motif || DEFAULT_SEAL.motif; const ring = value.ring || DEFAULT_SEAL.ring; const topper = value.topper || null;
+  const disc = value.disc || DEFAULT_SEAL.disc; const motif = value.motif || DEFAULT_SEAL.motif; const ring = value.ring || DEFAULT_SEAL.ring; const topper = Object.hasOwn(SEASONAL_TOPPER_ACHIEVEMENTS, value.topper) ? value.topper : null;
   if (!SEAL_DISCS.includes(disc) || !Object.hasOwn(SEAL_MOTIFS, motif) || (SEAL_MOTIFS[motif] && !earnedIds?.has(SEAL_MOTIFS[motif]))) return null;
   if (!['level', 'bronze', 'silver', 'gold'].includes(ring) || (ring === 'silver' && level < 5) || (ring === 'gold' && level < 10)) return null;
-  if (!Object.hasOwn(SEASONAL_TOPPER_ACHIEVEMENTS, topper) && topper !== null) return null;
   if (topper && !earnedIds?.has(SEASONAL_TOPPER_ACHIEVEMENTS[topper])) return null;
   if (value.initials != null && (typeof value.initials !== 'string' || !/^[A-Za-z]{1,2}$/.test(value.initials))) return null;
   return { v: 2, initials: value.initials == null ? null : value.initials.toUpperCase(), disc, motif, ring, topper };
