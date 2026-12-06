@@ -856,19 +856,8 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 /* Postcard Packs: a full-width row under the Daily, sharing the one
    dark-glass treatment with Expeditions and Practice; the title stays gold. */
 #pack-button { position: relative; grid-column: 1 / -1; color: #ffe2a0; }
-/* On gold the pack button's own text flips to ink, like the Daily's; the
-   token pill keeps its gold-on-dark chrome via .pack-token-pill. */
+/* On gold the pack button's own text flips to ink, like the Daily's. */
 #pack-button.is-gold { color: #21152f; }
-/* Skip-token pill pinned to the pack button's right edge; the pill chrome
-   itself is the shared .pack-skip-balance rule. The pill keeps its own gold
-   text so it stays readable when the button itself goes gold. */
-.pack-token-pill { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); font-size: var(--fs-caption); color: #ffe2a0; }
-/* Slim refill bar along the pack button's bottom edge, clipped by the pill
-   radius; the fill uses the same 12h fraction as the pack screen bar. */
-.pack-home-bar { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: rgba(var(--rgb-gold),.18); pointer-events: none; }
-.pack-home-bar i { display: block; height: 100%; background: var(--gold); }
-#pack-button.is-gold .pack-home-bar { background: rgba(33,21,47,.18); }
-#pack-button.is-gold .pack-home-bar i { background: #21152f; }
 
 /* Home panels (2026-11-08, Sean's picks from the home mockups): the three
    mode buttons are tall portrait panels over one continuous globe image,
@@ -905,7 +894,6 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 /* Every status reserves two lines, so the three names share one baseline
    whatever state the pack panel is in. */
 .home-panels .mode-desc { min-height: 2.6em; font-size: var(--fs-small); font-weight: 600; line-height: 1.3; opacity: .78; font-variant-numeric: tabular-nums; white-space: pre-line; }
-.home-panels .pack-token-pill { top: 8px; right: 8px; z-index: 2; transform: none; }
 .home-panels #play-button.daily-done { min-height: 0; flex-direction: column; }
 /* A played Daily dims its own slice of the globe. */
 .home-panels #play-button.daily-done .panel-slice { filter: brightness(.58) saturate(.82); }
@@ -913,8 +901,6 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    .is-gold ink color (for the old gold-gradient button) outranks the generic
    panel rule and made the pack name and status unreadable over the art. */
 .home-panels #pack-button, .home-panels #pack-button.is-gold { color: var(--ink-hi); }
-.home-panels #pack-button.is-gold .pack-home-bar { background: rgba(var(--rgb-gold),.18); }
-.home-panels #pack-button.is-gold .pack-home-bar i { background: var(--gold); }
 /* The pack art carries its own baked-in title, so the pack panel gets a
    deeper scrim than the others to keep the overlaid name and status clear. */
 .home-panels #pack-button .panel-info { background: linear-gradient(180deg, transparent, rgba(3,6,14,.93) 48%); }
@@ -945,6 +931,15 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .home-panels #pack-button .panel-slice { left: 0; }
 .home-panels #survival-hub-button .panel-slice { left: calc(-100% - var(--pg)); }
 .home-panels .panel-packobj { height: 84px; top: 6px; }
+
+/* Short screens (Sean, 2026-12-06): the hero and the pair give back 30px
+   so the title keeps its top padding at 700px tall. */
+@media (max-height: 720px) {
+  .start-screen .home-panels { margin-top: 16px; }
+  .home-panels #play-button { height: 140px; }
+  .home-panels #pack-button, .home-panels #survival-hub-button { height: 120px; }
+  .home-panels .panel-packobj { height: 72px; }
+}
 
 /* The fold (Sean, 2026-12-06): the traveler identity lives at the top of the
    Passport screen and the friends list at its bottom, reusing the traveler
