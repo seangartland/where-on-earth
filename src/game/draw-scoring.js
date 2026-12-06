@@ -14,13 +14,13 @@ export function sizeScore(drawArea, targetArea) {
 
 export function proximityScore(distanceKm, targetArea) {
   const scale = Math.max(2 * equivalentRadius(targetArea), 750);
-  return 2 ** -((distanceKm / scale) ** 2);
+  const gaussian = 2 ** -((distanceKm / scale) ** 2);
+  const daily = Math.exp(-((distanceKm / 3500) ** 1.13));
+  return Math.max(gaussian, daily);
 }
 
 export function totalDrawScore(size, shape, proximity) {
-  if (!(size > 0)) return 0;
-  return Math.round(1000 * Math.max(size, 0.001) ** 0.25
-    * Math.max(shape, 0.001) ** 0.35 * Math.max(proximity, 0.001) ** 0.40);
+  return Math.round(1000 * (0.25 * size + 0.35 * shape + 0.40 * proximity));
 }
 
 export function drawScoreBand(score) {
