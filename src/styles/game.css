@@ -913,31 +913,63 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 /* The pack art carries its own baked-in title, so the pack panel gets a
    deeper scrim than the others to keep the overlaid name and status clear. */
 .home-panels #pack-button .panel-info { background: linear-gradient(180deg, transparent, rgba(3,6,14,.93) 48%); }
+/* Panel cards, refined (Sean, 2026-12-05): one 20px radius shared with the
+   Passport cover, a wider gutter, a neutral hairline and top light drawn
+   over the image instead of the old lavender border, and an offset shadow
+   that lifts each card off the globe. */
+.home-panels { --pg: 10px; }
+.home-panels > button { border: 0; border-radius: 20px; box-shadow: 0 10px 22px rgba(0,0,0,.42); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+.home-panels > button::after { position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.2); content: ''; pointer-events: none; }
+.home-panels > button:focus-visible { outline: 2px solid #67e8ff; outline-offset: 3px; }
+.home-panels .panel-info { gap: 3px; padding: 32px 12px 13px; }
+@media (hover: hover) {
+  .home-panels > button:not(:disabled):hover { transform: translateY(-2px); }
+}
+.home-panels > button:not(:disabled):active { transform: scale(.98); }
 
-/* The Passport summary card joins the site's dark glass treatment (Sean,
-   2026-11-08: the cream mail-paper card clashed with the rest of the home
-   screen). The cream paper stays inside the Passport screen itself, where
-   it is the book's own material. */
-.start-screen .passport { border-radius: 18px; background: linear-gradient(165deg, rgba(17,28,56,.92), rgba(7,12,26,.95)); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 0 0 1px rgba(150,175,255,.16); }
-.start-screen .passport-count { color: rgba(205,218,245,.78); }
+/* The cream mail paper stays inside the Passport screen itself, where it is
+   the book's own material; the home card is the cover (below). */
 .start-screen .passport-count b { color: #fff; }
 .start-screen .passport-earned, .start-screen .passport-streak { color: #f0b64a; }
 .start-screen .passport-stamps img { background: #0d1730; border-color: rgba(180,198,240,.35); }
 .start-screen .passport-stamps img[data-tier="gold"] { border-color: #e9b558; }
 .start-screen .passport-stamps img[data-tier="cyan"] { border-color: rgba(125,211,252,.55); }
-/* Home card, quieted (2026-11-21 cleanup): left-aligned on the panels' type
-   scale, no text cues; one chevron per tap target (the card opens the
-   Passport, the level row opens the profile). */
-.start-screen .passport { padding: 0 0 14px; text-align: left; }
-.start-screen .passport-count { margin: 14px 40px 0 16px; font-size: var(--fs-base); font-weight: 600; }
+/* Home card as a passport cover (Sean, 2026-12-05): deep navy board with a
+   fine grain, an inset foil rule, a foil globe emblem and the cover
+   wordmark, centered over the count and recent stamps. One chevron for the
+   one tap target. */
+.start-screen .passport { padding: 16px 16px 18px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
+.start-screen .passport::before { position: absolute; inset: 6px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; content: ''; pointer-events: none; }
+.passport-cover { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #e7bf72; }
+.passport-emblem { display: block; width: 34px; height: 34px; stroke: currentColor; stroke-width: 1.4; filter: drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
+.passport-wordmark { padding-left: .34em; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.start-screen .passport-count { margin: 12px 0 0; padding: 0 24px; color: rgba(214,226,250,.82); font-size: var(--fs-base); font-weight: 600; }
 .start-screen .passport-count b { font-size: var(--fs-display); }
-.start-screen .passport-stamps { margin: 10px 16px 0; }
+.start-screen .passport-stamps { justify-content: center; margin: 10px 0 0; }
 .start-screen .passport-stamps:empty { display: none; }
-.start-screen .passport-xp { margin: 12px 16px 0; padding-top: 12px; border-top-color: rgba(var(--rgb-line),.14); }
-.start-screen .passport-xp .xp-bar-top, .start-screen .passport-xp .xp-bar-top span { font-size: var(--fs-small); }
-.start-screen .passport-xp .xp-bar-top b { font-size: var(--fs-small); letter-spacing: 0; text-transform: none; }
-.start-screen .passport-chevron, .start-screen .passport-xp-chevron { color: rgba(205,218,245,.5); font-size: 22px; font-weight: 600; line-height: 1; }
-.start-screen .passport-chevron { position: absolute; top: 18px; right: 16px; }
+.start-screen .passport-chevron { position: absolute; top: 50%; right: 18px; color: rgba(231,191,114,.72); font-size: 22px; font-weight: 600; line-height: 1; transform: translateY(-50%); }
+@media (max-width: 360px) {
+  .start-screen .passport-stamps { gap: 6px; }
+  .start-screen .passport-stamps img { width: 34px; height: 34px; }
+}
+
+/* The player's seal heads the home, centered, with the name under it and
+   level and XP set symmetrically either side of one short bar
+   (Sean, 2026-12-05). The whole block opens the traveler profile. */
+.home-id[hidden] { display: none; }
+.home-id { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 48px; margin: 0 0 22px; padding: 4px 12px; border-radius: 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.home-id:active { transform: scale(.98); }
+.home-id:focus-visible { outline: 2px solid #67e8ff; outline-offset: 2px; }
+.home-id [data-passport="xp-bar"], .home-id .xp-bar { display: contents; }
+.home-id .xp-bar-seal { order: 1; width: 60px; height: 60px; }
+.home-id-name { position: relative; order: 2; max-width: 220px; color: var(--ink-hi); font-size: var(--fs-title); font-weight: 750; letter-spacing: -.01em; line-height: 1.2; }
+.home-id-name [data-passport="name"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-id-chevron { position: absolute; top: 50%; left: 100%; margin-left: 6px; color: rgba(205,218,245,.5); font-size: 20px; font-weight: 600; line-height: 1; transform: translateY(-52%); }
+.home-id .xp-bar-copy { order: 3; flex: none; width: 196px; }
+.home-id .xp-bar-top, .home-id .xp-bar-top span { font-size: var(--fs-small); }
+.home-id .xp-bar-top b { font-size: var(--fs-small); letter-spacing: 0; text-transform: none; }
+.home-id .xp-bar-track { height: 6px; margin: 5px 0 0; }
+.start-screen .home-id:not([hidden]) + h1 { margin-top: 0; }
 
 /* The pack screen alone uses a dark studio stage. */
 .pack-screen { display: grid; place-items: center; box-sizing: border-box; padding: 24px 10px; overflow: auto; background: radial-gradient(circle at 50% 43%, #19365c 0, #0b1930 36%, #040914 76%); pointer-events: auto; }
@@ -1342,13 +1374,6 @@ body.game-stats #hud { opacity: 0; }
 .passport-stamps img[data-tier="gold"] { border-color: #b27c20; box-shadow: none; }
 .passport-stamps img[data-tier="cyan"] { border-color: #34486a; }
 .passport-stamps img[data-tier="dim"] { filter: saturate(.65) brightness(.7); }
-.passport-xp[hidden] { display: none; }
-.passport-xp { display: flex; box-sizing: border-box; align-items: center; min-height: 76px; gap: 8px; margin: 11px 14px 26px; padding: 7px 0 8px; border-top: 1px solid rgba(var(--rgb-line),.2); cursor: pointer; }
-.passport-xp:focus-visible { outline: 2px solid #67e8ff; outline-offset: 2px; }
-.passport-xp [data-passport="xp-bar"] { flex: 1; min-width: 0; }
-.passport-xp .xp-bar-compact { margin: 0; padding: 0; border: 0; }
-.passport-xp .xp-bar-seal { width: 60px; height: 60px; }
-.passport-xp-chevron { flex: none; color: rgba(52,72,96,.8); font-size: 22px; font-weight: 800; line-height: 1; }
 
 /* Recommended home variant: the card as a one-line strip at the mode grid's
    width, with the default card's padding and type. */

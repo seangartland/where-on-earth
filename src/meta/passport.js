@@ -52,6 +52,7 @@ function refreshHomeProgression() {
   progression().then((profile) => {
     if (!profile || !passportEls?.xp) return;
     passportEls.xpBar.innerHTML = renderXpBar(profile, { compact: true, sealSize: 60 });
+    passportEls.name.textContent = profile.displayName || '';
     passportEls.xp.hidden = false;
   }).catch(() => {});
 }
@@ -1284,10 +1285,23 @@ export function initPassportHome(main) {
   passportBox.setAttribute('role', 'button');
   passportBox.tabIndex = 0;
   passportBox.setAttribute('aria-label', 'Open your passport');
+  // Styled as a passport cover (Sean, 2026-12-05): foil globe emblem and
+  // cover wordmark over the count and recent stamps.
   passportBox.innerHTML = `
+  <div class="passport-cover" aria-hidden="true"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg><span class="passport-wordmark">Passport</span></div>
   <p class="passport-count"><b data-passport="found">0</b> places<span class="passport-earned" data-passport="earned"></span><span class="passport-chevron" aria-hidden="true">›</span></p>
-  <div class="passport-stamps" data-passport="stamps"></div>
-  <div class="passport-xp" data-passport="xp" role="button" tabindex="0" aria-label="Open your traveler profile" hidden><div data-passport="xp-bar"></div><span class="passport-xp-chevron" aria-hidden="true">›</span></div>`;
+  <div class="passport-stamps" data-passport="stamps"></div>`;
+  // The player's seal heads the home screen, centered above the logotype
+  // (Sean, 2026-12-05); it opens the traveler profile.
+  const homeId = document.createElement('div');
+  homeId.className = 'home-id';
+  homeId.dataset.passport = 'xp';
+  homeId.setAttribute('role', 'button');
+  homeId.tabIndex = 0;
+  homeId.setAttribute('aria-label', 'Open your traveler profile');
+  homeId.hidden = true;
+  homeId.innerHTML = `<div data-passport="xp-bar"></div><span class="home-id-name"><span data-passport="name"></span><span class="home-id-chevron" aria-hidden="true">›</span></span>`;
+  host.gameEls.start.prepend(homeId);
   passportBox.addEventListener('click', () => openPassport(null));
   passportBox.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPassport(); }
@@ -1304,8 +1318,9 @@ export function initPassportHome(main) {
     found: passportBox.querySelector('[data-passport="found"]'),
     earned: passportBox.querySelector('[data-passport="earned"]'),
     stamps: passportBox.querySelector('[data-passport="stamps"]'),
-    xp: passportBox.querySelector('[data-passport="xp"]'),
-    xpBar: passportBox.querySelector('[data-passport="xp-bar"]'),
+    xp: homeId,
+    xpBar: homeId.querySelector('[data-passport="xp-bar"]'),
+    name: homeId.querySelector('[data-passport="name"]'),
   };
   passportEls.xp.addEventListener('click', (event) => {
     event.stopPropagation();
