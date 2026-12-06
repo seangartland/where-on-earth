@@ -317,4 +317,7 @@ export default {
     if (url.pathname.startsWith('/api/auth/')) return auth.handler(request);
     return json(request, { code: 'NOT_FOUND' }, 404);
   },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(evaluateFlagshipWeekly(env, event.scheduledTime));
+  },
 };
