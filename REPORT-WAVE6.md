@@ -22,6 +22,7 @@ Areas are spherical, summed across all retained outer rings (the wave-2 report c
 | mali-empire | Mali Empire | ghost | 977,285 | 1 | Cliopatria, Mali Empire, year 1350 (dataset layer 1241-1414) | pending |
 | songhai-empire | Songhai Empire | ghost | 630,213 | 1 | Cliopatria, Songhai Empire, year 1500 (dataset layer 1497-1563) | pending |
 | aztec-empire | Aztec Empire | ghost | 213,000 | 2 | Cliopatria, Aztec Triple Alliance, year 1519 (dataset layer 1519-1520) | pending |
+| neo-assyrian-empire | Neo-Assyrian Empire | ghost | 1,399,446 | 2 | Cliopatria, Neo-Assyrian Empire, year -670 (dataset layer -675--616) | pending |
 
 (table fills in as each target is built; pool column is filled in only after the final Draw pool regeneration)
 
