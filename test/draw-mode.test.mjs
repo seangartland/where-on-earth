@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../src/game/draw-explainer.js';
 import { selectDrawTargets } from '../src/game/draw-selection.js';
 import { readFileSync } from 'node:fs';
-import { angularDistance, globeVectorToLonLat, lonLatToGlobeVector } from '../src/game/draw-geometry.js';
+import { angularDistance, globeVectorToLonLat, lonLatToGlobeVector, vectorToLonLat } from '../src/game/draw-geometry.js';
 import { solveDrawRevealCap, solveGlobeDrawRevealCap } from '../src/game/draw-reveal-framing.js';
 import { startDrawRevealSequence } from '../src/game/draw-reveal-sequence.js';
 
@@ -109,4 +109,45 @@ test('draw reveal component lines show displayed scores with explanatory subtitl
   assert.match(source, /componentLine\('Size', score\.displayed\.size, sizeFact\)/);
   assert.match(source, /componentLine\('Shape', score\.displayed\.shape, `\$\{Math\.round\(score\.shape \* 100\)\}% similarity`\)/);
   assert.match(source, /componentLine\('Location', score\.displayed\.location, `\$\{Math\.round\(score\.raw\.distanceKm\)\.toLocaleString\(\)\} km off center`\)/);
+});
+
+// showTruth is a module-local function; extract it from source the way
+// test/daily-streak.test.mjs extracts finishStreakForDate, since draw-mode.js
+// cannot be imported directly in node (it pulls in the globe/three stack).
+// host and vectorToLonLat are showTruth's free variables, supplied here.
+function loadShowTruth() {
+  const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  const start = source.indexOf('function showTruth(target, onComplete) {');
+  const end = source.indexOf('\n}\n', start) + 2;
+  return new Function('host', 'vectorToLonLat', `${source.slice(start, end)}; return showTruth;`);
+}
+
+test('a Canada state target reveals its true outline with a CA- region key, not US-', () => {
+  const calls = [];
+  const host = {
+    showCountryOutline: (...args) => calls.push(['country', ...args]),
+    showRegionOutline: (...args) => calls.push(['region', ...args]),
+    showExtentOutline: (...args) => calls.push(['extent', ...args]),
+  };
+  const showTruth = loadShowTruth()(host, vectorToLonLat);
+  const target = { source: 'state', country: 'Canada', stateCode: 'PE', centroid: [0.312, 0.7236, -0.6156] };
+  showTruth(target, () => {});
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'region');
+  assert.equal(calls[0][1], 'CA-PE');
+});
+
+test('a US state target still reveals its true outline with a US- region key', () => {
+  const calls = [];
+  const host = {
+    showCountryOutline: (...args) => calls.push(['country', ...args]),
+    showRegionOutline: (...args) => calls.push(['region', ...args]),
+    showExtentOutline: (...args) => calls.push(['extent', ...args]),
+  };
+  const showTruth = loadShowTruth()(host, vectorToLonLat);
+  const target = { source: 'state', country: 'United States', stateCode: 'CA', centroid: [0.5, 0.5, 0.5] };
+  showTruth(target, () => {});
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'region');
+  assert.equal(calls[0][1], 'US-CA');
 });
