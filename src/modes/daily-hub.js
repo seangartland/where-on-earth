@@ -12,6 +12,19 @@ export function pinState(daily, today = localDateKey()) {
   return rounds ? { kind: 'progress', rounds, total: 0 } : { kind: 'new', rounds: 0, total: 0 };
 }
 
+// The worker owns the flip decision (trailing 14-day sessions, Monday
+// evaluation, 10% hysteresis); the hub only reads the result. Any read
+// failure, missing data, or malformed value falls back to Pin.
+export async function fetchFlagship() {
+  try {
+    const { accountApi } = await import('../account/api.js');
+    const response = await accountApi('/v1/daily/flagship');
+    return response?.flagship === 'sketch' ? 'sketch' : DAILY_HUB_FLAGSHIP;
+  } catch {
+    return DAILY_HUB_FLAGSHIP;
+  }
+}
+
 export function dailyHubModel({ pin, sketch, streak, flagship = DAILY_HUB_FLAGSHIP }) {
   const kept = pin.kind === 'complete' || sketch.kind === 'complete';
   const games = [
@@ -68,7 +81,8 @@ export function createDailyHub({ state, startPin, reviewPin }) {
     const today = localDateKey();
     let sketch = { kind: 'new', rounds: 0, total: 0 };
     try { sketch = sketchState(await fetchSketchSession(today)); } catch { /* Sketch starts clean while the session service is unavailable. */ }
-    const model = dailyHubModel({ pin: pinState(state.daily, today), sketch, streak: readJSON(STREAK_KEY) });
+    const flagship = await fetchFlagship();
+    const model = dailyHubModel({ pin: pinState(state.daily, today), sketch, streak: readJSON(STREAK_KEY), flagship });
     date.textContent = formatDailyDate(today);
     streak.classList.toggle('is-kept', model.kept);
     streak.querySelector('b').textContent = model.streak ? `${model.streak} day streak` : 'Start a streak';
