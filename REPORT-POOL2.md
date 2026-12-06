@@ -114,7 +114,7 @@ New pool total: 277 (162 countries, 67 extents, 48 states).
 - Vanuatu
 - Vatican City
 
-### Extents (51)
+### Extents (55)
 
 - Nazca Lines
 - Ha Long Bay
@@ -167,6 +167,10 @@ New pool total: 277 (162 countries, 67 extents, 48 states).
 - Bab El Mandeb
 - Oresund
 - Strait Of Messina
+- Mount Rainier
+- Mount Olympus
+- Mount Etna
+- Mount Ararat
 
 ### States (1)
 

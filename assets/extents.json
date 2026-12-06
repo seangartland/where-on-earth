@@ -6794,7 +6794,7 @@
     "source": "RESOLVE Ecoregions 2017, East Sahara Desert + South Sahara desert + West Sahara desert ecoregions (ECO_ID 822, 842, 845)",
     "sourceUrl": "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
     "license": "CC BY 4.0",
-    "attribution": "Ecoregions 2017 \u00a9 RESOLVE",
+    "attribution": "Ecoregions 2017 © RESOLVE",
     "sourceVertices": 9656,
     "vertices": 1162,
     "maxDeviationKm": 1.665
@@ -16510,7 +16510,7 @@
         ]
       ]
     ],
-    "source": "Natural Earth 1:10m rivers, Yenisey + Verkhniy Yenisey + Bol\u2019shoy Yenisey main stem",
+    "source": "Natural Earth 1:10m rivers, Yenisey + Verkhniy Yenisey + Bol’shoy Yenisey main stem",
     "sourceUrl": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/",
     "license": "Public domain",
     "attribution": "Natural Earth",
@@ -31379,7 +31379,7 @@
     "source": "Lines and Geoglyphs of Nasca and Palpa, UNESCO World Heritage property boundary (ref 700) via OpenStreetMap relation 2729059",
     "sourceUrl": "https://www.openstreetmap.org/relation/2729059",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 1764,
     "vertices": 27,
     "maxDeviationKm": 1.533
@@ -31447,7 +31447,7 @@
     "source": "Ha Long Bay - Cat Ba Archipelago, UNESCO World Heritage property boundary (ref 672) via OpenStreetMap relation 19465352",
     "sourceUrl": "https://www.openstreetmap.org/relation/19465352",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 44,
     "vertices": 13,
     "maxDeviationKm": 1.661
@@ -31825,7 +31825,7 @@
     "source": "Kakadu National Park boundary (WDPA site 67763; UNESCO World Heritage property ref 147) via OpenStreetMap relation 13000016",
     "sourceUrl": "https://www.openstreetmap.org/relation/13000016",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 1535,
     "vertices": 85,
     "maxDeviationKm": 1.968
@@ -31882,10 +31882,10 @@
         ]
       ]
     ],
-    "source": "Len\u00e7\u00f3is Maranhenses National Park boundary (UNESCO World Heritage property ref 1611) via OpenStreetMap relation 7458131",
+    "source": "Lençóis Maranhenses National Park boundary (UNESCO World Heritage property ref 1611) via OpenStreetMap relation 7458131",
     "sourceUrl": "https://www.openstreetmap.org/relation/7458131",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 529,
     "vertices": 11,
     "maxDeviationKm": 1.422
@@ -32005,7 +32005,7 @@
     "source": "Redwood National and State Parks, UNESCO World Heritage property boundary (ref 134) via OpenStreetMap relation 9592632",
     "sourceUrl": "https://www.openstreetmap.org/relation/9592632",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 870,
     "vertices": 25,
     "maxDeviationKm": 1.652
@@ -32065,7 +32065,7 @@
     "source": "Wadi Rum Protected Area, UNESCO World Heritage property boundary (ref 1377) via OpenStreetMap way 243200322",
     "sourceUrl": "https://www.openstreetmap.org/way/243200322",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 82,
     "vertices": 11,
     "maxDeviationKm": 1.613
@@ -32157,7 +32157,7 @@
     "source": "Wulingyuan Scenic and Historic Interest Area, UNESCO World Heritage property boundary (ref 640) via OpenStreetMap relation 18589298",
     "sourceUrl": "https://www.openstreetmap.org/relation/18589298",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 2667,
     "vertices": 19,
     "maxDeviationKm": 1.66
@@ -32241,7 +32241,7 @@
     "source": "Guilin Karst core areas (Putao and Lijiang), South China Karst UNESCO World Heritage property boundary (ref 1248) via OpenStreetMap relations 21132393 and 21263564",
     "sourceUrl": "https://www.openstreetmap.org/relation/21263564",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 1842,
     "vertices": 16,
     "maxDeviationKm": 1.571
@@ -55309,7 +55309,7 @@
     "source": "RESOLVE Ecoregions 2017, Mojave desert ecoregion (ECO_ID 433)",
     "sourceUrl": "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
     "license": "CC BY 4.0",
-    "attribution": "Ecoregions 2017 \u00a9 RESOLVE",
+    "attribution": "Ecoregions 2017 © RESOLVE",
     "sourceVertices": 10787,
     "vertices": 462,
     "maxDeviationKm": 1.662
@@ -56763,7 +56763,7 @@
     "source": "RESOLVE Ecoregions 2017, Namib Desert ecoregion (ECO_ID 103)",
     "sourceUrl": "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
     "license": "CC BY 4.0",
-    "attribution": "Ecoregions 2017 \u00a9 RESOLVE",
+    "attribution": "Ecoregions 2017 © RESOLVE",
     "sourceVertices": 3074,
     "vertices": 353,
     "maxDeviationKm": 1.662
@@ -57175,7 +57175,7 @@
     "source": "RESOLVE Ecoregions 2017, Atacama desert ecoregion (ECO_ID 598)",
     "sourceUrl": "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
     "license": "CC BY 4.0",
-    "attribution": "Ecoregions 2017 \u00a9 RESOLVE",
+    "attribution": "Ecoregions 2017 © RESOLVE",
     "sourceVertices": 719,
     "vertices": 99,
     "maxDeviationKm": 1.651
@@ -60827,7 +60827,7 @@
     "source": "RESOLVE Ecoregions 2017, Kalahari xeric savanna ecoregion (ECO_ID 97)",
     "sourceUrl": "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
     "license": "CC BY 4.0",
-    "attribution": "Ecoregions 2017 \u00a9 RESOLVE",
+    "attribution": "Ecoregions 2017 © RESOLVE",
     "sourceVertices": 21151,
     "vertices": 910,
     "maxDeviationKm": 1.659
@@ -80143,7 +80143,7 @@
     "source": "RESOLVE Ecoregions 2017, Arabian sand desert ecoregion (ECO_ID 810)",
     "sourceUrl": "https://storage.googleapis.com/teow2016/Ecoregions2017.zip",
     "license": "CC BY 4.0",
-    "attribution": "Ecoregions 2017 \u00a9 RESOLVE",
+    "attribution": "Ecoregions 2017 © RESOLVE",
     "sourceVertices": 108018,
     "vertices": 4902,
     "maxDeviationKm": 2.293
@@ -80451,7 +80451,7 @@
     "source": "Kruger National Park boundary via OpenStreetMap relation 1752987",
     "sourceUrl": "https://www.openstreetmap.org/relation/1752987",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 1688,
     "vertices": 73,
     "maxDeviationKm": 1.655
@@ -80627,7 +80627,7 @@
     "source": "Serengeti National Park boundary via OpenStreetMap relation 4475047",
     "sourceUrl": "https://www.openstreetmap.org/relation/4475047",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 10732,
     "vertices": 40,
     "maxDeviationKm": 1.661
@@ -81275,7 +81275,7 @@
     "source": "Lake Titicaca shoreline via OpenStreetMap relation 3000330",
     "sourceUrl": "https://www.openstreetmap.org/relation/3000330",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 24344,
     "vertices": 681,
     "maxDeviationKm": 1.637
@@ -81741,7 +81741,7 @@
     "source": "Lake Toba shoreline via OpenStreetMap relation 306034",
     "sourceUrl": "https://www.openstreetmap.org/relation/306034",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 32158,
     "vertices": 103,
     "maxDeviationKm": 1.637
@@ -81977,7 +81977,7 @@
     "source": "Crater Lake shoreline via OpenStreetMap relation 147401",
     "sourceUrl": "https://www.openstreetmap.org/relation/147401",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 2038,
     "vertices": 51,
     "maxDeviationKm": 0.222
@@ -82031,7 +82031,7 @@
     "source": "Lake Bled shoreline via OpenStreetMap relation 646",
     "sourceUrl": "https://www.openstreetmap.org/relation/646",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 557,
     "vertices": 9,
     "maxDeviationKm": 0.207
@@ -82147,7 +82147,7 @@
     "source": "Lake Como shoreline via OpenStreetMap relation 541757",
     "sourceUrl": "https://www.openstreetmap.org/relation/541757",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 10090,
     "vertices": 24,
     "maxDeviationKm": 1.288
@@ -82283,7 +82283,7 @@
     "source": "Yellowstone National Park boundary via OpenStreetMap relation 1453306",
     "sourceUrl": "https://www.openstreetmap.org/relation/1453306",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 2801,
     "vertices": 30,
     "maxDeviationKm": 1.658
@@ -82423,7 +82423,7 @@
     "source": "Grand Teton National Park boundary via OpenStreetMap relation 1492555",
     "sourceUrl": "https://www.openstreetmap.org/relation/1492555",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 2786,
     "vertices": 31,
     "maxDeviationKm": 1.488
@@ -82487,7 +82487,7 @@
     "source": "Plitvice Lakes National Park boundary via OpenStreetMap relation 10047860",
     "sourceUrl": "https://www.openstreetmap.org/relation/10047860",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 201,
     "vertices": 12,
     "maxDeviationKm": 1.125
@@ -82551,7 +82551,7 @@
     "source": "Masai Mara National Reserve boundary via OpenStreetMap relation 15467577",
     "sourceUrl": "https://www.openstreetmap.org/relation/15467577",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 2446,
     "vertices": 12,
     "maxDeviationKm": 1.611
@@ -84519,7 +84519,7 @@
     "source": "Okavango Delta boundary via OpenStreetMap relation 349348",
     "sourceUrl": "https://www.openstreetmap.org/relation/349348",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 107441,
     "vertices": 415,
     "maxDeviationKm": 1.668
@@ -84891,7 +84891,7 @@
     "source": "Danube Delta Biosphere Reserve boundary via OpenStreetMap relation 12436972",
     "sourceUrl": "https://www.openstreetmap.org/relation/12436972",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 6033,
     "vertices": 77,
     "maxDeviationKm": 1.624
@@ -85011,7 +85011,7 @@
     "source": "Bering Strait polygon via OpenStreetMap relation 11315299",
     "sourceUrl": "https://www.openstreetmap.org/relation/11315299",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 3047,
     "vertices": 22,
     "maxDeviationKm": 1.621
@@ -85143,7 +85143,7 @@
     "source": "Socotra island coastline via OpenStreetMap relation 1577075",
     "sourceUrl": "https://www.openstreetmap.org/relation/1577075",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 14864,
     "vertices": 32,
     "maxDeviationKm": 1.354
@@ -85243,7 +85243,7 @@
     "source": "Santorini caldera ring island coastlines (Thera, Thirasia, Aspronisi, Nea Kameni, Palea Kameni) via OpenStreetMap relations 453964, 533902, 533905, 533903, 533904",
     "sourceUrl": "https://www.openstreetmap.org/relation/453964",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 4604,
     "vertices": 25,
     "maxDeviationKm": 1.721
@@ -85283,7 +85283,7 @@
     "source": "Copacabana Beach polygon via OpenStreetMap relation 5514745",
     "sourceUrl": "https://www.openstreetmap.org/relation/5514745",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 473,
     "vertices": 6,
     "maxDeviationKm": 0.172
@@ -88795,7 +88795,7 @@
     "source": "Daintree National Park boundary via OpenStreetMap relation 8478278",
     "sourceUrl": "https://www.openstreetmap.org/relation/8478278",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 11566,
     "vertices": 975,
     "maxDeviationKm": 0.251
@@ -88939,7 +88939,7 @@
     "source": "Chocolate Hills Natural Monument boundary via OpenStreetMap relation 15100962",
     "sourceUrl": "https://www.openstreetmap.org/relation/15100962",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 366,
     "vertices": 24,
     "maxDeviationKm": 1.412
@@ -88980,10 +88980,10 @@
         ]
       ]
     ],
-    "source": "G\u00f6reme National Park boundary via OpenStreetMap relation 252585",
+    "source": "Göreme National Park boundary via OpenStreetMap relation 252585",
     "sourceUrl": "https://www.openstreetmap.org/relation/252585",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 58,
     "vertices": 7,
     "maxDeviationKm": 1.347
@@ -89035,7 +89035,7 @@
     "source": "Xochimilco borough boundary via OpenStreetMap relation 5606640",
     "sourceUrl": "https://www.openstreetmap.org/relation/5606640",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 1300,
     "vertices": 9,
     "maxDeviationKm": 1.523
@@ -89075,7 +89075,7 @@
     "source": "North Sentinel Island coastline via OpenStreetMap way 193412500",
     "sourceUrl": "https://www.openstreetmap.org/way/193412500",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 1228,
     "vertices": 6,
     "maxDeviationKm": 1.335
@@ -89463,7 +89463,7 @@
     "source": "Azores coastline via OpenStreetMap relation 21692014",
     "sourceUrl": "https://www.openstreetmap.org/relation/21692014",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 59995,
     "vertices": 646,
     "maxDeviationKm": 1.604
@@ -93235,7 +93235,7 @@
     "source": "Falkland Islands coastline via OpenStreetMap relation 1979517",
     "sourceUrl": "https://www.openstreetmap.org/relation/1979517",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 375525,
     "vertices": 2818,
     "maxDeviationKm": 2.457
@@ -93779,7 +93779,7 @@
     "source": "Canary Islands coastline via OpenStreetMap relation 5392189",
     "sourceUrl": "https://www.openstreetmap.org/relation/5392189",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 107072,
     "vertices": 534,
     "maxDeviationKm": 1.667
@@ -98831,7 +98831,7 @@
     "source": "Great Britain coastline via OpenStreetMap relation 6038068",
     "sourceUrl": "https://www.openstreetmap.org/relation/6038068",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 911445,
     "vertices": 1142,
     "maxDeviationKm": 1.702
@@ -98935,7 +98935,7 @@
     "source": "Madeira and Porto Santo island coastlines via OpenStreetMap relations 1715038, 1715039",
     "sourceUrl": "https://www.openstreetmap.org/relation/1715038",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 15937,
     "vertices": 21,
     "maxDeviationKm": 1.632
@@ -99355,7 +99355,7 @@
     "source": "Sicily coastline via OpenStreetMap relation 6197225",
     "sourceUrl": "https://www.openstreetmap.org/relation/6197225",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 55572,
     "vertices": 101,
     "maxDeviationKm": 1.6
@@ -99403,7 +99403,7 @@
     "source": "Saint Helena coastline via OpenStreetMap relation 4868269",
     "sourceUrl": "https://www.openstreetmap.org/relation/4868269",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 3290,
     "vertices": 14,
     "maxDeviationKm": 1.19
@@ -102425,7 +102425,7 @@
     "source": "Svalbard main-island coastlines (the archipelago ring; OSM has no archipelago relation) via OpenStreetMap relation 1124190, relation 5856703, relation 5856837, relation 21236293, relation 3068296, relation 3358168, relation 9382299, relation 10256615, way 25123687",
     "sourceUrl": "https://www.openstreetmap.org/relation/1124190",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 85896,
     "vertices": 753,
     "maxDeviationKm": 1.666
@@ -102789,7 +102789,7 @@
     "source": "Corsica coastline via OpenStreetMap relation 7112309",
     "sourceUrl": "https://www.openstreetmap.org/relation/7112309",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 80215,
     "vertices": 87,
     "maxDeviationKm": 1.66
@@ -103309,7 +103309,7 @@
     "source": "Sardinia coastline via OpenStreetMap relation 6847723",
     "sourceUrl": "https://www.openstreetmap.org/relation/6847723",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 62460,
     "vertices": 129,
     "maxDeviationKm": 1.652
@@ -103681,7 +103681,7 @@
     "source": "Crete coastline via OpenStreetMap relation 453129",
     "sourceUrl": "https://www.openstreetmap.org/relation/453129",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 49784,
     "vertices": 84,
     "maxDeviationKm": 1.629
@@ -106845,7 +106845,7 @@
     "source": "Borneo coastline via OpenStreetMap relation 3986083",
     "sourceUrl": "https://www.openstreetmap.org/relation/3986083",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 155189,
     "vertices": 779,
     "maxDeviationKm": 1.665
@@ -107029,7 +107029,7 @@
     "source": "Mallorca coastline via OpenStreetMap relation 6803636",
     "sourceUrl": "https://www.openstreetmap.org/relation/6803636",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 39430,
     "vertices": 42,
     "maxDeviationKm": 1.618
@@ -107113,7 +107113,7 @@
     "source": "Isle of Wight coastline via OpenStreetMap relation 3955402",
     "sourceUrl": "https://www.openstreetmap.org/relation/3955402",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 5120,
     "vertices": 17,
     "maxDeviationKm": 1.607
@@ -107863,7 +107863,7 @@
     "source": "Shetland coastline via OpenStreetMap relation 2235077",
     "sourceUrl": "https://www.openstreetmap.org/relation/2235077",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 194015,
     "vertices": 1335,
     "maxDeviationKm": 1.664
@@ -107951,7 +107951,7 @@
     "source": "Tahiti coastline via OpenStreetMap relation 3992237",
     "sourceUrl": "https://www.openstreetmap.org/relation/3992237",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 7120,
     "vertices": 18,
     "maxDeviationKm": 1.448
@@ -108647,7 +108647,7 @@
     "source": "Hawaiian Islands coastline via OpenStreetMap relation 7259209",
     "sourceUrl": "https://www.openstreetmap.org/relation/7259209",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 76276,
     "vertices": 501,
     "maxDeviationKm": 1.654
@@ -115873,7 +115873,7 @@
     "source": "New Guinea coastline via OpenStreetMap relation 3986076",
     "sourceUrl": "https://www.openstreetmap.org/relation/3986076",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 245360,
     "vertices": 1530,
     "maxDeviationKm": 1.868
@@ -117213,7 +117213,7 @@
     "source": "Java coastline via OpenStreetMap relation 9444963",
     "sourceUrl": "https://www.openstreetmap.org/relation/9444963",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 106847,
     "vertices": 412,
     "maxDeviationKm": 1.636
@@ -117309,7 +117309,7 @@
     "source": "Ibiza coastline via OpenStreetMap relation 6076060",
     "sourceUrl": "https://www.openstreetmap.org/relation/6076060",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 11162,
     "vertices": 20,
     "maxDeviationKm": 1.646
@@ -117537,7 +117537,7 @@
     "source": "Okinawa Island coastline via OpenStreetMap relation 4098955",
     "sourceUrl": "https://www.openstreetmap.org/relation/4098955",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 29454,
     "vertices": 56,
     "maxDeviationKm": 1.649
@@ -118557,7 +118557,7 @@
     "source": "Hispaniola coastline via OpenStreetMap relation 3478916",
     "sourceUrl": "https://www.openstreetmap.org/relation/3478916",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 99404,
     "vertices": 251,
     "maxDeviationKm": 1.655
@@ -118653,7 +118653,7 @@
     "source": "Rhodes coastline via OpenStreetMap relation 452614",
     "sourceUrl": "https://www.openstreetmap.org/relation/452614",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 8306,
     "vertices": 20,
     "maxDeviationKm": 1.577
@@ -118769,7 +118769,7 @@
     "source": "Corfu coastline via OpenStreetMap relation 966358",
     "sourceUrl": "https://www.openstreetmap.org/relation/966358",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 13637,
     "vertices": 169,
     "maxDeviationKm": 1.542
@@ -118821,7 +118821,7 @@
     "source": "Saint Martin coastline via OpenStreetMap relation 63064",
     "sourceUrl": "https://www.openstreetmap.org/relation/63064",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 5111,
     "vertices": 9,
     "maxDeviationKm": 1.333
@@ -118861,7 +118861,7 @@
     "source": "Ascension Island coastline via OpenStreetMap relation 6391626",
     "sourceUrl": "https://www.openstreetmap.org/relation/6391626",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 3545,
     "vertices": 9,
     "maxDeviationKm": 1.443
@@ -118961,7 +118961,7 @@
     "source": "Bonaire and Klein Bonaire island coastlines via OpenStreetMap relations 4266671, 5176051",
     "sourceUrl": "https://www.openstreetmap.org/relation/4266671",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 8157,
     "vertices": 35,
     "maxDeviationKm": 1.615
@@ -119713,7 +119713,7 @@
     "source": "Strait of Hormuz water polygon via OpenStreetMap relation 9326284",
     "sourceUrl": "https://www.openstreetmap.org/relation/9326284",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 71829,
     "vertices": 789,
     "maxDeviationKm": 2.367
@@ -119749,7 +119749,7 @@
     "source": "Bora Bora coastline via OpenStreetMap relation 19251452",
     "sourceUrl": "https://www.openstreetmap.org/relation/19251452",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 9472,
     "vertices": 299,
     "maxDeviationKm": 2.229
@@ -141741,7 +141741,7 @@
     "source": "OpenStreetMap relation 318110 (Great Wall): fragments chained and gaps up to 2 km bridged; lines of 10 km or more kept (main lines and major branches)",
     "sourceUrl": "https://www.openstreetmap.org/relation/318110",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 140891,
     "vertices": 5382,
     "maxDeviationKm": 3.751,
@@ -141856,7 +141856,7 @@
     "source": "OpenStreetMap relation 5538074 (Hadrian's Wall): fragments chained and gaps up to 3 km bridged",
     "sourceUrl": "https://www.openstreetmap.org/relation/5538074",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 870,
     "vertices": 24,
     "maxDeviationKm": 0.53,
@@ -141996,10 +141996,10 @@
         ]
       ]
     ],
-    "source": "OpenStreetMap waterway=canal ways in the Panama Canal corridor (Canal de Panam\u00e1 and connecting channel segments), chained with gaps up to 3 km bridged",
+    "source": "OpenStreetMap waterway=canal ways in the Panama Canal corridor (Canal de Panamá and connecting channel segments), chained with gaps up to 3 km bridged",
     "sourceUrl": "https://www.openstreetmap.org/",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 234,
     "vertices": 31,
     "maxDeviationKm": 0.6,
@@ -176820,7 +176820,7 @@
     "source": "Bosporus strait polygon via OpenStreetMap relation 8926171",
     "sourceUrl": "https://www.openstreetmap.org/relation/8926171",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 3700,
     "vertices": 69,
     "maxDeviationKm": 0.213
@@ -177304,7 +177304,7 @@
     "source": "Dardanelles strait polygon via OpenStreetMap relation 8926172",
     "sourceUrl": "https://www.openstreetmap.org/relation/8926172",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 5587,
     "vertices": 117,
     "maxDeviationKm": 0.212
@@ -177430,7 +177430,7 @@
     "source": "Suez Canal: OpenStreetMap waterway=canal ways named Suez Canal / New Suez Canal (Suez Canal), main-stream ways chained with gaps up to 3 km bridged; lines of 3 km or more kept",
     "sourceUrl": "https://www.openstreetmap.org/",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 136,
     "vertices": 27,
     "maxDeviationKm": 0.435,
@@ -178623,7 +178623,7 @@
     "source": "Strait of Malacca strait polygon via OpenStreetMap relation 20664688",
     "sourceUrl": "https://www.openstreetmap.org/relation/20664688",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 55352,
     "vertices": 294,
     "maxDeviationKm": 1.657
@@ -179371,7 +179371,7 @@
     "source": "Corinth Canal: OpenStreetMap waterway=canal way 165079335 (Corinth Canal), main-stream ways chained with gaps up to 3 km bridged; lines of 0.5 km or more kept",
     "sourceUrl": "https://www.openstreetmap.org/way/165079335",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 5,
     "vertices": 2,
     "maxDeviationKm": 0.009,
@@ -179456,7 +179456,7 @@
     "source": "Golden Gate strait polygon via OpenStreetMap way 668102609",
     "sourceUrl": "https://www.openstreetmap.org/way/668102609",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 1411,
     "vertices": 17,
     "maxDeviationKm": 0.22
@@ -179492,7 +179492,7 @@
     "source": "Bab al-Mandab Strait strait polygon via OpenStreetMap relation 11169730",
     "sourceUrl": "https://www.openstreetmap.org/relation/11169730",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 2118,
     "vertices": 5,
     "maxDeviationKm": 1.608
@@ -179860,7 +179860,7 @@
     "source": "Cook Strait strait polygon via OpenStreetMap relation 13512115",
     "sourceUrl": "https://www.openstreetmap.org/relation/13512115",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 7826,
     "vertices": 42,
     "maxDeviationKm": 1.564
@@ -179941,7 +179941,7 @@
         ]
       ]
     ],
-    "source": "Natural Earth 1:10m geography marine polygons, \"\u00d8resund\"",
+    "source": "Natural Earth 1:10m geography marine polygons, \"Øresund\"",
     "sourceUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_geography_marine_polys.geojson",
     "license": "Public domain",
     "attribution": "Natural Earth",
@@ -180026,7 +180026,7 @@
     "source": "Kiel Canal: OpenStreetMap waterway relation 407981 (Kiel Canal), main-stream ways chained with gaps up to 3 km bridged; lines of 3 km or more kept",
     "sourceUrl": "https://www.openstreetmap.org/relation/407981",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 269,
     "vertices": 17,
     "maxDeviationKm": 0.512,
@@ -180473,7 +180473,7 @@
     "source": "Erie Canal: OpenStreetMap waterway relation 1823647 (Erie Canal), main-stream ways chained with gaps up to 3 km bridged; lines of 3 km or more kept",
     "sourceUrl": "https://www.openstreetmap.org/relation/1823647",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 2453,
     "vertices": 108,
     "maxDeviationKm": 0.556,
@@ -181984,7 +181984,7 @@
     "source": "Grand Canal (China): OpenStreetMap waterway relation 1112801 (Grand Canal (China)), main-stream ways chained with gaps up to 3 km bridged; lines of 3 km or more kept",
     "sourceUrl": "https://www.openstreetmap.org/relation/1112801",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 7375,
     "vertices": 374,
     "maxDeviationKm": 0.555,
@@ -182247,7 +182247,7 @@
     "source": "Canal du Midi: OpenStreetMap waterway relation 302044 (Canal du Midi), main-stream ways chained with gaps up to 3 km bridged; lines of 3 km or more kept",
     "sourceUrl": "https://www.openstreetmap.org/relation/302044",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 3601,
     "vertices": 62,
     "maxDeviationKm": 0.541,
@@ -182464,7 +182464,7 @@
     "source": "Strait of Messina strait polygon via OpenStreetMap relation 11160661",
     "sourceUrl": "https://www.openstreetmap.org/relation/11160661",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 4089,
     "vertices": 50,
     "maxDeviationKm": 0.221
@@ -183524,9 +183524,881 @@
     "source": "Bass Strait strait polygon via OpenStreetMap relation 9457256",
     "sourceUrl": "https://www.openstreetmap.org/relation/9457256",
     "license": "ODbL",
-    "attribution": "\u00a9 OpenStreetMap contributors",
+    "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 74043,
     "vertices": 222,
     "maxDeviationKm": 1.665
+  },
+  "mount-rainier": {
+    "name": "Mount Rainier",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -121.9224,
+            46.7429
+          ],
+          [
+            -121.6298,
+            46.7353
+          ],
+          [
+            -121.5945,
+            46.7085
+          ],
+          [
+            -121.4475,
+            46.7702
+          ],
+          [
+            -121.5024,
+            46.8649
+          ],
+          [
+            -121.5011,
+            46.9529
+          ],
+          [
+            -121.5337,
+            46.9951
+          ],
+          [
+            -121.906,
+            47.0004
+          ],
+          [
+            -121.9224,
+            46.7429
+          ]
+        ]
+      ]
+    ],
+    "source": "Mount Rainier National Park boundary, used as the enclosing mountain footprint via OpenStreetMap relation 1399219",
+    "sourceUrl": "https://www.openstreetmap.org/relation/1399219",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 1896,
+    "vertices": 9,
+    "maxDeviationKm": 1.551
+  },
+  "mount-olympus": {
+    "name": "Mount Olympus",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            22.385,
+            39.987
+          ],
+          [
+            22.54,
+            40.0276
+          ],
+          [
+            22.4883,
+            40.0811
+          ],
+          [
+            22.5034,
+            40.1083
+          ],
+          [
+            22.4427,
+            40.1557
+          ],
+          [
+            22.3465,
+            40.1686
+          ],
+          [
+            22.2904,
+            40.1736
+          ],
+          [
+            22.2492,
+            40.0775
+          ],
+          [
+            22.2997,
+            39.9951
+          ],
+          [
+            22.3442,
+            39.9753
+          ],
+          [
+            22.385,
+            39.987
+          ]
+        ]
+      ]
+    ],
+    "source": "Olympus National Park boundary, used as the enclosing mountain footprint via OpenStreetMap way 543114765",
+    "sourceUrl": "https://www.openstreetmap.org/way/543114765",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 1121,
+    "vertices": 11,
+    "maxDeviationKm": 1.303
+  },
+  "mount-etna": {
+    "name": "Mount Etna",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            14.8224,
+            37.7674
+          ],
+          [
+            14.8402,
+            37.6842
+          ],
+          [
+            15.0018,
+            37.6186
+          ],
+          [
+            15.0572,
+            37.6499
+          ],
+          [
+            15.0868,
+            37.6368
+          ],
+          [
+            15.1204,
+            37.7501
+          ],
+          [
+            15.1254,
+            37.8481
+          ],
+          [
+            15.0065,
+            37.8768
+          ],
+          [
+            14.8371,
+            37.8578
+          ],
+          [
+            14.8459,
+            37.8322
+          ],
+          [
+            14.8885,
+            37.8256
+          ],
+          [
+            14.8496,
+            37.8148
+          ],
+          [
+            14.8224,
+            37.7674
+          ]
+        ]
+      ]
+    ],
+    "source": "Etna Regional Park boundary, used as the enclosing mountain footprint via OpenStreetMap relation 14398078",
+    "sourceUrl": "https://www.openstreetmap.org/relation/14398078",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 3599,
+    "vertices": 13,
+    "maxDeviationKm": 1.648
+  },
+  "mount-ararat": {
+    "name": "Mount Ararat",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            44.355,
+            39.4732
+          ],
+          [
+            44.2994,
+            39.5021
+          ],
+          [
+            44.3403,
+            39.5253
+          ],
+          [
+            44.324,
+            39.5501
+          ],
+          [
+            44.2424,
+            39.5562
+          ],
+          [
+            44.2207,
+            39.6021
+          ],
+          [
+            44.2142,
+            39.5786
+          ],
+          [
+            44.1553,
+            39.5713
+          ],
+          [
+            44.1308,
+            39.6852
+          ],
+          [
+            44.2064,
+            39.7106
+          ],
+          [
+            44.1674,
+            39.8097
+          ],
+          [
+            44.1659,
+            39.872
+          ],
+          [
+            44.1967,
+            39.8961
+          ],
+          [
+            44.3566,
+            39.8718
+          ],
+          [
+            44.338,
+            39.7848
+          ],
+          [
+            44.4131,
+            39.772
+          ],
+          [
+            44.3775,
+            39.7199
+          ],
+          [
+            44.4345,
+            39.7434
+          ],
+          [
+            44.4738,
+            39.714
+          ],
+          [
+            44.4494,
+            39.6844
+          ],
+          [
+            44.4672,
+            39.6274
+          ],
+          [
+            44.3888,
+            39.5393
+          ],
+          [
+            44.4115,
+            39.4812
+          ],
+          [
+            44.355,
+            39.4732
+          ]
+        ]
+      ]
+    ],
+    "source": "Mount Ararat National Park boundary, used as the enclosing mountain footprint via OpenStreetMap way 126594984",
+    "sourceUrl": "https://www.openstreetmap.org/way/126594984",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 205,
+    "vertices": 24,
+    "maxDeviationKm": 1.588
+  },
+  "berlin-wall": {
+    "name": "Berlin Wall",
+    "type": "line",
+    "lines": [
+      [
+        [
+          13.3928,
+          52.5369
+        ],
+        [
+          13.3925,
+          52.5368
+        ]
+      ],
+      [
+        [
+          13.3933,
+          52.5372
+        ],
+        [
+          13.3929,
+          52.537
+        ]
+      ],
+      [
+        [
+          13.51,
+          52.4005
+        ],
+        [
+          13.4797,
+          52.3959
+        ],
+        [
+          13.468,
+          52.42
+        ],
+        [
+          13.4595,
+          52.4205
+        ],
+        [
+          13.4188,
+          52.4099
+        ],
+        [
+          13.4275,
+          52.3864
+        ],
+        [
+          13.4208,
+          52.3761
+        ],
+        [
+          13.3883,
+          52.3777
+        ],
+        [
+          13.3871,
+          52.3883
+        ],
+        [
+          13.3701,
+          52.3883
+        ],
+        [
+          13.3717,
+          52.3938
+        ],
+        [
+          13.3503,
+          52.4031
+        ],
+        [
+          13.3432,
+          52.4113
+        ],
+        [
+          13.3121,
+          52.3991
+        ],
+        [
+          13.2959,
+          52.4145
+        ],
+        [
+          13.2758,
+          52.4045
+        ],
+        [
+          13.2487,
+          52.4041
+        ],
+        [
+          13.2459,
+          52.4211
+        ],
+        [
+          13.2246,
+          52.4208
+        ],
+        [
+          13.1703,
+          52.4053
+        ],
+        [
+          13.1688,
+          52.3943
+        ],
+        [
+          13.1429,
+          52.3967
+        ],
+        [
+          13.1306,
+          52.3904
+        ],
+        [
+          13.131,
+          52.3872
+        ],
+        [
+          13.1272,
+          52.3917
+        ],
+        [
+          13.1381,
+          52.3978
+        ],
+        [
+          13.1239,
+          52.3961
+        ],
+        [
+          13.103,
+          52.4079
+        ],
+        [
+          13.1107,
+          52.4095
+        ],
+        [
+          13.1096,
+          52.4129
+        ],
+        [
+          13.1059,
+          52.4095
+        ],
+        [
+          13.0966,
+          52.413
+        ],
+        [
+          13.1009,
+          52.4083
+        ],
+        [
+          13.0914,
+          52.4099
+        ],
+        [
+          13.0891,
+          52.4139
+        ],
+        [
+          13.0787,
+          52.4168
+        ],
+        [
+          13.0779,
+          52.4211
+        ],
+        [
+          13.0688,
+          52.4237
+        ],
+        [
+          13.073,
+          52.4274
+        ],
+        [
+          13.0798,
+          52.4239
+        ],
+        [
+          13.0962,
+          52.4248
+        ],
+        [
+          13.1186,
+          52.4428
+        ],
+        [
+          13.1091,
+          52.4507
+        ],
+        [
+          13.1114,
+          52.4589
+        ],
+        [
+          13.1056,
+          52.4582
+        ],
+        [
+          13.1105,
+          52.4705
+        ],
+        [
+          13.1685,
+          52.5092
+        ],
+        [
+          13.1431,
+          52.5196
+        ],
+        [
+          13.1418,
+          52.5343
+        ]
+      ],
+      [
+        [
+          13.1418,
+          52.5343
+        ],
+        [
+          13.1415,
+          52.5523
+        ],
+        [
+          13.1471,
+          52.5551
+        ],
+        [
+          13.1529,
+          52.5774
+        ],
+        [
+          13.1496,
+          52.5832
+        ],
+        [
+          13.1319,
+          52.5795
+        ],
+        [
+          13.1286,
+          52.5875
+        ],
+        [
+          13.1645,
+          52.5988
+        ],
+        [
+          13.2057,
+          52.5869
+        ],
+        [
+          13.2134,
+          52.588
+        ],
+        [
+          13.2132,
+          52.5927
+        ],
+        [
+          13.1993,
+          52.6034
+        ],
+        [
+          13.2082,
+          52.6158
+        ],
+        [
+          13.2042,
+          52.6171
+        ],
+        [
+          13.2138,
+          52.622
+        ],
+        [
+          13.2137,
+          52.6309
+        ],
+        [
+          13.228,
+          52.6274
+        ],
+        [
+          13.2638,
+          52.6276
+        ],
+        [
+          13.2616,
+          52.6409
+        ],
+        [
+          13.2831,
+          52.6435
+        ],
+        [
+          13.283,
+          52.6609
+        ],
+        [
+          13.3103,
+          52.6573
+        ],
+        [
+          13.3011,
+          52.6534
+        ],
+        [
+          13.3094,
+          52.6438
+        ],
+        [
+          13.3059,
+          52.6373
+        ],
+        [
+          13.3103,
+          52.63
+        ],
+        [
+          13.3027,
+          52.6272
+        ],
+        [
+          13.3129,
+          52.6283
+        ],
+        [
+          13.3324,
+          52.6242
+        ],
+        [
+          13.3387,
+          52.6276
+        ],
+        [
+          13.3655,
+          52.6265
+        ],
+        [
+          13.3712,
+          52.6217
+        ],
+        [
+          13.3788,
+          52.6114
+        ],
+        [
+          13.3712,
+          52.6002
+        ],
+        [
+          13.3606,
+          52.5912
+        ],
+        [
+          13.3478,
+          52.59
+        ],
+        [
+          13.3883,
+          52.5695
+        ],
+        [
+          13.396,
+          52.5622
+        ],
+        [
+          13.4035,
+          52.5402
+        ],
+        [
+          13.3936,
+          52.5374
+        ]
+      ],
+      [
+        [
+          13.3923,
+          52.5367
+        ],
+        [
+          13.3915,
+          52.5361
+        ]
+      ],
+      [
+        [
+          13.3913,
+          52.536
+        ],
+        [
+          13.3904,
+          52.5355
+        ]
+      ],
+      [
+        [
+          13.3793,
+          52.5399
+        ],
+        [
+          13.3665,
+          52.5358
+        ],
+        [
+          13.3766,
+          52.5214
+        ],
+        [
+          13.3759,
+          52.5083
+        ],
+        [
+          13.4003,
+          52.5094
+        ],
+        [
+          13.4176,
+          52.5042
+        ],
+        [
+          13.4271,
+          52.5057
+        ],
+        [
+          13.4297,
+          52.5094
+        ],
+        [
+          13.4529,
+          52.4981
+        ],
+        [
+          13.44,
+          52.4898
+        ],
+        [
+          13.4583,
+          52.4858
+        ],
+        [
+          13.4706,
+          52.4771
+        ],
+        [
+          13.4787,
+          52.4647
+        ],
+        [
+          13.475,
+          52.4587
+        ],
+        [
+          13.4577,
+          52.4588
+        ],
+        [
+          13.4627,
+          52.4515
+        ],
+        [
+          13.5057,
+          52.4297
+        ],
+        [
+          13.5203,
+          52.4259
+        ],
+        [
+          13.5226,
+          52.4086
+        ],
+        [
+          13.51,
+          52.4005
+        ]
+      ],
+      [
+        [
+          13.3795,
+          52.5401
+        ],
+        [
+          13.3793,
+          52.5399
+        ]
+      ],
+      [
+        [
+          13.3884,
+          52.5337
+        ],
+        [
+          13.3795,
+          52.5401
+        ]
+      ],
+      [
+        [
+          13.3884,
+          52.5337
+        ],
+        [
+          13.389,
+          52.5343
+        ]
+      ],
+      [
+        [
+          13.3891,
+          52.5344
+        ],
+        [
+          13.389,
+          52.5343
+        ]
+      ],
+      [
+        [
+          13.3895,
+          52.5347
+        ],
+        [
+          13.3891,
+          52.5344
+        ]
+      ],
+      [
+        [
+          13.3896,
+          52.5348
+        ],
+        [
+          13.3895,
+          52.5347
+        ]
+      ],
+      [
+        [
+          13.3901,
+          52.5353
+        ],
+        [
+          13.3896,
+          52.5348
+        ]
+      ],
+      [
+        [
+          13.3936,
+          52.5374
+        ],
+        [
+          13.3901,
+          52.5353
+        ]
+      ]
+    ],
+    "source": "Former course of the Berlin Wall as mapped in OpenStreetMap, relation 6651797",
+    "sourceUrl": "https://www.openstreetmap.org/relation/6651797",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 2102,
+    "vertices": 133,
+    "maxDeviationKm": 0.221,
+    "lengthKm": 148.8
   }
 }
