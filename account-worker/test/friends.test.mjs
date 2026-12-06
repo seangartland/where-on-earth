@@ -148,6 +148,7 @@ test('all friends and daily routes require authentication', async (t) => {
     ['POST', '/v1/daily/draw/session'],
     ['GET', `/v1/daily/draw/session?date=${dateOffset(0)}`],
     ['GET', `/v1/daily/draw/friend-round?date=${dateOffset(0)}&friendId=b&slot=0`],
+    ['GET', `/v1/daily/draw/friends?date=${dateOffset(0)}`],
   ];
   for (const [method, path] of routes) {
     const result = await call(env, null, method, path, method === 'GET' ? undefined : {});
@@ -210,6 +211,59 @@ test('Daily Draw friend round requires friendship', async (t) => {
   assert.deepEqual(visible.body.round.points, [[12.35, 45.68]]);
   assert.deepEqual(await get(env, 'c', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`), {
     status: 404, body: { code: 'NOT_FOUND' },
+  });
+});
+
+function drawRound(slot, total) {
+  return { slot, points: [[1, 2]], location: total, shape: 0, size: 0, total };
+}
+
+async function playDrawRounds(env, id, date, slots) {
+  const targetIds = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
+  let final;
+  for (const [slot, total] of slots) {
+    final = await post(env, id, '/v1/daily/draw/session', {
+      date, seedVersion: 1, targetIds, rounds: [drawRound(slot, total)],
+    });
+    assert.equal(final.status, 200);
+  }
+  return final;
+}
+
+test('Daily Draw friends list includes only confirmed friends with a completed session', async (t) => {
+  const env = await fixture(t);
+  for (const id of ['a', 'b', 'c']) { await addUser(env, id); await name(env, id); }
+  const date = dateOffset(0);
+  await invite(env, 'a', 'b');
+  await playDrawRounds(env, 'b', date, [[0, 100], [1, 101], [2, 102], [3, 103], [4, 104]]);
+  // c plays a full session too, but is not a's friend.
+  await playDrawRounds(env, 'c', date, [[0, 900], [1, 900], [2, 900], [3, 900], [4, 900]]);
+  const result = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.date, date);
+  assert.equal(result.body.friends.length, 1);
+  const [friend] = result.body.friends;
+  assert.equal(friend.friendId, 'b');
+  assert.equal(friend.displayName, 'B');
+  assert.equal(friend.total, 100 + 101 + 102 + 103 + 104);
+  assert.deepEqual(friend.rounds, [
+    { slot: 0, total: 100 }, { slot: 1, total: 101 }, { slot: 2, total: 102 },
+    { slot: 3, total: 103 }, { slot: 4, total: 104 },
+  ]);
+  assert.ok(Number.isFinite(friend.completedAt));
+  assert.deepEqual(friend.seal, { disc: 'navy', initials: null });
+});
+
+test('Daily Draw friends list excludes a friend with no session and a friend with an incomplete session', async (t) => {
+  const env = await fixture(t);
+  for (const id of ['a', 'b', 'c']) { await addUser(env, id); await name(env, id); }
+  const date = dateOffset(0);
+  await invite(env, 'a', 'b');
+  await invite(env, 'a', 'c');
+  // b never plays. c plays only 3 of 5 rounds, so no completed session exists.
+  await playDrawRounds(env, 'c', date, [[0, 100], [1, 100], [2, 100]]);
+  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friends?date=${date}`), {
+    status: 200, body: { date, friends: [] },
   });
 });
 

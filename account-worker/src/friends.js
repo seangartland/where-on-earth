@@ -325,6 +325,36 @@ async function getFriendDrawRound(request, env, id) {
   return json({ date, friendId, slot, round, total: row.total, completedAt: row.completed_at });
 }
 
+const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.rounds, s.total, s.completed_at,
+  l.avatar_json,
+  (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = f.friend_id) AS achievement_ids
+FROM friendships f
+JOIN daily_draw_sessions s ON s.account_id = f.friend_id AND s.local_date = ? AND s.completed_at IS NOT NULL
+JOIN profiles p ON p.account_id = f.friend_id
+LEFT JOIN profile_loadouts l ON l.account_id = f.friend_id
+WHERE f.account_id = ?
+ORDER BY s.total DESC, s.completed_at, f.friend_id`;
+
+async function getDailyDrawFriends(request, env, id) {
+  const date = new URL(request.url).searchParams.get('date');
+  if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
+  const rows = await env.DB.prepare(DRAW_FRIENDS_SQL).bind(date, id).all();
+  const friends = (rows.results || []).map((row) => {
+    const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
+    const seal = normalizeSeal(row.avatar_json, achievements);
+    const rounds = JSON.parse(row.rounds).map((round) => ({ slot: round.slot, total: round.total }));
+    return {
+      friendId: row.friend_id,
+      displayName: row.display_name,
+      seal: { disc: seal.disc, initials: seal.initials },
+      completedAt: row.completed_at,
+      total: row.total,
+      rounds,
+    };
+  });
+  return json({ date, friends });
+}
+
 async function listFriends(request, env, id) {
   const own = await profile(env, id);
   const rows = await env.DB.prepare(`SELECT f.friend_id, p.display_name, f.created_at,
@@ -581,6 +611,7 @@ export async function handleFriends(request, env, auth) {
   if (pathname === '/v1/daily/draw/session' && request.method === 'POST') return writeDrawSession(request, env, id);
   if (pathname === '/v1/daily/draw/session' && request.method === 'GET') return getDrawSession(request, env, id);
   if (pathname === '/v1/daily/draw/friend-round' && request.method === 'GET') return getFriendDrawRound(request, env, id);
+  if (pathname === '/v1/daily/draw/friends' && request.method === 'GET') return getDailyDrawFriends(request, env, id);
   if (pathname === '/v1/progression' && request.method === 'GET') return getProgression(request, env, id);
   if (pathname === '/v1/progression/friend' && request.method === 'GET') return getFriendProgression(request, env, id);
   if (pathname === '/v1/progression/loadout' && request.method === 'POST') return updateLoadout(request, env, id);
