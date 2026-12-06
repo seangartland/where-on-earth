@@ -39,7 +39,7 @@ test('Sketch has at most one US state in each session', () => {
 
 test('Sketch share text follows the Pin headline, date, separator, and 1K convention', () => {
   assert.equal(sketchShareText({ date: '2026-12-06', rounds: [100, 200, 300, 400, 500] }),
-    'I scored 1,500 on\nwhere-on.earth/sketch ✍️\n\nSunday, December 6\n100 | 200 | 300 | 400 | 500');
+    'I scored 1,500 on\nhttps://where-on.earth/sketch ✍️\n\nSunday, December 6\n100 | 200 | 300 | 400 | 500');
   assert.match(sketchShareText({ date: '2026-12-06', rounds: [1000] }), /1K$/);
 });
 

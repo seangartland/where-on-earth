@@ -18,7 +18,7 @@ import { clamp, damp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { readJSON, writeJSON, safeSetItem } from '../core/storage.js';
 import { setThumb } from '../core/dom.js';
-import { formatKm, localDateKey, localYesterday, flagForLocation } from '../core/format.js';
+import { formatKm, localDateKey, localYesterday, flagForLocation, PIN_SHARE_LINE } from '../core/format.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
 import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv } from '../game/review-shared.js';
 
@@ -132,7 +132,7 @@ export function shareScore(base) {
 export function shareText() {
   const total = state.daily.results.reduce((sum, result) => sum + result.score, 0);
   const scores = state.daily.results.map((result) => shareScore(result.score));
-  return `I scored ${total.toLocaleString()} on\nwhere-on.earth/pin 📍\n\n${scores.join(' | ')}`;
+  return `I scored ${total.toLocaleString()} on\n${PIN_SHARE_LINE}\n\n${scores.join(' | ')}`;
 }
 
 export function postcardSummaryOutcomes() {

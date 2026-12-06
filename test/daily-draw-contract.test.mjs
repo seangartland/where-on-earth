@@ -10,8 +10,10 @@ test('Sketch reader calls the worker draw session route', () => {
   assert.match(worker, /pathname === '\/v1\/daily\/draw\/session'/);
 });
 
-test('Pin share line uses the pin deep link without www', () => {
+test('Pin share line uses the full pin deep link so message apps make it tappable', () => {
+  const format = readFileSync(new URL('../src/core/format.js', import.meta.url), 'utf8');
+  assert.match(format, /PIN_SHARE_LINE = 'https:\/\/where-on\.earth\/pin \u{1F4CD}'/u);
   const daily = readFileSync(new URL('../src/modes/daily-game.js', import.meta.url), 'utf8');
-  assert.match(daily, /where-on\.earth\/pin \u{1F4CD}/u);
+  assert.match(daily, /PIN_SHARE_LINE/);
   assert.doesNotMatch(daily, /www\.where-on\.earth/);
 });
