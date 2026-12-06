@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+globalThis.location = new URL('https://where-on.earth/');
+const { dailyHubModel, pinState } = await import('../src/modes/daily-hub.js');
+const { sketchState } = await import('../src/modes/daily-draw.js');
+
+test('Daily hub defaults to Pin first and shows the shared streak once', () => {
+  const model = dailyHubModel({ pin: { kind: 'new' }, sketch: { kind: 'new' }, streak: { count: 7 } });
+  assert.deepEqual(model.games.map((game) => game.name), ['Pin', 'Sketch']);
+  assert.equal(model.streak, 7);
+  assert.equal(model.kept, false);
+});
+
+test('Daily hub keeps the streak when either game is completed', () => {
+  const model = dailyHubModel({ pin: { kind: 'progress', rounds: 2 }, sketch: sketchState({ completedAt: 1, total: 4123, rounds: [1, 2, 3, 4, 5] }), streak: { count: 8 }, flagship: 'sketch' });
+  assert.equal(model.games[0].name, 'Sketch');
+  assert.equal(model.games[0].state.total, 4123);
+  assert.equal(model.kept, true);
+});
+
+test('Pin state distinguishes in-progress and completed scores', () => {
+  assert.deepEqual(pinState({ date: '2030-01-01', results: [{ score: 400 }, { score: 500 }] }, '2030-01-01'), { kind: 'progress', rounds: 2, total: 0 });
+  assert.deepEqual(pinState({ date: '2030-01-01', complete: true, results: [{ score: 400 }, { score: 500 }] }, '2030-01-01'), { kind: 'complete', rounds: 5, total: 900 });
+});
