@@ -128,7 +128,7 @@ New pool total: 376 (162 countries, 166 extents, 48 states).
 - Vanuatu
 - Vatican City
 
-### Extents (78)
+### Extents (77)
 
 - Nazca Lines
 - Ha Long Bay
@@ -141,7 +141,6 @@ New pool total: 376 (162 countries, 166 extents, 48 states).
 - Great Salt Lake
 - Loch Ness
 - Salton Sea
-- Drake Passage
 - Lake Toba
 - Crater Lake
 - Lake Bled
