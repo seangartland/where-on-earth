@@ -27,6 +27,11 @@ function setMessage(text, warning = false) {
   ui.message.classList.toggle('warning', warning);
 }
 
+function setControlsVisible(visible) {
+  ui.controls.hidden = !visible;
+  ui.message.hidden = visible;
+}
+
 function renderPath(points = screenPoints, close = false) {
   if (!points.length) { ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); return; }
   ui.path.setAttribute('d', `M${points.map((p) => `${p[0]},${p[1]}`).join(' L')}${close ? ' Z' : ''}`);
@@ -105,8 +110,7 @@ export function beginDrawInteraction({ clue, round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
-  ui.message.hidden = false;
-  ui.root.hidden = false; ui.draw.hidden = false; ui.controls.hidden = true;
+  ui.root.hidden = false; ui.draw.hidden = false; setControlsVisible(false);
 }
 
 export function endDrawInteraction() {
@@ -120,7 +124,7 @@ export function initDrawInteraction() {
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
   };
-  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; ui.message.hidden = true; ui.controls.hidden = false; ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.'); });
+  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; setControlsVisible(true); ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.'); });
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;
     if (state.drawInk) {
@@ -128,6 +132,7 @@ export function initDrawInteraction() {
     } else {
       ui.move.textContent = 'Resume drawing'; ui.controlMessage.textContent = 'Drag to spin · Pinch to zoom'; setMessage('Drag to spin · Pinch to zoom');
     }
+    setControlsVisible(true);
   });
   ui.clear.addEventListener('click', clear);
   ui.undo.addEventListener('click', () => {
@@ -142,7 +147,7 @@ export function initDrawInteraction() {
     if (!history.length) return; completed = history.pop(); screenPoints = completed.screenPoints.map((p) => [...p]);
     renderPath(screenPoints, true); setMessage('Previous stroke restored.'); syncButtons();
   });
-  ui.submit.addEventListener('click', () => { if (completed) onSubmit?.(completed); });
+  ui.submit.addEventListener('click', () => { if (completed) { setControlsVisible(true); onSubmit?.(completed); } });
   canvas.addEventListener('pointerdown', (event) => {
     if (state.gameMode !== 'draw' || !state.drawInk || pointerId !== null) return;
     pointerId = event.pointerId; canvas.setPointerCapture(pointerId); state.drawStrokeActive = true;

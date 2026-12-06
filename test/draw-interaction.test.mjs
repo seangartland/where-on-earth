@@ -49,6 +49,16 @@ test('draw repositioning reprojects both working and completed geographic shapes
   assert.match(mainSource, /setGlobeQuaternion\(globe, state\.yaw, state\.pitch\);\s*refreshDrawPreview\(\);/);
 });
 
+test('draw controls use one action row and keep the floating message hidden while open', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(pageSource, /draw-controls__row"><button id="draw-undo"[\s\S]*?<button id="draw-clear"[\s\S]*?<button id="draw-move"/);
+  assert.match(pageSource, /id="draw-undo"[^>]*aria-label="Undo"[^>]*title="Undo"[\s\S]*?<svg[^>]*width="20"/);
+  assert.match(pageSource, /id="draw-clear"[^>]*aria-label="Clear drawing"[^>]*title="Clear drawing"[\s\S]*?<svg[^>]*width="20"/);
+  assert.match(interactionSource, /function setControlsVisible\(visible\) \{[\s\S]*ui\.controls\.hidden = !visible;[\s\S]*ui\.message\.hidden = visible;/);
+  assert.equal((interactionSource.match(/setControlsVisible\(true\);/g) || []).length, 3);
+});
+
 test('a completed loop enters history only when a fresh loop finalizes', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   assert.match(interactionSource, /if \(completed\) history\.push\(completed\);[\s\S]*completed = \{ vectors/);
