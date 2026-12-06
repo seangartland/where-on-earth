@@ -147,6 +147,7 @@ test('all friends and daily routes require authentication', async (t) => {
     ['GET', `/v1/daily/friends?date=${dateOffset(0)}`],
     ['POST', '/v1/daily/draw/session'],
     ['GET', `/v1/daily/draw/session?date=${dateOffset(0)}`],
+    ['GET', '/v1/daily/draw/sessions'],
     ['GET', `/v1/daily/draw/friend-round?date=${dateOffset(0)}&friendId=b&slot=0`],
   ];
   for (const [method, path] of routes) {
@@ -192,6 +193,23 @@ test('Daily Draw sessions accept real Draw pool target ids', async (t) => {
     date, seedVersion: 1, targetIds: ['planet:Earth', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'], rounds: [],
   });
   assert.deepEqual(rejected, { status: 400, body: { code: 'INVALID_DRAW_SESSION' } });
+});
+
+test('Daily Draw session history returns only the signed-in player completed sessions', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await addUser(env, 'b');
+  const targetIds = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
+  const complete = async (id, date) => post(env, id, '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds,
+    rounds: targetIds.map((_, slot) => ({ slot, points: [[slot, slot]], location: 300, shape: 300, size: 300, total: 900 })),
+  });
+  await complete('a', dateOffset(-1));
+  await complete('a', dateOffset(0));
+  await complete('b', dateOffset(0));
+  const history = await get(env, 'a', '/v1/daily/draw/sessions');
+  assert.equal(history.status, 200);
+  assert.deepEqual(history.body.sessions.map((session) => session.date), [dateOffset(0), dateOffset(-1)]);
+  assert.ok(history.body.sessions.every((session) => session.completedAt));
 });
 
 test('Daily Draw friend round requires friendship', async (t) => {
