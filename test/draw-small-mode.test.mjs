@@ -11,6 +11,20 @@ test('small Draw pool is extent-only and keeps the main pool untouched', () => {
   assert.equal(small.rules.minAreaKm2, 1000);
   assert.ok(small.targets.length >= 5);
   assert.ok(small.targets.every((target) => target.source === 'extent' && target.areaKm2 >= 1000 && target.areaKm2 < 5000));
+  const excluded = [
+    'extent:sognefjord',
+    'extent:tonle-sap',
+    'extent:qinghai-lake',
+    'extent:lake-van',
+    'extent:lencois-maranhenses',
+    'extent:oresund',
+    'extent:jeju',
+    'extent:lake-chad',
+  ];
+  const ids = new Set(small.targets.map((target) => target.id));
+  assert.equal(small.targets.length, 17);
+  assert.ok(excluded.every((id) => !ids.has(id)));
+  assert.ok(['extent:socotra', 'extent:shetland', 'extent:reunion'].every((id) => ids.has(id)));
 });
 
 test('Draw mode parameterizes its existing flow by pool source', () => {
