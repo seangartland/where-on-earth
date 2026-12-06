@@ -33,6 +33,7 @@ import { endless } from './endless.js';
 import { isSignedIn } from '../account/session.js';
 import { bannerId } from '../account/banners.js';
 import { createDailyHub } from './daily-hub.js';
+import { finishStreakForDate } from './daily-streak.js';
 
 let applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin;
 let makeBadgeTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
@@ -90,16 +91,6 @@ export function finishStreak() {
   return finishStreakForDate(state.daily.date);
 }
 
-// Pin and Sketch share this one local streak record. A session's captured
-// start date is passed in so finishing after midnight credits the right day.
-export function finishStreakForDate(date) {
-  const existing = readJSON(STREAK_KEY);
-  if (existing && existing.last === date) return existing.count || 1;
-  const yesterday = localYesterday(new Date(`${date}T12:00:00`));
-  const count = existing && existing.last === yesterday ? (existing.count || 0) + 1 : 1;
-  writeJSON(STREAK_KEY, { last: date, count });
-  return count;
-}
 
 export function postcardDistance(result) {
   const distance = Number.isFinite(result.distanceExact) ? result.distanceExact : result.distance;

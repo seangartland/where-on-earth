@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const source = readFileSync(new URL('../src/modes/daily-game.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../src/modes/daily-streak.js', import.meta.url), 'utf8');
 const start = source.indexOf('export function finishStreakForDate');
 const end = source.indexOf('\n}\n', start) + 2;
 const finishStreakForDate = new Function('readJSON', 'writeJSON', 'localYesterday', 'STREAK_KEY',

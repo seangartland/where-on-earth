@@ -244,7 +244,7 @@ export async function openDailySketch({ date, targets }) {
       const total = results.reduce((sum, result) => sum + result.score.total, 0);
       session = { ...session, complete: true, completedAt: new Date().toISOString(), total };
       session = await saveDailyDrawSession(session);
-      const { finishStreakForDate } = await import('./daily-game.js');
+      const { finishStreakForDate } = await import('./daily-streak.js');
       finishStreakForDate(date);
       const { awardSketchPostcards } = await import('../meta/passport-store.js');
       awardSketchPostcards(results, date);
