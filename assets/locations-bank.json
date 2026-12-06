@@ -3770,7 +3770,8 @@
   ],
   "difficultyWhy": "p.86·fb609·K0·iso507 → 22.2 → 5",
   "category": "city",
-  "kind": "landmark"
+  "kind": "extent",
+  "extentType": "polygon"
  },
  {
   "id": "table-mountain",
@@ -4632,7 +4633,8 @@
   "sets": [],
   "difficultyWhy": "p.99·fb295·K0·iso259 → 3.6 → 1",
   "category": "city",
-  "kind": "landmark"
+  "kind": "extent",
+  "extentType": "line"
  },
  {
   "id": "st-basils-cathedral",
@@ -5137,7 +5139,8 @@
   ],
   "difficultyWhy": "p.79·fb1042·K0·iso56 → 51.7 → 7",
   "category": "city",
-  "kind": "landmark"
+  "kind": "extent",
+  "extentType": "polygon"
  },
  {
   "id": "mount-olympus",
@@ -5155,7 +5158,8 @@
   ],
   "difficultyWhy": "p.85·fb184·K0·iso302 → 9.6 → 4",
   "category": "city",
-  "kind": "landmark"
+  "kind": "extent",
+  "extentType": "polygon"
  },
  {
   "id": "mount-rainier",
@@ -5173,7 +5177,8 @@
   ],
   "difficultyWhy": "p.88·fb52·K0·iso729 → 6.1 → 2",
   "category": "city",
-  "kind": "landmark"
+  "kind": "extent",
+  "extentType": "polygon"
  },
  {
   "id": "mount-roraima",
