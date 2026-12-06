@@ -464,10 +464,9 @@ button { font: inherit; }
 .settings-danger:active, .settings-cancel:active { transform: scale(.98); }
 .settings-cancel { width: 100%; min-height: 48px; padding: 0 18px; border: 1px solid rgba(var(--rgb-line), .22); border-radius: 14px; background: rgba(var(--rgb-line),.08); color: var(--ink-dim); font-size: var(--fs-base); font-weight: 800; cursor: pointer; touch-action: manipulation; }
 body.game-settings #hud { opacity: 0; }
-.start-screen { display: flex; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 16px) 28px calc(env(safe-area-inset-bottom, 0px) + 28px); text-align: center; background: linear-gradient(180deg, rgba(2,4,9,.12), rgba(2,4,9,.56)); }
+.start-screen { display: flex; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 28px) 28px calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; background: linear-gradient(180deg, rgba(2,4,9,.12), rgba(2,4,9,.56)); }
 .eyebrow { margin: 0 0 10px; color: #77caff; font-size: var(--fs-caption); font-weight: 750; letter-spacing: .18em; text-transform: uppercase; }
 h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; font-size: clamp(50px, 16.5vw, 72px); line-height: .95; letter-spacing: .01em; -webkit-text-stroke: 2px #1E4E9C; text-shadow: 0 3px 0 #1E4E9C, 0 6px 14px rgba(0,0,0,.45); }
-.start-screen h1 { margin-top: -14px; }
 @media (max-width: 600px) {
   .start-screen h1 { font-size: clamp(44px, 14vw, 60px); transform: translateX(-12px); }
 }
@@ -487,8 +486,8 @@ h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Lucki
 .daily-hub-cards { display: grid; gap: 10px; }.daily-hub-card { display: flex; align-items: end; justify-content: space-between; gap: 12px; min-height: 112px; padding: 16px; border: 1px solid rgba(var(--rgb-line),.24); border-radius: 18px; background: linear-gradient(135deg, rgba(21,53,91,.82), rgba(4,11,25,.94)); }.daily-hub-card.sketch { background: linear-gradient(135deg, rgba(78,24,69,.84), rgba(11,8,29,.94)); }.daily-hub-card.is-flagship { min-height: 172px; border: 2px solid var(--gold); box-shadow: 0 0 0 4px rgba(var(--rgb-gold),.12); }.daily-hub-card.is-complete { min-height: 78px; opacity: .78; }
 .daily-hub-game { margin: 0; color: var(--ink-hi); font-size: 22px; font-weight: 800; }.daily-hub-state { margin: 4px 0 0; color: rgba(var(--rgb-muted),.82); font-size: var(--fs-small); font-weight: 650; }.daily-hub-action { flex: none; min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: linear-gradient(135deg, var(--gold), #ff9f6a); color: #21152f; font: inherit; font-size: var(--fs-body); font-weight: 800; cursor: pointer; }.daily-hub-card:not(.is-flagship) .daily-hub-action { border: 1px solid rgba(var(--rgb-line),.3); background: rgba(236,247,255,.12); color: var(--ink-btn); }
 .daily-hub-placeholder-card { text-align: center; }.daily-hub-placeholder-card h2 { margin: 0 0 8px; color: var(--ink-hi); font-size: 28px; }.daily-hub-placeholder-card p:not(.eyebrow) { color: rgba(var(--rgb-muted),.8); line-height: 1.45; }.daily-hub-placeholder-card .primary { margin-top: 10px; }
-/* Returning players: the passport card replaces the how-to and carries the streak. */
-.start-screen.has-passport .how-to, .start-screen.has-passport .streak { display: none; }
+/* All players: the Daily status line carries the streak, not this paragraph. */
+.start-screen .how-to, .start-screen > .streak { display: none; }
 .round-screen { pointer-events: none; }
 .round-header { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; right: 12px; box-sizing: border-box; min-height: 56px; padding: 7px 52px 8px 12px; border-radius: 18px; text-align: left; }
 /* Home sits in the card's top-right corner; the transparent outer area preserves a 44px target. */
