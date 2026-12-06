@@ -73,6 +73,7 @@ test('home has no identity block; the folded profile heads the Passport screen',
   assert.match(source, /data-pp="friends"/);
   assert.match(source, /renderPassportIdentity\(\)/);
   assert.match(source, /renderPassportFriends\(\)/);
+  assert.match(source, /addEventListener\('woe-open-passport', \(\) => openPassport\(\)\)/);
 });
 
 test('home passport cover replaces its fallback globe with the player seal', () => {

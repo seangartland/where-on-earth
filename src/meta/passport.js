@@ -1389,6 +1389,9 @@ export function initPassportHome(main) {
 
 export function initPassport(main) {
   host = main;
+  // The account sheet routes own-profile entry points here after the fold
+  // (Sean, 2026-12-06); an event keeps the import graph one-way.
+  window.addEventListener('woe-open-passport', () => openPassport());
 
 
   passportEntry = document.createElement('button');

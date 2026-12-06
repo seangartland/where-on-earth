@@ -417,9 +417,10 @@ export async function openTravelerProfile(friendId = '') {
   if (!friendId) {
     // The fold (Sean, 2026-12-06): the player's own profile lives in the
     // Passport now, so every own-profile entry point lands there instead.
+    // An event, not an import: passport.js imports this module, and the
+    // deploy versioning cannot settle a two-way import cycle.
     closeAccountSheet();
-    const { openPassport } = await import('../meta/passport.js');
-    openPassport();
+    window.dispatchEvent(new CustomEvent('woe-open-passport'));
     return;
   }
   renderProfileLoading();

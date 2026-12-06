@@ -8,7 +8,7 @@ const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 test('home profile entry opens a neutral profile sheet directly', () => {
   assert.match(sheet, /function ensureSheet\(\)/);
   assert.match(sheet, /function renderProfileLoading\(\)[\s\S]*?profile-loader[\s\S]*?Loading profile…[\s\S]*?renderAvatar\(\{\}, 84\)/);
-  assert.match(sheet, /export async function openTravelerProfile\(friendId = ''\) \{\s*if \(!friendId\) \{[\s\S]*?closeAccountSheet\(\);[\s\S]*?openPassport\(\)/);
+  assert.match(sheet, /export async function openTravelerProfile\(friendId = ''\) \{\s*if \(!friendId\) \{[\s\S]*?closeAccountSheet\(\);[\s\S]*?dispatchEvent\(new CustomEvent\('woe-open-passport'\)\)/);
   assert.match(sheet, /renderProfileLoading\(\);[\s\S]*?friendApi\(`\/v1\/progression\/friend\?/);
   assert.match(sheet, /export async function openProfileSheet\(trigger\)[\s\S]*?await openTravelerProfile\(\);/);
   assert.doesNotMatch(sheet, /<p class="account-copy" aria-live="polite">Loading profile…<\/p>/);
