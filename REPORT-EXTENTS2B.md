@@ -131,3 +131,7 @@ All ten bounds intersect the expected named region. Every addition has positive 
 - Main draw pool: 362 targets; 56 wave 1b additions entered.
 - Small draw pool: 25 targets; 6 wave 1b additions entered.
 - Wave 1b candidates skipped: 21.
+
+## Merge note (2026-12-05, prod merge)
+
+Two wave 1b additions, taiwan and sri-lanka, were removed during the prod merge: both duplicate existing country draw targets for the same landmasses (country:Taiwan and country:Sri Lanka), which produced duplicate display names in the regenerated main Draw pool. Final merged extent total is 283.
