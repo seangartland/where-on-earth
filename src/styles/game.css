@@ -941,6 +941,15 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .home-panels #survival-hub-button .panel-slice { left: calc(-100% - var(--pg)); }
 .home-panels .panel-packobj { height: 84px; top: 6px; }
 
+/* The fold (Sean, 2026-12-06): the traveler identity lives at the top of the
+   Passport screen and the friends list at its bottom, reusing the traveler
+   card, stats and achievement treatments from the profile's old home. */
+.pp-id-card { margin: 2px 0 30px; overflow: visible; }
+.pp-id-card h2 { font-size: 23px; text-align: left; }
+.pp-stats { margin-bottom: 20px; }
+.pp-friends { margin-top: 24px; }
+.pp-friends .friend-page-row { width: 100%; text-align: left; cursor: pointer; }
+
 /* The cream mail paper stays inside the Passport screen itself, where it is
    the book's own material; the home card is the cover (below). */
 .start-screen .passport-count b { color: #fff; }
@@ -974,19 +983,6 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 /* The player's name, level and XP head the home as a compact text block, no
    seal medallion (Sean, 2026-12-06 correction; the seal moved onto the
    Passport cover, above). The whole block opens the traveler profile. */
-.home-id[hidden] { display: none; }
-.home-id { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 48px; margin: 0 0 22px; padding: 4px 12px; border-radius: 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.home-id:active { transform: scale(.98); }
-.home-id:focus-visible { outline: 2px solid #67e8ff; outline-offset: 2px; }
-.home-id [data-passport="xp-bar"], .home-id .xp-bar { display: contents; }
-.home-id-name { position: relative; order: 2; max-width: 220px; color: var(--ink-hi); font-size: var(--fs-title); font-weight: 750; letter-spacing: -.01em; line-height: 1.2; }
-.home-id-name [data-passport="name"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-id-chevron { position: absolute; top: 50%; left: 100%; margin-left: 6px; color: rgba(205,218,245,.5); font-size: 20px; font-weight: 600; line-height: 1; transform: translateY(-52%); }
-.home-id .xp-bar-copy { order: 3; flex: none; width: 196px; }
-.home-id .xp-bar-top, .home-id .xp-bar-top span { font-size: var(--fs-small); }
-.home-id .xp-bar-top b { font-size: var(--fs-small); letter-spacing: 0; text-transform: none; }
-.home-id .xp-bar-track { height: 6px; margin: 5px 0 0; }
-.start-screen .home-id:not([hidden]) + h1 { margin-top: 0; }
 
 /* The pack screen alone uses a dark studio stage. */
 .pack-screen { display: grid; place-items: center; box-sizing: border-box; padding: 24px 10px; overflow: auto; background: radial-gradient(circle at 50% 43%, #19365c 0, #0b1930 36%, #040914 76%); pointer-events: auto; }

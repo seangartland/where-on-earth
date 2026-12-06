@@ -16,7 +16,8 @@ import { playPackPlacement } from './pack-placement.js';
 import { focalObjectPosition } from '../core/focal.js';
 import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn } from '../account/session.js';
-import { progression } from '../account/friends.js';
+import { listFriends, progression } from '../account/friends.js';
+import { bannerId } from '../account/banners.js';
 import { renderXpBar } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
 import { extentPostcardFor } from './extent-postcards.js';
@@ -53,10 +54,7 @@ const PASSPORT_COVER_SEAL_SIZE = 40; // the cover emblem, same loadout rendering
 function refreshHomeProgression() {
   if (!ACCOUNTS_ENABLED || !isSignedIn()) return;
   progression().then((profile) => {
-    if (!profile || !passportEls?.xp) return;
-    passportEls.xpBar.innerHTML = renderXpBar(profile, { compact: true, seal: false });
-    passportEls.name.textContent = profile.displayName || '';
-    passportEls.xp.hidden = false;
+    if (!profile || !passportEls?.coverSeal) return;
     passportEls.coverSeal.replaceChildren(renderAvatar(profile.loadout?.avatar, PASSPORT_COVER_SEAL_SIZE, { compact: true, name: profile.displayName, level: profile.level }));
   }).catch(() => {});
 }
@@ -672,12 +670,76 @@ function hasRealPhoto(item) {
   return Boolean(item.image) && !item.image.includes('No_image_available');
 }
 
+// ---------------------------------------------------------------------------
+// The fold (Sean, 2026-12-06): the traveler profile lives in the Passport.
+// The identity section heads the screen (seal, name, title, level, XP bar,
+// Customize), followed by the stats grid and an achievements preview; the
+// friends list sits at the bottom. Customize and the cabinet still open in
+// the account sheet and return here. Friend profiles keep their own sheet
+// page. Signed-out players simply get no identity or friends sections.
+// ---------------------------------------------------------------------------
+
+function ppEsc(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function renderPassportIdentity() {
+  const box = ppEls?.identity;
+  if (!box) return;
+  if (!ACCOUNTS_ENABLED || !isSignedIn()) { box.innerHTML = ''; if (ppEls.friends) ppEls.friends.innerHTML = ''; return; }
+  try {
+    const profile = await progression();
+    if (!profile) { box.innerHTML = ''; return; }
+    const sheet = await import('../account/sheet.js');
+    const earned = new Map((profile.achievements || []).map((item) => [item.id, item]));
+    const definitions = profile.achievementDefinitions || [];
+    const recent = definitions.filter((item) => earned.has(item.id))
+      .sort((a, b) => (earned.get(b.id)?.earnedAt || 0) - (earned.get(a.id)?.earnedAt || 0)).slice(0, 3);
+    const stats = profile.stats || {};
+    const statRows = [['Dailies played', stats.dailies], ['Average Daily score', stats.averageScore], ['Best Daily score', stats.bestScore], ['Bullseyes', stats.bullseyes], ['Postcards', stats.postcards], ['Best streak', stats.bestStreak], ['Countries visited', stats.countries]];
+    const dateLabel = (ts) => ts ? new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    box.innerHTML = `<div class="traveler-card pp-id-card" data-card="${ppEsc(bannerId(profile.loadout?.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${Number(profile.level) || 1}</p><h2 class="pp-id-name"></h2><p class="traveler-title pp-id-title"></p></div><button class="account-customize" type="button">Customize</button></div>
+    <div class="profile-xp">${renderXpBar(profile)}<p>${Number(profile.totalXp || 0).toLocaleString()} XP total</p><p class="profile-xp-explainer">Earn XP in the Daily. The closer your guesses, the more you earn.</p></div>
+    <div class="traveler-stats pp-stats">${statRows.map(([label, value]) => `<div><strong>${Number(value || 0).toLocaleString()}</strong><span>${label}</span></div>`).join('')}</div>
+    <section class="traveler-achievement-preview"><div class="traveler-section-head"><h3>Achievements</h3><span>${earned.size}/${definitions.length}</span></div><ul class="traveler-achievements">${recent.length ? recent.map((item) => `<li class="earned"><i aria-hidden="true"></i><div><strong>${ppEsc(item.name)}</strong><span>Earned ${dateLabel(earned.get(item.id)?.earnedAt)}</span></div></li>`).join('') : '<li class="locked"><i aria-hidden="true"></i><div><span>No achievements yet. Finish a Daily to earn your first.</span></div></li>'}</ul><div class="traveler-actions"><button class="text-button pp-open-cabinet" type="button">View cabinet</button></div></section>`;
+    box.querySelector('.pp-id-name').textContent = profile.displayName || '';
+    box.querySelector('.pp-id-title').textContent = sheet.titleNameFor(profile.loadout);
+    box.querySelector('.traveler-avatar').append(renderAvatar(profile.loadout?.avatar, 80, { name: profile.displayName, level: profile.level }));
+    box.querySelector('.account-customize')?.addEventListener('click', (event) => sheet.openCustomizerSheet(event.currentTarget));
+    box.querySelector('.pp-open-cabinet')?.addEventListener('click', (event) => sheet.openCabinetSheet(event.currentTarget));
+  } catch { box.innerHTML = ''; }
+  renderPassportFriends();
+}
+
+async function renderPassportFriends() {
+  const box = ppEls?.friends;
+  if (!box) return;
+  if (!ACCOUNTS_ENABLED || !isSignedIn()) { box.innerHTML = ''; return; }
+  try {
+    const data = await listFriends();
+    const friends = data?.friends || [];
+    const sheet = await import('../account/sheet.js');
+    box.innerHTML = `<section class="traveler-friends pp-friends"><div class="traveler-section-head"><h3>Friends</h3><span>${friends.length}</span></div><ul class="friends-page-list">${friends.length ? friends.map((friend) => `<li class="friend-page-item" data-friend-id="${ppEsc(friend.friendId)}"><button class="friend-page-row traveler-card" data-card="${ppEsc(bannerId(friend.loadout?.cardId))}" type="button"><span class="friend-page-seal"></span><span class="traveler-identity"><strong class="pp-friend-name"></strong><span class="pp-friend-title"></span></span><b>Level ${Number(friend.level) || 1}</b></button></li>`).join('') : '<li class="account-friends-empty">No friends yet. Invite someone to compare Daily pins.</li>'}</ul><button class="text-button pp-add-friends" type="button">Add friends</button></section>`;
+    box.querySelectorAll('.friend-page-item').forEach((item) => {
+      const friend = friends.find((entry) => entry.friendId === item.dataset.friendId);
+      if (!friend) return;
+      const row = item.querySelector('.friend-page-row');
+      row.querySelector('.friend-page-seal')?.append(renderAvatar(friend.loadout?.avatar, 42, { compact: true, name: friend.displayName, level: friend.level }));
+      row.querySelector('.pp-friend-name').textContent = friend.displayName || '';
+      row.querySelector('.pp-friend-title').textContent = sheet.titleNameFor(friend.loadout);
+      row.addEventListener('click', () => sheet.openFriendProfile(friend.friendId, row));
+    });
+    box.querySelector('.pp-add-friends')?.addEventListener('click', (event) => sheet.openFriendsSheet(event.currentTarget));
+  } catch { box.innerHTML = ''; }
+}
+
 let passportReturn = null;
 
 export function openPassport(returnTo = passportReturn, held = null) {
   passportReturn = typeof returnTo === 'function' ? returnTo : null;
   ppShelf.accordion.clear(); // every group starts collapsed on each open (Sean, 2026-10-22)
   renderPassportPage(held);
+  renderPassportIdentity();
   host.gameEls.start.hidden = true;
   passportScreen.hidden = false;
   document.body.className = 'game-passport';
@@ -1298,19 +1360,10 @@ export function initPassportHome(main) {
   <div class="passport-cover" aria-hidden="true"><span class="passport-seal" data-passport="cover-seal"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span><span class="passport-wordmark">Passport</span></div>
   <p class="passport-count"><b data-passport="found">0</b> places<span class="passport-earned" data-passport="earned"></span><span class="passport-chevron" aria-hidden="true">›</span></p>
   <div class="passport-stamps" data-passport="stamps"></div>`;
-  // The player's name, level and XP head the home screen as a compact text
-  // block above the logotype (Sean, 2026-12-06 correction: the seal medallion
-  // that used to sit here moved onto the Passport cover above instead). Tap
-  // opens the traveler profile.
-  const homeId = document.createElement('div');
-  homeId.className = 'home-id';
-  homeId.dataset.passport = 'xp';
-  homeId.setAttribute('role', 'button');
-  homeId.tabIndex = 0;
-  homeId.setAttribute('aria-label', 'Open your traveler profile');
-  homeId.hidden = true;
-  homeId.innerHTML = `<div data-passport="xp-bar"></div><span class="home-id-name"><span data-passport="name"></span><span class="home-id-chevron" aria-hidden="true">›</span></span>`;
-  host.gameEls.start.prepend(homeId);
+  // The fold (Sean, 2026-12-06): the name, level and XP block that used to
+  // head the home screen moved down into the Passport itself (the identity
+  // section at the top of the Passport screen); the home top is now just
+  // the logotype and the gear, and this card is the way in.
   passportBox.addEventListener('click', () => openPassport(null));
   passportBox.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPassport(); }
@@ -1328,20 +1381,7 @@ export function initPassportHome(main) {
     earned: passportBox.querySelector('[data-passport="earned"]'),
     stamps: passportBox.querySelector('[data-passport="stamps"]'),
     coverSeal: passportBox.querySelector('[data-passport="cover-seal"]'),
-    xp: homeId,
-    xpBar: homeId.querySelector('[data-passport="xp-bar"]'),
-    name: homeId.querySelector('[data-passport="name"]'),
   };
-  passportEls.xp.addEventListener('click', (event) => {
-    event.stopPropagation();
-    host.openTravelerProfile(passportEls.xp);
-  });
-  passportEls.xp.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    event.stopPropagation();
-    host.openTravelerProfile(passportEls.xp);
-  });
   refreshHomeProgression();
   window.addEventListener('progression-loadout-change', refreshHomeProgression);
   window.addEventListener('daily-progression-award', refreshHomeProgression);
@@ -1349,6 +1389,9 @@ export function initPassportHome(main) {
 
 export function initPassport(main) {
   host = main;
+  // The account sheet routes own-profile entry points here after the fold
+  // (Sean, 2026-12-06); an event keeps the import graph one-way.
+  window.addEventListener('woe-open-passport', () => openPassport());
 
 
   passportEntry = document.createElement('button');
@@ -1378,6 +1421,7 @@ export function initPassport(main) {
         <button class="pp-share-icon" data-pp="collections" aria-label="View collections" hidden>🛡</button>
       </div>
     </div>
+    <div data-pp="identity"></div>
     <p class="pp-pack-progress" data-pp="pack-progress"></p>
     <div class="pp-progress" data-pp="progress"></div>
     <div data-pp="shelf-view">
@@ -1388,6 +1432,7 @@ export function initPassport(main) {
       <p class="pp-empty" data-pp="empty" hidden>No stamps match these filters yet.</p>
       <div class="pp-dex-wrap" data-pp="dex" data-pp-list data-pp-accordion></div>
     </div>
+    <div data-pp="friends"></div>
   </div>`;
   document.getElementById('game').appendChild(passportScreen);
   host.passportScreenEl = passportScreen;
@@ -1398,6 +1443,8 @@ export function initPassport(main) {
     packProgress: passportScreen.querySelector('[data-pp="pack-progress"]'),
     shelfView: passportScreen.querySelector('[data-pp="shelf-view"]'),
     collections: passportScreen.querySelector('[data-pp="collections"]'),
+    identity: passportScreen.querySelector('[data-pp="identity"]'),
+    friends: passportScreen.querySelector('[data-pp="friends"]'),
   };
   ppShelf = ppDex(ppEls.shelfView, { tab: 'shelf', noun: 'locations', sentinel: 'shelf-sentinel', dex: 'dex', statusKey: PP_STATUS_KEY });
 

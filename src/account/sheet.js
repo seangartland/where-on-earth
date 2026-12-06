@@ -3,7 +3,7 @@ import { firstSignInMerge } from './sync.js';
 import { clearAccountSession, readAccountSession, saveAccountSession } from './session.js';
 import { ACCOUNT_API } from '../core/config.js';
 import { SEAL_DISCS, SEAL_MOTIFS, avatarName, renderAvatar, sealConfig } from './avatar.js';
-import { renderXpBar, rewardLabel, stripWindow } from './progression-view.mjs';
+import { rewardLabel } from './progression-view.mjs';
 import { bannerId } from './banners.js';
 import { DRAW_INKS, isOutlineOwned, syncDrawInk } from '../game/draw-ink.js';
 
@@ -414,29 +414,30 @@ function renderProfileLoading() {
 }
 
 export async function openTravelerProfile(friendId = '') {
+  if (!friendId) {
+    // The fold (Sean, 2026-12-06): the player's own profile lives in the
+    // Passport now, so every own-profile entry point lands there instead.
+    // An event, not an import: passport.js imports this module, and the
+    // deploy versioning cannot settle a two-way import cycle.
+    closeAccountSheet();
+    window.dispatchEvent(new CustomEvent('woe-open-passport'));
+    return;
+  }
   renderProfileLoading();
   try {
-    const profile = await friendApi(friendId ? `/v1/progression/friend?${new URLSearchParams({ friendId })}` : '/v1/progression');
-    const mine = !friendId; const panel = sheet.querySelector('.account-panel');
-    if (mine) syncDrawInk(profile.loadout);
-    if (mine && !friendsState) friendsState = await friendApi('/v1/friends');
+    const profile = await friendApi(`/v1/progression/friend?${new URLSearchParams({ friendId })}`);
+    const panel = sheet.querySelector('.account-panel');
     const earned = new Map(profile.achievements.map((item) => [item.id, item]));
     const definitions = profile.achievementDefinitions || [];
-    const visible = definitions.filter((item) => mine || earned.has(item.id)).sort((a, b) => (earned.get(b.id)?.earnedAt || 0) - (earned.get(a.id)?.earnedAt || 0));
+    const visible = definitions.filter((item) => earned.has(item.id)).sort((a, b) => (earned.get(b.id)?.earnedAt || 0) - (earned.get(a.id)?.earnedAt || 0));
     panel.dataset.view = 'profile';
-    const strip = mine ? `<div class="profile-xp">${renderXpBar(profile)}<p>${profile.totalXp} XP total</p><p class="profile-xp-explainer">Earn XP in the Daily. The closer your guesses, the more you earn.</p><div class="level-strip">${stripWindow(profile.level).map((level) => `<i class="${level < profile.level ? 'complete' : ''}${level === profile.level ? ' current' : ''}${level === 5 ? ' silver' : ''}${level === 10 ? ' gold' : ''}" title="Level ${level}">${level}</i>`).join('')}</div></div>` : '';
-    panel.innerHTML = `<button class="icon-close account-profile-back" aria-label="Back">×</button><section class="traveler-profile ${mine ? 'own' : 'friend'}"><div class="traveler-card" data-card="${escapeHtml(bannerId(profile.loadout.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${profile.level}</p><h2>${escapeHtml(profile.displayName)}</h2><p class="traveler-title">${escapeHtml(identityName('Titles', profile.loadout.titleId))}</p></div>${mine ? '<button class="account-customize" type="button">Customize</button>' : ''}</div>${mine ? friendsSectionHtml() : ''}${strip}<div class="traveler-stats">${statGrid(profile.stats)}</div><section class="traveler-achievement-preview"><div class="traveler-section-head"><h3>Achievements</h3><span>${earned.size}/${definitions.length}</span></div><ul class="traveler-achievements">${visible.slice(0, mine ? 3 : definitions.length).map((item) => { const achievement = earned.get(item.id); return `<li class="${achievement ? 'earned' : 'locked'}"><i aria-hidden="true"></i><div><strong>${escapeHtml(item.name)}</strong><span>${achievement ? `Earned ${dateLabel(achievement.earnedAt)}` : escapeHtml(item.condition)}${item.communityPercentage ? ` · ${item.communityPercentage} earned` : ''}</span></div></li>`; }).join('')}</ul>${mine ? '<div class="traveler-actions"><button class="text-button account-open-cabinet" type="button">View cabinet</button></div>' : '<div class="traveler-actions friend-remove-zone"><button class="text-button account-remove-friend" type="button">Remove friend</button></div>'}</section></section>`;
+    panel.innerHTML = `<button class="icon-close account-profile-back" aria-label="Back">×</button><section class="traveler-profile friend"><div class="traveler-card" data-card="${escapeHtml(bannerId(profile.loadout.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${profile.level}</p><h2>${escapeHtml(profile.displayName)}</h2><p class="traveler-title">${escapeHtml(identityName('Titles', profile.loadout.titleId))}</p></div></div><div class="traveler-stats">${statGrid(profile.stats)}</div><section class="traveler-achievement-preview"><div class="traveler-section-head"><h3>Achievements</h3><span>${earned.size}/${definitions.length}</span></div><ul class="traveler-achievements">${visible.map((item) => { const achievement = earned.get(item.id); return `<li class="${achievement ? 'earned' : 'locked'}"><i aria-hidden="true"></i><div><strong>${escapeHtml(item.name)}</strong><span>${achievement ? `Earned ${dateLabel(achievement.earnedAt)}` : escapeHtml(item.condition)}${item.communityPercentage ? ` · ${item.communityPercentage} earned` : ''}</span></div></li>`; }).join('')}</ul><div class="traveler-actions friend-remove-zone"><button class="text-button account-remove-friend" type="button">Remove friend</button></div></section></section>`;
     panel.querySelector('.traveler-avatar').append(renderAvatar(profile.loadout.avatar, 132, { name: profile.displayName, level: profile.level }));
     panel.querySelector('.account-profile-back').addEventListener('click', () => {
-      if (mine) closeAccountSheet();
+      const passportScreen = document.querySelector('.passport-screen');
+      if (passportScreen && !passportScreen.hidden) closeAccountSheet();
       else render('signed-in', readAccountSession() || {});
     });
-    panel.querySelector('.account-open-cabinet')?.addEventListener('click', () => renderCabinet(profile));
-    panel.querySelector('.account-customize')?.addEventListener('click', () => renderCustomizer(profile));
-    if (mine) {
-      mountFriendSeals();
-      bind(readAccountSession() || {});
-    }
     panel.querySelector('.account-remove-friend')?.addEventListener('click', (event) => {
       const zone = event.currentTarget.closest('.friend-remove-zone');
       zone.innerHTML = `<span class="account-remove-copy">Remove ${escapeHtml(profile.displayName)}? You'll stop seeing each other's pins.</span><span class="account-remove-actions"><button class="text-button account-remove-friend-confirm" type="button">Remove</button><button class="text-button account-remove-friend-cancel" type="button">Cancel</button></span>`;
@@ -691,6 +692,43 @@ export async function openProfileSheet(trigger) {
 export async function openFriendProfile(friendId, trigger) {
   await openAccountSheet(trigger);
   await openTravelerProfile(friendId);
+}
+
+export function titleNameFor(loadout) { return identityName('Titles', loadout?.titleId || 'traveler'); }
+
+// The Passport's Customize and cabinet buttons open the sheet straight at
+// those views; their back buttons return through openTravelerProfile(),
+// which lands back on the Passport (the fold, Sean, 2026-12-06).
+export async function openCustomizerSheet(trigger) {
+  returnFocus = trigger || document.activeElement;
+  ensureSheet();
+  sheet.hidden = false;
+  try { renderCustomizer(await friendApi('/v1/progression')); } catch (error) { status(error.message || 'Could not load profile', true); }
+}
+
+export async function openCabinetSheet(trigger) {
+  returnFocus = trigger || document.activeElement;
+  ensureSheet();
+  sheet.hidden = false;
+  try { renderCabinet(await friendApi('/v1/progression')); } catch (error) { status(error.message || 'Could not load profile', true); }
+}
+
+// The Passport friends section's Add friends button lands here: the sheet's
+// friends view carries the list, the add-friend modal and the invite flow
+// that used to live inside the own-profile page.
+export async function openFriendsSheet(trigger) {
+  returnFocus = trigger || document.activeElement;
+  ensureSheet();
+  sheet.hidden = false;
+  if (!friendsState) {
+    try { friendsState = await friendApi('/v1/friends'); } catch { friendsState = { me: {}, friends: [] }; }
+  }
+  const panel = sheet.querySelector('.account-panel');
+  panel.dataset.view = 'friends';
+  panel.innerHTML = `<button class="icon-close account-friends-back" aria-label="Back">×</button><p class="eyebrow">Where on Earth account</p><h2 id="account-title">Friends</h2>${friendsSectionHtml()}`;
+  panel.querySelector('.account-friends-back').addEventListener('click', () => closeAccountSheet());
+  mountFriendSeals();
+  bind(readAccountSession() || {});
 }
 
 export function closeAccountSheet() {
