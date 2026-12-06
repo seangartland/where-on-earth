@@ -11,6 +11,7 @@ Areas are spherical, summed across all retained outer rings (the wave-2 report c
 | umayyad-caliphate | Umayyad Caliphate | ghost | 5,214,489 | 3 | Cliopatria, Umayyad Caliphate, year 750 (dataset layer 750-750) | pending |
 | seljuk-empire | Seljuk Empire | ghost | 3,125,348 | 2 | Cliopatria, Great Seljuk Empire, year 1080 (dataset layer 1072-1084) | pending |
 | timurid-empire | Timurid Empire | ghost | 5,141,591 | 2 | Cliopatria, Timurid Empire, year 1405 (dataset layer 1402-1406) | pending |
+| mughal-empire | Mughal Empire | ghost | 3,721,069 | 2 | Cliopatria, Mughal Empire, year 1707 (dataset layer 1706-1708) | pending |
 
 (table fills in as each target is built; pool column is filled in only after the final Draw pool regeneration)
 
