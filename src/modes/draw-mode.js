@@ -2,11 +2,13 @@ import { state } from '../core/state.js';
 import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
 import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
-import { vectorToLonLat } from '../game/draw-geometry.js';
+import { vectorToLonLat, lonLatToVector } from '../game/draw-geometry.js';
 import { solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 import { drawInkColor } from '../game/draw-ink.js';
+import { shareResult } from '../game/share.js';
+import { mountDrawFriendChips, mountDrawFriendSummary } from './daily-draw-friends.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
@@ -22,6 +24,9 @@ let session = [];
 let results = [];
 let round = 0;
 let ui;
+let dailySession = null;
+let roundFriendsWidget = null;
+let totalsFriendsWidget = null;
 
 function saveAttempt(target, stroke, score) {
   let attempts = [];
@@ -44,6 +49,82 @@ function nextRound() {
 
 function componentLine(label, value, copy) {
   return `<li><span>${label}</span><strong>${value}</strong><small>${copy}</small></li>`;
+}
+
+// `score` is either a live score (has .displayed/.raw/.shape, from
+// scoreDrawing) or a flat stored round (has plain .location/.shape/.size,
+// from the worker). Only the live shape carries the raw distance/area
+// figures the captions need; a stored round shows the bare numbers.
+function renderRoundScores(score) {
+  if (score?.displayed) {
+    const sizeDifference = Math.round(Math.abs(score.raw.drawAreaKm2 - score.raw.targetAreaKm2) / score.raw.targetAreaKm2 * 100);
+    const sizeFact = sizeDifference === 0 ? 'Same size' : `${sizeDifference}% ${score.raw.drawAreaKm2 > score.raw.targetAreaKm2 ? 'larger' : 'smaller'}`;
+    ui.components.innerHTML = componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km off center`)
+      + componentLine('Shape', score.displayed.shape, `${Math.round(score.shape * 100)}% similarity`)
+      + componentLine('Size', score.displayed.size, sizeFact);
+  } else {
+    ui.components.innerHTML = componentLine('Location', Number(score?.location) || 0, '')
+      + componentLine('Shape', Number(score?.shape) || 0, '')
+      + componentLine('Size', Number(score?.size) || 0, '');
+  }
+  ui.score.textContent = Number(score?.total) || 0;
+}
+
+// Reprojects a stored lon/lat drawing onto the current target's reveal: the
+// same camera framing and true-shape outline the live reveal uses. The drawn
+// ink stroke itself is not replayed; that overlay only exists during a live
+// submit, not for a historical or friend round viewed after the fact.
+function renderRoundDrawing(targetRef, points) {
+  const vectors = (points || []).map(lonLatToVector);
+  if (vectors.length) frameDrawingReveal(targetRef, vectors);
+  showTruth(targetRef, () => {});
+}
+
+function renderTotalsSummary(sessionLike) {
+  if (!sessionLike) return;
+  ui.resultScore.textContent = Number(sessionLike.total || 0).toLocaleString();
+  const rounds = Array.isArray(sessionLike.rounds) ? sessionLike.rounds : [];
+  if (rounds.length) {
+    ui.resultList.innerHTML = rounds
+      .map((entry, index) => `<li><span>Round ${index + 1}</span><strong>${Number(entry?.total ?? entry?.score?.total ?? entry) || 0}</strong></li>`)
+      .join('');
+  }
+}
+
+function mountRoundFriends(targetRef, score, stroke) {
+  roundFriendsWidget?.destroy();
+  roundFriendsWidget = null;
+  if (!dailySession) return;
+  const slot = results.length - 1;
+  const ownRound = { ...score, points: stroke.vectors.map(vectorToLonLat) };
+  Promise.resolve(dailySession.friendRoundSummaries?.(slot)).then((friends) => {
+    roundFriendsWidget = mountDrawFriendChips({
+      host: ui.revealFriends,
+      date: dailySession.date,
+      slot,
+      ownRound,
+      friends: friends || [],
+      renderDrawing: (points) => renderRoundDrawing(targetRef, points),
+      renderScores: renderRoundScores,
+      onInvite: dailySession.onInvite,
+    });
+  }).catch(() => {});
+}
+
+function mountTotalsFriends(total) {
+  totalsFriendsWidget?.destroy();
+  totalsFriendsWidget = null;
+  if (!dailySession) return;
+  const ownSession = { total, rounds: results.map(({ score }) => score.total) };
+  Promise.resolve(dailySession.friendDaySummaries?.()).then((friends) => {
+    totalsFriendsWidget = mountDrawFriendSummary({
+      host: ui.resultFriends,
+      ownSession,
+      friends: friends || [],
+      loadFriendSession: dailySession.loadFriendSession,
+      renderSession: renderTotalsSummary,
+    });
+  }).catch(() => {});
 }
 
 function showTruth(target, onComplete) {
@@ -69,25 +150,35 @@ function reveal(target, stroke) {
     frame: (onArrival) => frameDrawingReveal(target, stroke.vectors, onArrival),
     showTruth: (onComplete) => showTruth(target, onComplete),
     showScore: (score) => {
-    results.push({ target, score }); saveAttempt(target, stroke, score);
-    ui.score.textContent = score.total;
-    const sizeDifference = Math.round(Math.abs(score.raw.drawAreaKm2 - score.raw.targetAreaKm2) / score.raw.targetAreaKm2 * 100);
-    const sizeFact = sizeDifference === 0 ? 'Same size' : `${sizeDifference}% ${score.raw.drawAreaKm2 > score.raw.targetAreaKm2 ? 'larger' : 'smaller'}`;
-    ui.components.innerHTML = componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km off center`)
-      + componentLine('Shape', score.displayed.shape, `${Math.round(score.shape * 100)}% similarity`)
-      + componentLine('Size', score.displayed.size, sizeFact);
-    ui.reveal.classList.remove('waiting'); ui.next.textContent = round === 5 ? 'See results' : 'Next round';
+    results.push({ target, score });
+    if (dailySession) dailySession.onRound?.({
+      target,
+      score,
+      drawing: stroke.vectors.map(vectorToLonLat),
+      round: results.length,
+    });
+    else saveAttempt(target, stroke, score);
+    renderRoundScores(score);
+    ui.reveal.classList.remove('waiting'); ui.next.textContent = round === session.length ? 'See results' : 'Next round';
+    mountRoundFriends(target, score, stroke);
     },
   });
 }
 
 function showResults() {
   endDrawInteraction(); host.clearReveal(); host.hideScreens(); state.gameMode = 'draw-results';
+  roundFriendsWidget?.destroy(); roundFriendsWidget = null;
   const total = results.reduce((sum, result) => sum + result.score.total, 0);
-  const prior = bestScore(); const best = Math.max(prior, total); host.safeSetItem(BEST_KEY, String(best));
-  ui.resultScore.textContent = total.toLocaleString(); ui.resultBest.textContent = `Best ${best.toLocaleString()}`;
+  const prior = bestScore(); const best = Math.max(prior, total);
+  if (!dailySession) host.safeSetItem(BEST_KEY, String(best));
+  ui.resultScore.textContent = total.toLocaleString();
+  ui.resultLabel.textContent = dailySession ? 'Sketch complete' : 'Practice complete';
+  ui.resultBest.textContent = dailySession ? '5 rounds · 5,000 possible' : `Best ${best.toLocaleString()}`;
   ui.resultList.innerHTML = results.map(({ target, score }) => `<li><span>${target.name}</span><strong>${score.total}</strong></li>`).join('');
+  ui.share.hidden = !dailySession;
+  ui.quit.hidden = true;
   ui.results.hidden = false;
+  mountTotalsFriends(total);
 }
 
 function markDrawExplainerSeen() {
@@ -107,6 +198,10 @@ function dismissDrawExplainer() {
 }
 
 export function startDrawMode(poolSource = activePoolSource) {
+  dailySession = null;
+  roundFriendsWidget?.destroy(); roundFriendsWidget = null;
+  totalsFriendsWidget?.destroy(); totalsFriendsWidget = null;
+  ui?.quit && (ui.quit.hidden = true);
   pool = pools.get(poolSource) || [];
   if (pool.length < 5) return;
   activePoolSource = poolSource;
@@ -119,18 +214,36 @@ export function startDrawMode(poolSource = activePoolSource) {
   beginDrawSession();
 }
 
+// The Daily hub reads the loaded main pool to build openDailySketch's
+// targets; it does not fetch assets/draw-targets.json a second time.
+export function getDrawPool(source = 'main') {
+  return pools.get(source) || [];
+}
+
 export function initDrawMode(main) {
   host = main;
   ui = {
     entry: document.getElementById('draw-hub-entry'), smallEntry: document.getElementById('draw-small-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
     score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), next: document.getElementById('draw-next'),
-    results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'),
-    resultBest: document.getElementById('draw-result-best'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'),
+    results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'), resultLabel: document.getElementById('draw-result-label'),
+    resultBest: document.getElementById('draw-result-best'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'), quit: document.getElementById('draw-quit'),
+    revealFriends: document.getElementById('draw-reveal-friends'), resultFriends: document.getElementById('draw-result-friends'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
   ui.entry.addEventListener('click', () => startDrawMode('main'));
   ui.smallEntry.addEventListener('click', () => startDrawMode('small'));
-  ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', startDrawMode);
+  ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', () => {
+    if (dailySession) dailySession.onResults?.(results);
+    else startDrawMode();
+  });
+  ui.share.addEventListener('click', () => {
+    if (dailySession?.shareText) shareResult(dailySession.shareText(results), ui.share);
+  });
+  ui.quit.addEventListener('click', async () => {
+    if (!dailySession) return;
+    await dailySession.onQuit?.(results);
+    document.querySelector('#draw-ui .home-nav')?.click();
+  });
   ui.explainerStart.addEventListener('click', beginDrawSession);
   ui.explainerClose.addEventListener('click', dismissDrawExplainer);
   ui.explainerScrim.addEventListener('click', dismissDrawExplainer);
@@ -149,4 +262,18 @@ export function initDrawMode(main) {
       entry.disabled = targets.length < 5;
     }).catch(() => {});
   });
+}
+
+// The Daily session supplies persisted targets and receives each completed
+// round. The practice interaction, scoring, and reveal sequence stay shared.
+export function startDailyDrawSession(targets, hooks = {}) {
+  if (!Array.isArray(targets) || targets.length !== 5) return false;
+  dailySession = hooks;
+  session = targets;
+  results = hooks.results || [];
+  round = results.length;
+  ui.explainer.hidden = true;
+  ui.quit.hidden = false;
+  nextRound();
+  return true;
 }

@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
+  sketchState, fetchSketchSession, openDailySketch, drawRoundPoints,
+} from '../src/modes/daily-draw.js';
+
+const dateAt = (offset) => new Date(Date.UTC(2026, 9, 1 + offset)).toISOString().slice(0, 10);
+const pool = Array.from({ length: 220 }, (_, index) => ({
+  id: `country:${index}`,
+  source: 'country',
+  eligible: true,
+})).concat(Array.from({ length: 60 }, (_, index) => ({
+  id: `state:US-${index}`,
+  source: 'state',
+  eligible: true,
+})));
+
+test('Sketch seeding is deterministic for its date and seed version', () => {
+  assert.deepEqual(dailyDrawIds('2027-04-19', pool, DRAW_SEED_VERSION), dailyDrawIds('2027-04-19', pool, DRAW_SEED_VERSION));
+});
+
+test('Sketch targets do not repeat in a trailing 29-day window', () => {
+  const history = [];
+  for (let day = 0; day < 365; day++) {
+    const ids = dailyDrawIds(dateAt(day), pool);
+    const prior = new Set(history.flat());
+    ids.forEach((id) => assert.equal(prior.has(id), false, `${id} repeated on ${dateAt(day)}`));
+    history.push(ids);
+    if (history.length > 29) history.shift();
+  }
+});
+
+test('Sketch has at most one US state in each session', () => {
+  for (let day = 0; day < 365; day++) {
+    assert.ok(dailyDrawTargets(dateAt(day), pool).filter((target) => target.source === 'state').length <= 1);
+  }
+});
+
+test('Sketch share text has the Sketch line, date, five scores, and total', () => {
+  assert.equal(sketchShareText({ date: '2026-12-06', rounds: [100, 200, 300, 400, 500] }),
+    'where-on.earth/sketch ✍️\n2026-12-06\n100 · 200 · 300 · 400 · 500\n1,500 / 5,000');
+});
+
+// The hub's reader (sketchState, fetchSketchSession) shipped on main before
+// Sketch had a session flow; this lane's selection and session code
+// (dailyDrawIds, sketchShareText, openDailySketch) landed separately. Both
+// must come from the one merged module without either side disappearing.
+test('the hub reader and the Sketch session flow coexist in daily-draw.js', () => {
+  assert.equal(typeof sketchState, 'function');
+  assert.equal(typeof fetchSketchSession, 'function');
+  assert.equal(typeof openDailySketch, 'function');
+  assert.equal(typeof dailyDrawIds, 'function');
+  assert.deepEqual(sketchState({ rounds: [1, 2], total: 300 }), { kind: 'progress', rounds: 2, total: 300 });
+  assert.deepEqual(sketchState({ completedAt: '2026-12-06', total: 4200 }), { kind: 'complete', rounds: 5, total: 4200 });
+});
+
+// Each round's location/shape/size must sum exactly to total: the
+// daily_draw_sessions worker schema rejects a session otherwise.
+test('drawRoundPoints splits a score into a location/shape/size budget that sums to its total', () => {
+  for (const score of [
+    { proximity: 1, shape: 1, size: 1 },
+    { proximity: 0, shape: 0, size: 0 },
+    { proximity: 0.731, shape: 0.284, size: 0.957 },
+    { proximity: 0.001, shape: 0.999, size: 0.5 },
+  ]) {
+    const points = drawRoundPoints(score);
+    assert.equal(points.location + points.shape + points.size, points.total);
+    for (const key of ['location', 'shape', 'size', 'total']) {
+      assert.ok(Number.isInteger(points[key]) && points[key] >= 0 && points[key] <= 1000, `${key}=${points[key]}`);
+    }
+  }
+});
