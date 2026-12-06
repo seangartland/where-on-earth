@@ -1,0 +1,21 @@
+# Extent wave 6 report
+
+Built from `BRIEF.md`, approved by Sean on 2026-12-06: fifteen big historical empires from Cliopatria (Seshat Global History Databank), the same source used by waves 2 and 5. Built with `node build/make-extents-wave6.mjs <id>`, one target at a time, committed and pushed after each.
+
+## Added extents
+
+Areas are spherical, summed across all retained outer rings (the wave-2 report convention). Geometry is quantized to four decimal places with degenerate and sub-1 km2 outer-ring slivers removed, matching the wave-2 and wave-5 Cliopatria treatment.
+
+| id | display name | class | area km2 | parts | source | pool |
+| --- | --- | --- | ---: | ---: | --- | --- |
+| umayyad-caliphate | Umayyad Caliphate | ghost | 5,214,489 | 3 | Cliopatria, Umayyad Caliphate, year 750 (dataset layer 750-750) | pending |
+
+(table fills in as each target is built; pool column is filled in only after the final Draw pool regeneration)
+
+## Skipped targets
+
+(none yet)
+
+## Totals
+
+Pending final Draw pool regeneration.
