@@ -81,7 +81,7 @@ body {
 .draw-header strong { color: var(--ink-hi); font-size: 18px; text-align: center; }
 .draw-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .draw-path, .draw-close-path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 4; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--draw-ink, #FF4D8D) 55%, transparent)); }
+.draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--draw-ink, #FF4D8D) 50%, transparent)); }
 .draw-close-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 2; stroke-dasharray: 7 7; opacity: .55; }
 .draw-start-point { fill: #fff; stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; }
 .draw-message { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); left: 20px; margin: 0; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }

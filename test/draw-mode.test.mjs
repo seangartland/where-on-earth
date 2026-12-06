@@ -29,6 +29,12 @@ test('seeded draw sessions contain at most one US state', () => {
 const drawTargets = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url))).targets;
 const degreesBetween = (a, b) => angularDistance(a, b) * 180 / Math.PI;
 
+test('regenerated draw targets distinguish the two Georgias without duplicate display names', () => {
+  assert.equal(drawTargets.find((target) => target.id === 'country:Georgia')?.name, 'Republic of Georgia');
+  assert.equal(drawTargets.find((target) => target.id === 'state:georgia')?.name, 'Georgia, USA');
+  assert.equal(new Set(drawTargets.map((target) => target.name)).size, drawTargets.length);
+});
+
 test('Afghanistan-adjacent globe strokes frame near the target without the mirrored decode', () => {
   const target = drawTargets.find((candidate) => candidate.name === 'Afghanistan');
   const stroke = [[64, 33], [67, 33], [67, 35], [64, 35]].map(lonLatToGlobeVector);
@@ -102,5 +108,5 @@ test('draw reveal component lines show displayed scores with explanatory subtitl
   const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
   assert.match(source, /componentLine\('Size', score\.displayed\.size, sizeFact\)/);
   assert.match(source, /componentLine\('Shape', score\.displayed\.shape, `\$\{Math\.round\(score\.shape \* 100\)\}% similarity`\)/);
-  assert.match(source, /componentLine\('Location', score\.displayed\.location, `\$\{Math\.round\(score\.raw\.distanceKm\)\.toLocaleString\(\)\} km between centers`\)/);
+  assert.match(source, /componentLine\('Location', score\.displayed\.location, `\$\{Math\.round\(score\.raw\.distanceKm\)\.toLocaleString\(\)\} km off center`\)/);
 });

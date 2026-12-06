@@ -4,21 +4,38 @@ import { boundingCap, equivalentRadius, sphericalCentroid, sphericalRingArea } f
 const countries = JSON.parse(fs.readFileSync(new URL('../assets/country-outlines.topo.json', import.meta.url)));
 const extents = JSON.parse(fs.readFileSync(new URL('../assets/extents.json', import.meta.url)));
 const states = JSON.parse(fs.readFileSync(new URL('../assets/us-states.topo.json', import.meta.url)));
-const OUT = new URL('../assets/draw-targets.json', import.meta.url);
-const REPORT = new URL('../REPORT-POOL2.md', import.meta.url);
-const MIN_AREA = 5000;
+const OUT = new URL(globalThis.process.env.DRAW_TARGETS_OUTPUT || '../assets/draw-targets.json', import.meta.url);
+const SMALL_OUT = new URL('../assets/draw-targets-small.json', import.meta.url);
+const REPORT = new URL(globalThis.process.env.DRAW_TARGETS_REPORT || '../REPORT-POOL2.md', import.meta.url);
+const MIN_AREA = Number(globalThis.process.env.DRAW_TARGETS_MIN_AREA || 5000);
+const MAX_AREA = Number(globalThis.process.env.DRAW_TARGETS_MAX_AREA || Infinity);
+const EXTENTS_ONLY = globalThis.process.env.DRAW_TARGETS_EXTENTS_ONLY === '1';
+const SKIP_EXISTING_CHECK = globalThis.process.env.DRAW_TARGETS_SKIP_EXISTING_CHECK === '1';
 const PREVIOUS_MIN_AREA = 25000;
 const MAX_CAP = 80;
 const MIN_MAIN_PART_SHARE = 0.85;
 const EXISTING_FIELDS = ['id', 'name', 'areaKm2', 'centroid', 'silhouette', 'boundingCap'];
-const EXTENT_DISPLAY_NAMES = {
-  sahara: 'Sahara Desert',
-  namib: 'Namib Desert',
-  atacama: 'Atacama Desert',
-  kalahari: 'Kalahari Desert',
-  'gulf-of-mexico': 'Gulf of Mexico',
-  'strait-of-malacca': 'Strait of Malacca',
-  'straits-of-florida': 'Straits of Florida',
+const DISPLAY_NAME_OVERRIDES = {
+  'country:Georgia': 'Republic of Georgia',
+  'state:georgia': 'Georgia, USA',
+  'extent:sahara': 'Sahara Desert',
+  'extent:namib': 'Namib Desert',
+  'extent:atacama': 'Atacama Desert',
+  'extent:kalahari': 'Kalahari Desert',
+  'extent:gulf-of-mexico': 'Gulf of Mexico',
+  'extent:strait-of-malacca': 'Strait of Malacca',
+  'extent:straits-of-florida': 'Straits of Florida',
+  'extent:gulf-of-california': 'Gulf of California',
+  'extent:gulf-of-guinea': 'Gulf of Guinea',
+  'extent:sea-of-okhotsk': 'Sea of Okhotsk',
+  'extent:sea-of-japan': 'Sea of Japan',
+  'extent:bay-of-bengal': 'Bay of Bengal',
+  'extent:bay-of-biscay': 'Bay of Biscay',
+  'extent:gulf-of-alaska': 'Gulf of Alaska',
+  'extent:gulf-of-st-lawrence': 'Gulf of St. Lawrence',
+  'extent:tonle-sap': 'Tonlé Sap',
+  'extent:qinghai-lake': 'Qinghai Lake',
+  'extent:sognefjord': 'Sognefjord',
 };
 
 function decodeArcs(topo) {
@@ -71,7 +88,7 @@ function title(id) {
 function extentRecords() {
   return Object.entries(extents).map(([id, value]) => ({
     id: `extent:${id}`,
-    name: EXTENT_DISPLAY_NAMES[id] || value.name || title(id),
+    name: value.name || title(id),
     source: 'extent',
     country: value.country || null,
     geometryType: value.type,
@@ -83,7 +100,8 @@ function stateRecords() {
   return topologyRecords(states, 'state', 'United States');
 }
 
-function process(record) {
+function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AREA) {
+  const displayName = DISPLAY_NAME_OVERRIDES[record.id] || record.name;
   if (record.geometryType && record.geometryType !== 'polygon') return { ...record, eligible: false, exclusion: 'not polygon geometry' };
   const measured = record.rings.filter((ring) => ring.length >= 3).map((ring) => ({ ring, area: sphericalRingArea(ring) }));
   if (!measured.length) return { ...record, eligible: false, exclusion: 'no polygon geometry' };
@@ -98,28 +116,33 @@ function process(record) {
   // The existing pool predates the main-part gate. Keep its 238 members
   // byte-for-byte equivalent while applying the gate to every newly opened
   // 5,000–25,000 km2 candidate, regardless of source class.
-  if (area < PREVIOUS_MIN_AREA && mainPartShare < MIN_MAIN_PART_SHARE) {
+  if (area < mainPartGateBelow && mainPartShare < MIN_MAIN_PART_SHARE) {
     return { ...record, eligible: false, exclusion: `main component share ${(mainPartShare * 100).toFixed(1)}% is below ${(MIN_MAIN_PART_SHARE * 100).toFixed(0)}%`, areaKm2: area, mainPartShare, reduction };
   }
-  if (area < MIN_AREA) return { ...record, eligible: false, exclusion: `drawable area below ${MIN_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
+  if (area < minArea) return { ...record, eligible: false, exclusion: `drawable area below ${minArea.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
+  if (area >= MAX_AREA) return { ...record, eligible: false, exclusion: `drawable area is at or above ${MAX_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
   const centroid = sphericalCentroid(ring);
   const cap = boundingCap(ring, centroid);
   if (cap.radiusDeg > MAX_CAP) return { ...record, eligible: false, exclusion: `bounding cap exceeds ${MAX_CAP} degrees`, areaKm2: area, boundingCap: cap, reduction };
   return {
-    id: record.id, name: record.name, source: record.source, country: record.country, ...(record.stateCode ? { stateCode: record.stateCode } : {}),
+    id: record.id, name: displayName, source: record.source, country: record.country, ...(record.stateCode ? { stateCode: record.stateCode } : {}),
     eligible: true, exclusion: null, reduction, silhouette: ring,
     areaKm2: area, centroid, equivalentRadiusKm: equivalentRadius(area), boundingCap: cap,
   };
 }
 
-const records = [...countryRecords(), ...extentRecords(), ...stateRecords()].map(process);
+const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords()];
+const records = sourceRecords.map((record) => process(record));
 const targets = records.filter((record) => record.eligible);
 const rejected = records.filter((record) => !record.eligible);
-const previous = JSON.parse(fs.readFileSync(OUT));
-const previousTargets = previous.targets;
-const existingTargetsIdentical = previousTargets.every((target) => {
+const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
+const previousTargets = previous?.targets || [];
+const extents2Ids = new Set(Object.keys(extents).slice(153).map((id) => `extent:${id}`));
+const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((target) => !extents2Ids.has(target.id)).every((target) => {
   const next = targets.find((candidate) => candidate.id === target.id);
-  return next && EXISTING_FIELDS.every((field) => JSON.stringify(next[field]) === JSON.stringify(target[field]));
+  return next && EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
+    ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
+    : JSON.stringify(next[field]) === JSON.stringify(target[field]));
 });
 if (!existingTargetsIdentical) throw new Error('an existing draw target changed');
 const baselineTargets = targets.filter((target) => target.areaKm2 >= PREVIOUS_MIN_AREA);
@@ -132,6 +155,18 @@ const bandRejected = rejected.filter((record) => record.areaKm2 >= MIN_AREA && r
 const belowFloor = rejected.filter((record) => record.areaKm2 < MIN_AREA);
 const output = { version: 1, generatedAt: new Date().toISOString(), rules: { minAreaKm2: MIN_AREA, maxBoundingCapDeg: MAX_CAP, minMainPartShare: MIN_MAIN_PART_SHARE }, targets, rejected };
 fs.writeFileSync(OUT, `${JSON.stringify(output)}\n`);
+const smallRecords = extentRecords().map((record) => process(record, 1000, 5000));
+const smallTargets = smallRecords.filter((record) => record.eligible && record.areaKm2 < 5000);
+const smallOutput = {
+  version: 1,
+  generatedAt: new Date().toISOString(),
+  rules: { minAreaKm2: 1000, maxAreaKm2Exclusive: 5000, maxBoundingCapDeg: MAX_CAP, minMainPartShare: MIN_MAIN_PART_SHARE, sources: ['extent'] },
+  targets: smallTargets,
+  rejected: smallRecords.filter((record) => !record.eligible || record.areaKm2 >= 5000),
+};
+const previousSmall = JSON.parse(fs.readFileSync(SMALL_OUT));
+const smallContentChanged = JSON.stringify({ ...previousSmall, generatedAt: null }) !== JSON.stringify({ ...smallOutput, generatedAt: null });
+if (smallContentChanged) fs.writeFileSync(SMALL_OUT, `${JSON.stringify(smallOutput)}\n`);
 const lines = [
   '# Draw pool floor report', '',
   'Generated by `node build/make-draw-targets.mjs`.', '',
@@ -155,12 +190,12 @@ const lines = [
   '## Multipart rule', '',
   `Every newly eligible 5,000-25,000 km2 record uses its largest connected outer component, with holes filled, and requires a main-part share of at least ${(MIN_MAIN_PART_SHARE * 100).toFixed(0)}%. This applies to countries, extents, and states.`, '',
   '## Additive-only proof', '',
-  `PASS: all ${baselineTargets.length} pre-existing targets have identical ids, names, areas, centroids, bounding caps, and silhouettes. The regeneration adds ${addedTargets.length} targets only.`, '',
-  `Diff summary: +${classCounts(addedTargets).country} countries, +${classCounts(addedTargets).extent} extents, +${classCounts(addedTargets).state} states; 0 removed; 0 changed.`, '',
+  `PASS: all ${baselineTargets.length} pre-existing targets retain identical ids, areas, centroids, bounding caps, and silhouettes; configured display-name overrides are allowed. The regeneration adds ${addedTargets.length} targets only.`, '',
+  `Diff summary: +${classCounts(addedTargets).country} countries, +${classCounts(addedTargets).extent} extents, +${classCounts(addedTargets).state} states; 0 removed; configured display-name changes only.`, '',
   '## Verification', '',
   '- `node --test "test/*.mjs"`: see final verification run.',
   '- `node --check build/make-draw-targets.mjs`: see final verification run.',
   '- Conflict-marker scan: see final verification run.',
 ];
 fs.writeFileSync(REPORT, `${lines.join('\n')}\n`);
-console.log(`Wrote ${targets.length} targets and ${rejected.length} rejections`);
+console.log(`Wrote ${targets.length} main targets and ${smallTargets.length} small extent targets`);

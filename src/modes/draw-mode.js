@@ -10,8 +10,14 @@ import { drawInkColor } from '../game/draw-ink.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
+const POOL_SOURCES = {
+  main: 'assets/draw-targets.json',
+  small: 'assets/draw-targets-small.json',
+};
 let host;
 let pool = [];
+const pools = new Map();
+let activePoolSource = 'main';
 let session = [];
 let results = [];
 let round = 0;
@@ -67,7 +73,7 @@ function reveal(target, stroke) {
     ui.score.textContent = score.total;
     const sizeDifference = Math.round(Math.abs(score.raw.drawAreaKm2 - score.raw.targetAreaKm2) / score.raw.targetAreaKm2 * 100);
     const sizeFact = sizeDifference === 0 ? 'Same size' : `${sizeDifference}% ${score.raw.drawAreaKm2 > score.raw.targetAreaKm2 ? 'larger' : 'smaller'}`;
-    ui.components.innerHTML = componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km between centers`)
+    ui.components.innerHTML = componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km off center`)
       + componentLine('Shape', score.displayed.shape, `${Math.round(score.shape * 100)}% similarity`)
       + componentLine('Size', score.displayed.size, sizeFact);
     ui.reveal.classList.remove('waiting'); ui.next.textContent = round === 5 ? 'See results' : 'Next round';
@@ -100,8 +106,10 @@ function dismissDrawExplainer() {
   ui.entry.focus();
 }
 
-export function startDrawMode() {
+export function startDrawMode(poolSource = activePoolSource) {
+  pool = pools.get(poolSource) || [];
   if (pool.length < 5) return;
+  activePoolSource = poolSource;
   if (shouldShowDrawExplainer()) {
     markDrawExplainerSeen();
     ui.explainer.hidden = false;
@@ -114,13 +122,15 @@ export function startDrawMode() {
 export function initDrawMode(main) {
   host = main;
   ui = {
-    entry: document.getElementById('draw-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
+    entry: document.getElementById('draw-hub-entry'), smallEntry: document.getElementById('draw-small-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
     score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), next: document.getElementById('draw-next'),
     results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'),
     resultBest: document.getElementById('draw-result-best'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
-  ui.entry.addEventListener('click', startDrawMode); ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', startDrawMode);
+  ui.entry.addEventListener('click', () => startDrawMode('main'));
+  ui.smallEntry.addEventListener('click', () => startDrawMode('small'));
+  ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', startDrawMode);
   ui.explainerStart.addEventListener('click', beginDrawSession);
   ui.explainerClose.addEventListener('click', dismissDrawExplainer);
   ui.explainerScrim.addEventListener('click', dismissDrawExplainer);
@@ -130,5 +140,13 @@ export function initDrawMode(main) {
       dismissDrawExplainer();
     }
   });
-  fetch('assets/draw-targets.json').then((response) => response.json()).then((data) => { pool = data.targets || []; ui.entry.disabled = pool.length < 5; }).catch(() => {});
+  Object.entries(POOL_SOURCES).forEach(([source, url]) => {
+    const entry = source === 'main' ? ui.entry : ui.smallEntry;
+    fetch(url).then((response) => response.json()).then((data) => {
+      const targets = data.targets || [];
+      pools.set(source, targets);
+      if (source === 'main') pool = targets;
+      entry.disabled = targets.length < 5;
+    }).catch(() => {});
+  });
 }
