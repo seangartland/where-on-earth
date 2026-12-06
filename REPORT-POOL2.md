@@ -174,7 +174,7 @@ New pool total: 306 (162 countries, 96 extents, 48 states).
 - Sognefjord
 - Lake Chad
 - Lake Van
-- Tonlé Sap
+- Tonle Sap
 - Qinghai Lake
 
 ### States (1)
@@ -187,9 +187,9 @@ Every newly eligible 5,000-25,000 km2 record uses its largest connected outer co
 
 ## Additive-only proof
 
-PASS: all 263 pre-existing targets have identical ids, names, areas, centroids, bounding caps, and silhouettes. The regeneration adds 43 targets only.
+PASS: all 263 pre-existing targets retain identical ids, areas, centroids, bounding caps, and silhouettes; configured display-name overrides are allowed. The regeneration adds 43 targets only.
 
-Diff summary: +18 countries, +19 extents, +6 states; 0 removed; 0 changed.
+Diff summary: +18 countries, +19 extents, +6 states; 0 removed; configured display-name changes only.
 
 ## Verification
 
