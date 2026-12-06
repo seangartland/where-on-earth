@@ -9,6 +9,7 @@ const INVITE_LIMIT = 10;
 const INVITE_LIFETIME = 7 * DAY;
 const ATTEMPT_LIMIT = 30;
 const LOCATION_PATTERN = /^[a-z0-9-]{1,80}$/;
+const DRAW_TARGET_PATTERN = /^(country|state|extent):[^\u0000-\u001f\u007f]{1,80}$/;
 const DEVICE_PATTERN = /^dev_[A-Za-z0-9_-]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -248,7 +249,7 @@ function drawSessionShape(row) {
 
 function validDrawTargets(value) {
   return Array.isArray(value) && value.length === 5
-    && new Set(value).size === 5 && value.every((id) => typeof id === 'string' && LOCATION_PATTERN.test(id));
+    && new Set(value).size === 5 && value.every((id) => typeof id === 'string' && (LOCATION_PATTERN.test(id) || DRAW_TARGET_PATTERN.test(id)));
 }
 
 function normalizeDrawRound(value) {

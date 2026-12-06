@@ -178,6 +178,22 @@ test('Daily Draw sessions round trip, normalize points, and stay private', async
   assert.deepEqual(tooMany, { status: 400, body: { code: 'INVALID_DRAW_SESSION' } });
 });
 
+test('Daily Draw sessions accept real Draw pool target ids', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await name(env, 'a', 'Ana');
+  const date = dateOffset(0);
+  const targetIds = ['country:Afghanistan', 'country:Bosnia and Herzegovina', "country:Côte d'Ivoire", 'state:washington', 'extent:iberian-peninsula'];
+  const saved = await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds, rounds: [{ slot: 0, points: [[1, 2]], location: 300, shape: 400, size: 200, total: 900 }],
+  });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body.session.targetIds, targetIds);
+  const rejected = await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds: ['planet:Earth', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'], rounds: [],
+  });
+  assert.deepEqual(rejected, { status: 400, body: { code: 'INVALID_DRAW_SESSION' } });
+});
+
 test('Daily Draw friend round requires friendship', async (t) => {
   const env = await fixture(t);
   for (const id of ['a', 'b', 'c']) { await addUser(env, id); await name(env, id); }
