@@ -5,6 +5,7 @@ const countries = JSON.parse(fs.readFileSync(new URL('../assets/country-outlines
 const extents = JSON.parse(fs.readFileSync(new URL('../assets/extents.json', import.meta.url)));
 const states = JSON.parse(fs.readFileSync(new URL('../assets/us-states.topo.json', import.meta.url)));
 const OUT = new URL(globalThis.process.env.DRAW_TARGETS_OUTPUT || '../assets/draw-targets.json', import.meta.url);
+const SMALL_OUT = new URL('../assets/draw-targets-small.json', import.meta.url);
 const REPORT = new URL(globalThis.process.env.DRAW_TARGETS_REPORT || '../REPORT-POOL2.md', import.meta.url);
 const MIN_AREA = Number(globalThis.process.env.DRAW_TARGETS_MIN_AREA || 5000);
 const MAX_AREA = Number(globalThis.process.env.DRAW_TARGETS_MAX_AREA || Infinity);
@@ -22,6 +23,17 @@ const EXTENT_DISPLAY_NAMES = {
   'gulf-of-mexico': 'Gulf of Mexico',
   'strait-of-malacca': 'Strait of Malacca',
   'straits-of-florida': 'Straits of Florida',
+  'gulf-of-california': 'Gulf of California',
+  'gulf-of-guinea': 'Gulf of Guinea',
+  'sea-of-okhotsk': 'Sea of Okhotsk',
+  'sea-of-japan': 'Sea of Japan',
+  'bay-of-bengal': 'Bay of Bengal',
+  'bay-of-biscay': 'Bay of Biscay',
+  'gulf-of-alaska': 'Gulf of Alaska',
+  'gulf-of-st-lawrence': 'Gulf of St. Lawrence',
+  'tonle-sap': 'Tonlé Sap',
+  'qinghai-lake': 'Qinghai Lake',
+  sognefjord: 'Sognefjord',
 };
 
 function decodeArcs(topo) {
@@ -86,7 +98,7 @@ function stateRecords() {
   return topologyRecords(states, 'state', 'United States');
 }
 
-function process(record) {
+function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AREA) {
   if (record.geometryType && record.geometryType !== 'polygon') return { ...record, eligible: false, exclusion: 'not polygon geometry' };
   const measured = record.rings.filter((ring) => ring.length >= 3).map((ring) => ({ ring, area: sphericalRingArea(ring) }));
   if (!measured.length) return { ...record, eligible: false, exclusion: 'no polygon geometry' };
@@ -101,10 +113,10 @@ function process(record) {
   // The existing pool predates the main-part gate. Keep its 238 members
   // byte-for-byte equivalent while applying the gate to every newly opened
   // 5,000–25,000 km2 candidate, regardless of source class.
-  if (area < PREVIOUS_MIN_AREA && mainPartShare < MIN_MAIN_PART_SHARE) {
+  if (area < mainPartGateBelow && mainPartShare < MIN_MAIN_PART_SHARE) {
     return { ...record, eligible: false, exclusion: `main component share ${(mainPartShare * 100).toFixed(1)}% is below ${(MIN_MAIN_PART_SHARE * 100).toFixed(0)}%`, areaKm2: area, mainPartShare, reduction };
   }
-  if (area < MIN_AREA) return { ...record, eligible: false, exclusion: `drawable area below ${MIN_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
+  if (area < minArea) return { ...record, eligible: false, exclusion: `drawable area below ${minArea.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
   if (area >= MAX_AREA) return { ...record, eligible: false, exclusion: `drawable area is at or above ${MAX_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
   const centroid = sphericalCentroid(ring);
   const cap = boundingCap(ring, centroid);
@@ -117,12 +129,13 @@ function process(record) {
 }
 
 const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords()];
-const records = sourceRecords.map(process);
+const records = sourceRecords.map((record) => process(record));
 const targets = records.filter((record) => record.eligible);
 const rejected = records.filter((record) => !record.eligible);
 const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
 const previousTargets = previous?.targets || [];
-const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.every((target) => {
+const extents2Ids = new Set(Object.keys(extents).slice(153).map((id) => `extent:${id}`));
+const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((target) => !extents2Ids.has(target.id)).every((target) => {
   const next = targets.find((candidate) => candidate.id === target.id);
   return next && EXISTING_FIELDS.every((field) => JSON.stringify(next[field]) === JSON.stringify(target[field]));
 });
@@ -137,6 +150,16 @@ const bandRejected = rejected.filter((record) => record.areaKm2 >= MIN_AREA && r
 const belowFloor = rejected.filter((record) => record.areaKm2 < MIN_AREA);
 const output = { version: 1, generatedAt: new Date().toISOString(), rules: { minAreaKm2: MIN_AREA, maxBoundingCapDeg: MAX_CAP, minMainPartShare: MIN_MAIN_PART_SHARE }, targets, rejected };
 fs.writeFileSync(OUT, `${JSON.stringify(output)}\n`);
+const smallRecords = extentRecords().map((record) => process(record, 1000, 5000));
+const smallTargets = smallRecords.filter((record) => record.eligible && record.areaKm2 < 5000);
+const smallOutput = {
+  version: 1,
+  generatedAt: new Date().toISOString(),
+  rules: { minAreaKm2: 1000, maxAreaKm2Exclusive: 5000, maxBoundingCapDeg: MAX_CAP, minMainPartShare: MIN_MAIN_PART_SHARE, sources: ['extent'] },
+  targets: smallTargets,
+  rejected: smallRecords.filter((record) => !record.eligible || record.areaKm2 >= 5000),
+};
+fs.writeFileSync(SMALL_OUT, `${JSON.stringify(smallOutput)}\n`);
 const lines = [
   '# Draw pool floor report', '',
   'Generated by `node build/make-draw-targets.mjs`.', '',
@@ -168,4 +191,4 @@ const lines = [
   '- Conflict-marker scan: see final verification run.',
 ];
 fs.writeFileSync(REPORT, `${lines.join('\n')}\n`);
-console.log(`Wrote ${targets.length} targets and ${rejected.length} rejections`);
+console.log(`Wrote ${targets.length} main targets and ${smallTargets.length} small extent targets`);

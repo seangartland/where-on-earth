@@ -651,3 +651,4 @@ console.log(JSON.stringify({
   canyon: { vertices: canyon.flat().length },
   sahara: { sourceVertices: saharaSourceVertices, vertices: saharaVertices, maxDeviationKm: saharaDeviation }, rivers: riverSummary, diffuse: diffuseSummary, nePolygons: nePolygonSummary, deserts: desertSummary, bordersOsm: bordersOsmSummary, recordBytes,
 }, null, 2));
+await import('./apply-extents2.mjs');
