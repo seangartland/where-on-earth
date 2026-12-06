@@ -24,8 +24,12 @@ let onSubmit = null;
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
 function setMessage(text, warning = false) {
-  ui.message.textContent = text;
-  ui.message.classList.toggle('warning', warning);
+  // One guidance line at a time (Sean, 2026-12-06): before the controls
+  // open, guidance floats over the globe; while drawing, the same text
+  // belongs in the hint line above the buttons, never in both places.
+  const target = ui.controls.hidden ? ui.message : ui.controlMessage;
+  target.textContent = text;
+  target.classList.toggle('warning', warning);
 }
 
 function setControlsVisible(visible) {
@@ -103,7 +107,11 @@ function syncButtons() {
 function clear() {
   completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
-  setMessage(state.drawInk ? 'Draw one closed loop.' : 'Position the globe, then tap Draw.'); syncButtons();
+  ui.message.textContent = state.drawInk ? 'Draw one closed loop.' : 'Position the globe, then tap Draw.';
+  ui.message.classList.remove('warning');
+  ui.controlMessage.textContent = 'Draw one closed loop.';
+  ui.controlMessage.classList.remove('warning');
+  syncButtons();
 }
 
 export function refreshDrawPreview() {
@@ -147,15 +155,16 @@ export function initDrawInteraction() {
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
   };
-  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; setControlsVisible(true); ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.'); });
+  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; setControlsVisible(true); setMessage('Draw one closed loop.'); });
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;
     if (state.drawInk) {
-      lockViewInput(); setMoveLabel('Move', 'Move globe'); ui.controlMessage.textContent = 'Draw one closed loop.'; setMessage('Draw one closed loop.');
+      lockViewInput(); setMoveLabel('Move', 'Move globe');
     } else {
-      setMoveLabel('Resume', 'Resume drawing'); ui.controlMessage.textContent = 'Drag to spin · Pinch to zoom'; setMessage('Drag to spin · Pinch to zoom');
+      setMoveLabel('Resume', 'Resume drawing');
     }
     setControlsVisible(true);
+    setMessage(state.drawInk ? 'Draw one closed loop.' : 'Drag to spin · Pinch to zoom');
   });
   ui.clear.addEventListener('click', clear);
   ui.undo.addEventListener('click', () => {

@@ -77,8 +77,10 @@ body {
 
 .draw-ui { position: fixed; inset: 0; z-index: var(--z-screen); pointer-events: none; }
 .draw-ui[hidden], .draw-ui [hidden] { display: none; }
-.draw-header { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 54px; padding: 0 16px; border-radius: 18px; color: var(--ink-body); }
-.draw-header strong { color: var(--ink-hi); font-size: 18px; text-align: center; }
+.draw-header { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; right: 12px; box-sizing: border-box; min-height: 56px; padding: 7px 52px 8px 12px; border-radius: 18px; text-align: left; color: var(--ink-body); }
+.draw-header-meta { display: flex; align-items: center; gap: 8px; min-height: 18px; color: rgba(var(--rgb-muted),.67); font-size: var(--fs-caption); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+.draw-header-meta #draw-quit { margin: -9px -6px -9px auto; padding: 8px 6px; text-transform: none; letter-spacing: normal; }
+.draw-header strong { display: block; overflow: hidden; margin: 3px 0 1px; color: var(--ink-hi); font-size: 19px; font-weight: 750; line-height: 1.2; letter-spacing: -.02em; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
 .draw-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .draw-path, .draw-close-path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--draw-ink, #FF4D8D) 50%, transparent)); }
@@ -86,6 +88,7 @@ body {
 .draw-start-point { fill: #fff; stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; }
 .draw-message { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); left: 20px; margin: 0; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
 .draw-message.warning { color: #ffd18a; }
+.draw-controls__hint span.warning { color: #ffd18a; }
 .draw-start, .draw-controls { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); left: 50%; transform: translateX(-50%); pointer-events: auto; }
 .draw-controls { display: grid; width: min(362px, calc(100vw - 28px)); gap: 8px; }
 .draw-controls__hint { min-height: 20px; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
@@ -666,10 +669,13 @@ body.survival .reveal-survival-streak:not(:empty) { display: inline; }
 .text-button { background: none; border: none; color: rgba(var(--rgb-muted),.55); font: 13px/1.4 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px; margin-top: 4px; }
 #share-status { min-height: 16px; margin: 8px 0 0; color: #8bd9ff; font-size: var(--fs-caption); }
 body.game-start #hud, body.game-results #hud, body.game-reveal #hud { opacity: 0; }
+body:has(#draw-ui:not([hidden])) #hud { opacity: 0; }
 
 @media (max-height: 700px) {
   .round-header { padding: 6px 52px 7px 12px; }
   .round-header h2 { font-size: 18px; }
+  .draw-header { padding: 6px 52px 7px 12px; }
+  .draw-header strong { font-size: 18px; }
   .reveal-card { padding: 13px 16px; }
   .peek-bar { min-height: 28px; padding-top: 6px; padding-bottom: 6px; }
   .peek-slot, #peek-thumb { width: 46px; height: 46px; }
