@@ -30,7 +30,7 @@ function setMessage(text, warning = false) {
 
 function renderPath(points = screenPoints, close = false) {
   const ink = drawInkColor();
-  ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 5px ${ink})`;
+  ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 3px color-mix(in srgb, ${ink} 55%, transparent))`;
   ui.closePath.style.stroke = ink;
   ui.start.style.stroke = ink;
   if (!points.length) { ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); return; }
