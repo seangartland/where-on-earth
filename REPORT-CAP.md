@@ -35,3 +35,7 @@ Verified by diffing `assets/draw-targets.json` targets before and after: exactly
 - Added `test/draw-oversized-cap.test.mjs` (4 tests, all pass): the cap constant's value, a synthetic over-cap target (40-degree box, ~19.4M km2) excluded by the cap, a synthetic under-cap target (36-degree box, ~15.8M km2) not excluded by it, and both named empires confirmed ineligible in the regenerated pool.
 - `node --check build/make-draw-targets.mjs` and `node --check test/draw-oversized-cap.test.mjs`: pass.
 - Conflict-marker scan: none found.
+
+## Merge addendum (check run, 2026-12-05)
+
+Current prod main (c1e5202, extent waves 1b and 3 plus the Taiwan and Sri Lanka extent removals) was merged into this branch before the prod merge. The three conflicts (assets/draw-targets.json, assets/draw-targets-small.json, REPORT-POOL2.md) were resolved by taking main's pool files as the baseline and regenerating with `node build/make-draw-targets.mjs` from the merged extents data. Final pool: 376 main targets (162 countries, 166 extents, 48 states), down from main's 378, with exactly soviet-union and mongol-empire losing eligibility and no other target crossing the cap. The small pool is 25 targets after the merge. Both empires remain present in assets/extents.json.
