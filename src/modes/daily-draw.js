@@ -1,7 +1,7 @@
 // Daily Sketch selection and session persistence. Selection has no DOM
 // dependency: it must be identical on every device for a given date.
 import { dayNumber, hashSeed, randomFrom } from '../daily.js';
-import { SKETCH_SHARE_LINE } from '../core/format.js';
+import { formatDailyDate, SKETCH_SHARE_LINE } from '../core/format.js';
 
 export const DRAW_SEED_VERSION = 'draw-v1';
 // The worker's daily_draw_sessions storage validates seedVersion as an
@@ -11,6 +11,7 @@ export const DAILY_DRAW_SESSION_VERSION = 1;
 export const DAILY_DRAW_ROUNDS = 5;
 export const DAILY_DRAW_POINT_LIMIT = 800;
 const RECENT_DAYS = 29;
+const DRAW_SESSION_KEY = 'where-on-earth-daily-draw-v1';
 
 function eligible(target) { return Boolean(target?.id) && target.eligible !== false; }
 function isState(target) { return target?.source === 'state' || /^state:US[-:]/.test(target?.id || ''); }
@@ -56,21 +57,22 @@ function picksForDay(queue, day, recentIds) {
   return result;
 }
 
-export function dailyDrawTargets(date, targets, seedVersion = DRAW_SEED_VERSION) {
+export function dailyDrawTargets(date, targets, seedVersion = DRAW_SEED_VERSION, servedIds = []) {
   const queue = dailyDrawQueue(targets, seedVersion);
   const currentDay = dayNumber(date);
-  if (currentDay < 0) return picksForDay(queue, currentDay, new Set());
+  const served = new Set(servedIds);
+  if (currentDay < 0) return picksForDay(queue, currentDay, served);
   const history = [];
-  for (let day = 0; day <= currentDay; day++) {
+  for (let day = 0; day < currentDay; day++) {
     const recentIds = new Set(history.flatMap((picks) => picks.map((item) => item.id)));
     history.push(picksForDay(queue, day, recentIds));
     if (history.length > RECENT_DAYS) history.shift();
   }
-  return history.at(-1);
+  return picksForDay(queue, currentDay, new Set([...history.flatMap((picks) => picks.map((item) => item.id)), ...served]));
 }
 
-export function dailyDrawIds(date, targets, seedVersion = DRAW_SEED_VERSION) {
-  return dailyDrawTargets(date, targets, seedVersion).map((target) => target.id);
+export function dailyDrawIds(date, targets, seedVersion = DRAW_SEED_VERSION, servedIds = []) {
+  return dailyDrawTargets(date, targets, seedVersion, servedIds).map((target) => target.id);
 }
 
 export function normalizeDrawing(points) {
@@ -84,7 +86,7 @@ export function normalizeDrawing(points) {
 export function sketchShareText({ date, rounds = [], total }) {
   const scores = rounds.map((round) => Math.round(Number(round?.total ?? round?.score?.total ?? round) || 0));
   const finalTotal = total == null ? scores.reduce((sum, value) => sum + value, 0) : Math.round(Number(total) || 0);
-  return [SKETCH_SHARE_LINE, date, scores.join(' · '), `${finalTotal.toLocaleString()} / 5,000`].join('\n');
+  return [`I scored ${finalTotal.toLocaleString()} on`, SKETCH_SHARE_LINE, '', formatDailyDate(date), scores.map((score) => score >= 1000 ? '1K' : String(score)).join(' | ')].join('\n');
 }
 
 // Splits a live score into the location/shape/size point budget the worker's
@@ -108,34 +110,102 @@ export function sketchState(session) {
   return { kind: 'new', rounds: 0, total: 0 };
 }
 
+function localSessions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAW_SESSION_KEY) || '{}');
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  } catch { return {}; }
+}
+
+function localSession(date) { return localSessions()[date] || null; }
+
+function recentServedIds(date) {
+  const end = new Date(`${date}T12:00:00`);
+  const sessions = localSessions();
+  const ids = [];
+  for (let offset = 1; offset <= RECENT_DAYS; offset++) {
+    const prior = new Date(end); prior.setDate(end.getDate() - offset);
+    const session = sessions[prior.toISOString().slice(0, 10)];
+    if (session?.startedAt || session?.started_at) ids.push(...(session.targetIds || session.targets || []));
+  }
+  return ids;
+}
+
+function saveLocalSession(session) {
+  if (!session?.date) return session;
+  try {
+    const sessions = localSessions();
+    sessions[session.date] = session;
+    localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
+  } catch { /* local storage is optional, like Pin's storage wrapper. */ }
+  return session;
+}
+
+function mergeSessions(local, remote) {
+  if (!local) return remote;
+  if (!remote) return local;
+  const rounds = new Map();
+  for (const round of [...(remote.rounds || []), ...(local.rounds || [])]) rounds.set(Number(round.slot), round);
+  return {
+    ...remote,
+    ...local,
+    targetIds: local.targetIds || remote.targetIds || remote.targets,
+    rounds: [...rounds.values()].sort((a, b) => Number(a.slot) - Number(b.slot)),
+    completedAt: local.completedAt || local.completed_at || remote.completedAt || remote.completed_at,
+    total: local.total ?? remote.total ?? remote.totalScore ?? remote.total_score,
+  };
+}
+
 // Keep the lane-1 contract isolated here. Session flow and writes land below.
 export async function fetchSketchSession(date) {
-  const { isSignedIn, readAccountSession } = await import('../account/session.js');
-  if (!isSignedIn()) return null;
-  const { accountApi } = await import('../account/api.js');
-  const session = readAccountSession();
-  const response = await accountApi(`/v1/daily/draw/session?${new URLSearchParams({ date })}`, { token: session?.sessionToken });
-  return response?.session || response || null;
+  return getDailyDrawSession(date);
 }
 
 export async function getDailyDrawSession(date) {
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
-  return token ? api(`/v1/daily/draw/session?date=${encodeURIComponent(date)}`, { token }) : null;
+  const local = localSession(date);
+  if (!token) return local;
+  try {
+    const response = await api(`/v1/daily/draw/session?date=${encodeURIComponent(date)}`, { token });
+    const merged = mergeSessions(local, response?.session || response || null);
+    return merged ? saveLocalSession(merged) : null;
+  } catch {
+    return local;
+  }
 }
 
 export async function saveDailyDrawSession(session) {
+  saveLocalSession(session);
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
-  if (!token) return null;
-  return api('/v1/daily/draw/session', { method: 'POST', token, body: session });
+  if (!token) return session;
+  try {
+    const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
+    return saveLocalSession(mergeSessions(session, response?.session || response || null));
+  } catch {
+    // The local record is the retry queue. Try once now without letting a
+    // transient account failure reject the reveal path.
+    try {
+      const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
+      return saveLocalSession(mergeSessions(session, response?.session || response || null));
+    } catch { return session; }
+  }
+}
+
+export async function fetchDailyDrawFriends(date) {
+  const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
+  const token = readSession()?.sessionToken;
+  if (!token) return [];
+  const response = await api(`/v1/daily/draw/friends?date=${encodeURIComponent(date)}`, { token });
+  return response?.friends || [];
 }
 
 // Called by the Daily hub after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {
   let stored = await getDailyDrawSession(date);
-  const ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets);
+  const ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets, DRAW_SEED_VERSION, recentServedIds(date));
   const byId = new Map(targets.map((target) => [target.id, target]));
   const selected = ids.map((id) => byId.get(id)).filter(Boolean);
   if (selected.length !== DAILY_DRAW_ROUNDS) throw new Error('Sketch targets are unavailable');
@@ -148,29 +218,27 @@ export async function openDailySketch({ date, targets }) {
   };
   if (!stored) session = (await saveDailyDrawSession(session)) || session;
   const { startDailyDrawSession } = await import('./draw-mode.js');
+  let friendsRequest;
+  const friends = () => (friendsRequest ||= fetchDailyDrawFriends(date));
   return startDailyDrawSession(selected, {
-    results: (session.rounds || []).map((round, index) => ({ target: selected[index], score: round.score || round })),
+    results: (session.rounds || []).sort((a, b) => Number(a.slot) - Number(b.slot)).map((round) => ({ target: selected[round.slot], score: round.score || round, slot: round.slot })),
     onRound: async ({ target, score, drawing, round }) => {
       const slot = round - 1;
       const record = { slot, points: normalizeDrawing(drawing), ...drawRoundPoints(score) };
       session = { ...session, rounds: [...(session.rounds || []).filter((item) => item.slot !== slot), record] };
-      session = (await saveDailyDrawSession(session)) || session;
+      session = await saveDailyDrawSession(session);
     },
     onResults: async (results) => {
       const total = results.reduce((sum, result) => sum + result.score.total, 0);
       session = { ...session, complete: true, completedAt: new Date().toISOString(), total };
-      await saveDailyDrawSession(session);
+      session = await saveDailyDrawSession(session);
     },
     onQuit: async () => { await saveDailyDrawSession(session); },
-    shareText: (results) => sketchShareText({ date, rounds: results, total: results.reduce((sum, result) => sum + result.score.total, 0) }),
+    shareText: (results) => sketchShareText({ date, rounds: [...results].sort((a, b) => a.slot - b.slot), total: results.reduce((sum, result) => sum + result.score.total, 0) }),
     date,
-    // No worker route lists a date's completed friends for Sketch yet (only
-    // the per-friend-round and own-session GETs exist); these stay empty
-    // until that listing endpoint ships. The friends chips module already
-    // degrades to its quiet empty state with an invite action when empty.
-    friendRoundSummaries: async () => [],
-    friendDaySummaries: async () => [],
-    loadFriendSession: async () => null,
+    friendRoundSummaries: friends,
+    friendDaySummaries: friends,
+    loadFriendSession: async (friend) => ({ total: friend.total, rounds: [...(friend.rounds || [])].sort((a, b) => a.slot - b.slot) }),
     onInvite: () => import('../account/sheet.js').then(({ openAccountSheet }) => openAccountSheet()).catch(() => {}),
   });
 }

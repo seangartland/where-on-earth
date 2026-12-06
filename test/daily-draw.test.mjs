@@ -37,9 +37,16 @@ test('Sketch has at most one US state in each session', () => {
   }
 });
 
-test('Sketch share text has the Sketch line, date, five scores, and total', () => {
+test('Sketch share text follows the Pin headline, date, separator, and 1K convention', () => {
   assert.equal(sketchShareText({ date: '2026-12-06', rounds: [100, 200, 300, 400, 500] }),
-    'where-on.earth/sketch ✍️\n2026-12-06\n100 · 200 · 300 · 400 · 500\n1,500 / 5,000');
+    'I scored 1,500 on\nwhere-on.earth/sketch ✍️\n\nSunday, December 6\n100 | 200 | 300 | 400 | 500');
+  assert.match(sketchShareText({ date: '2026-12-06', rounds: [1000] }), /1K$/);
+});
+
+test('Sketch seeding excludes targets actually served in the preceding 29 days', () => {
+  const served = dailyDrawIds('2026-12-05', pool);
+  const picks = dailyDrawIds('2026-12-06', pool, DRAW_SEED_VERSION, served);
+  for (const id of served) assert.equal(picks.includes(id), false);
 });
 
 // The hub's reader (sketchState, fetchSketchSession) shipped on main before

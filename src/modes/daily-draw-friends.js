@@ -121,7 +121,6 @@ export function mountDrawFriendChips({ host, date, slot, ownRound, friends = [],
     strip.append(title, chips);
   };
 
-  showOwn();
   render();
   host.append(strip);
   return { element: strip, selection, destroy: () => strip.remove() };
@@ -148,6 +147,6 @@ export function mountDrawFriendSummary({ host, ownSession, friends = [], loadFri
     }, loadingId === friend.friendId));
     strip.append(chips);
   };
-  renderSession?.(ownSession); render(); host.append(strip);
+  render(); host.append(strip);
   return { element: strip, selection, destroy: () => strip.remove() };
 }

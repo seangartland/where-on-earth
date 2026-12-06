@@ -117,6 +117,17 @@ export function refreshDrawPreview() {
   renderPath(screenPoints, !inProgress);
 }
 
+// Results and friend chips use the same SVG ink overlay as a live drawing.
+// Stored vectors are globe-local, so projection stays correct after framing.
+export function renderStoredDrawPath(vectors = []) {
+  if (!ui) return;
+  const points = vectors.map((vector) => {
+    const point = projectToScreen(vector?.isVector3 ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
+    return [point.x, point.y];
+  });
+  renderPath(points, points.length > 2);
+}
+
 export function beginDrawInteraction({ clue, round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();

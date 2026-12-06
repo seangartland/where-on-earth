@@ -491,6 +491,14 @@ export async function openDailyHub() {
   await dailyHub.render();
 }
 
+export async function openDailyIntent(intent) {
+  await openDailyHub();
+  if (intent === 'pin') {
+    dailyHub.screen.hidden = true;
+    startGame();
+  } else if (intent === 'sketch') await dailyHub.openSketch();
+}
+
 // ---------------------------------------------------------------------------
 // Next-daily countdown: one game per day, shown on the results and review
 // screens in place of a replay

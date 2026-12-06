@@ -1,5 +1,5 @@
 import { state } from '../core/state.js';
-import { beginDrawInteraction, endDrawInteraction } from '../game/draw-interaction.js';
+import { beginDrawInteraction, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
 import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { vectorToLonLat, lonLatToVector } from '../game/draw-geometry.js';
@@ -28,6 +28,8 @@ let dailySession = null;
 let roundFriendsWidget = null;
 let totalsFriendsWidget = null;
 
+function orderedResults() { return [...results].sort((a, b) => Number(a.slot) - Number(b.slot)); }
+
 function saveAttempt(target, stroke, score) {
   let attempts = [];
   try { attempts = JSON.parse(localStorage.getItem(ATTEMPTS_KEY)) || []; } catch { /* unavailable */ }
@@ -41,6 +43,7 @@ function bestScore() {
 
 function nextRound() {
   host.clearReveal(); ui.reveal.hidden = true; ui.results.hidden = true;
+  while (results.some((result) => Number(result.slot) === round)) round++;
   if (round >= session.length) { showResults(); return; }
   const target = session[round]; round++;
   host.hideScreens();
@@ -70,13 +73,10 @@ function renderRoundScores(score) {
   ui.score.textContent = Number(score?.total) || 0;
 }
 
-// Reprojects a stored lon/lat drawing onto the current target's reveal: the
-// same camera framing and true-shape outline the live reveal uses. The drawn
-// ink stroke itself is not replayed; that overlay only exists during a live
-// submit, not for a historical or friend round viewed after the fact.
 function renderRoundDrawing(targetRef, points) {
   const vectors = (points || []).map(lonLatToVector);
   if (vectors.length) frameDrawingReveal(targetRef, vectors);
+  renderStoredDrawPath(vectors);
   showTruth(targetRef, () => {});
 }
 
@@ -86,7 +86,7 @@ function renderTotalsSummary(sessionLike) {
   const rounds = Array.isArray(sessionLike.rounds) ? sessionLike.rounds : [];
   if (rounds.length) {
     ui.resultList.innerHTML = rounds
-      .map((entry, index) => `<li><span>Round ${index + 1}</span><strong>${Number(entry?.total ?? entry?.score?.total ?? entry) || 0}</strong></li>`)
+      .map((entry, index) => `<li><span>${entry?.target?.name || `Round ${Number(entry?.slot ?? index) + 1}`}</span><strong>${Number(entry?.total ?? entry?.score?.total ?? entry) || 0}</strong></li>`)
       .join('');
   }
 }
@@ -115,7 +115,7 @@ function mountTotalsFriends(total) {
   totalsFriendsWidget?.destroy();
   totalsFriendsWidget = null;
   if (!dailySession) return;
-  const ownSession = { total, rounds: results.map(({ score }) => score.total) };
+  const ownSession = { total, rounds: orderedResults().map(({ target, score, slot }) => ({ target, slot, total: score.total })) };
   Promise.resolve(dailySession.friendDaySummaries?.()).then((friends) => {
     totalsFriendsWidget = mountDrawFriendSummary({
       host: ui.resultFriends,
@@ -150,12 +150,12 @@ function reveal(target, stroke) {
     frame: (onArrival) => frameDrawingReveal(target, stroke.vectors, onArrival),
     showTruth: (onComplete) => showTruth(target, onComplete),
     showScore: (score) => {
-    results.push({ target, score });
+    results.push({ target, score, slot: round - 1 });
     if (dailySession) dailySession.onRound?.({
       target,
       score,
       drawing: stroke.vectors.map(vectorToLonLat),
-      round: results.length,
+      round,
     });
     else saveAttempt(target, stroke, score);
     renderRoundScores(score);
@@ -174,8 +174,9 @@ function showResults() {
   ui.resultScore.textContent = total.toLocaleString();
   ui.resultLabel.textContent = dailySession ? 'Sketch complete' : 'Practice complete';
   ui.resultBest.textContent = dailySession ? '5 rounds · 5,000 possible' : `Best ${best.toLocaleString()}`;
-  ui.resultList.innerHTML = results.map(({ target, score }) => `<li><span>${target.name}</span><strong>${score.total}</strong></li>`).join('');
+  ui.resultList.innerHTML = orderedResults().map(({ target, score }) => `<li><span>${target.name}</span><strong>${score.total}</strong></li>`).join('');
   ui.share.hidden = !dailySession;
+  ui.again.hidden = Boolean(dailySession);
   ui.quit.hidden = true;
   ui.results.hidden = false;
   mountTotalsFriends(total);
@@ -202,6 +203,7 @@ export function startDrawMode(poolSource = activePoolSource) {
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
   totalsFriendsWidget?.destroy(); totalsFriendsWidget = null;
   ui?.quit && (ui.quit.hidden = true);
+  ui?.again && (ui.again.hidden = false);
   pool = pools.get(poolSource) || [];
   if (pool.length < 5) return;
   activePoolSource = poolSource;
@@ -271,9 +273,10 @@ export function startDailyDrawSession(targets, hooks = {}) {
   dailySession = hooks;
   session = targets;
   results = hooks.results || [];
-  round = results.length;
+  round = 0;
   ui.explainer.hidden = true;
   ui.quit.hidden = false;
+  ui.again.hidden = true;
   nextRound();
   return true;
 }
