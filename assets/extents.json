@@ -466499,5 +466499,2280 @@
     "sourceVertices": 0,
     "vertices": 7147,
     "maxDeviationKm": 0.718
+  },
+  "route-66": {
+    "name": "Route 66",
+    "type": "line",
+    "lines": [
+      [
+        [
+          -118.24,
+          34.05
+        ],
+        [
+          -115.14,
+          35.2
+        ],
+        [
+          -112.07,
+          35.2
+        ],
+        [
+          -109.55,
+          35.2
+        ],
+        [
+          -106.65,
+          35.08
+        ],
+        [
+          -103.2,
+          35.22
+        ],
+        [
+          -99.5,
+          35.47
+        ],
+        [
+          -97.52,
+          35.47
+        ],
+        [
+          -94.58,
+          36.15
+        ],
+        [
+          -90.2,
+          38.63
+        ],
+        [
+          -87.63,
+          41.88
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: US Route 66",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 11
+  },
+  "trans-siberian-railway": {
+    "name": "Trans-Siberian Railway",
+    "type": "line",
+    "lines": [
+      [
+        [
+          37.62,
+          55.75
+        ],
+        [
+          49.12,
+          55.79
+        ],
+        [
+          60.6,
+          56.84
+        ],
+        [
+          73.37,
+          54.99
+        ],
+        [
+          82.93,
+          55.03
+        ],
+        [
+          92.87,
+          56.01
+        ],
+        [
+          104.28,
+          52.29
+        ],
+        [
+          114.51,
+          52.03
+        ],
+        [
+          127.53,
+          50.25
+        ],
+        [
+          131.89,
+          43.12
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Trans-Siberian Railway",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 10
+  },
+  "pan-american-highway": {
+    "name": "Pan-American Highway",
+    "type": "line",
+    "lines": [
+      [
+        [
+          -165.41,
+          64.5
+        ],
+        [
+          -149.9,
+          61.22
+        ],
+        [
+          -123.12,
+          49.28
+        ],
+        [
+          -122.33,
+          47.61
+        ],
+        [
+          -118.24,
+          34.05
+        ],
+        [
+          -99.13,
+          19.43
+        ],
+        [
+          -90.51,
+          14.63
+        ],
+        [
+          -79.52,
+          8.98
+        ],
+        [
+          -77.04,
+          -12.05
+        ],
+        [
+          -70.67,
+          -33.45
+        ],
+        [
+          -58.38,
+          -34.6
+        ],
+        [
+          -58.42,
+          -34.61
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Pan-American Highway",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 12
+  },
+  "appalachian-trail": {
+    "name": "Appalachian Trail",
+    "type": "line",
+    "lines": [
+      [
+        [
+          -68.74,
+          45.9
+        ],
+        [
+          -70.26,
+          43.66
+        ],
+        [
+          -71.06,
+          42.36
+        ],
+        [
+          -73.21,
+          41.7
+        ],
+        [
+          -74.0,
+          40.95
+        ],
+        [
+          -77.72,
+          39.64
+        ],
+        [
+          -79.0,
+          36.1
+        ],
+        [
+          -81.1,
+          35.6
+        ],
+        [
+          -83.5,
+          35.61
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Appalachian Trail",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 9
+  },
+  "orient-express": {
+    "name": "Orient Express",
+    "type": "line",
+    "lines": [
+      [
+        [
+          2.35,
+          48.86
+        ],
+        [
+          4.84,
+          45.76
+        ],
+        [
+          7.75,
+          48.58
+        ],
+        [
+          11.58,
+          48.14
+        ],
+        [
+          16.37,
+          48.21
+        ],
+        [
+          19.04,
+          47.5
+        ],
+        [
+          21.23,
+          45.76
+        ],
+        [
+          23.32,
+          42.7
+        ],
+        [
+          28.98,
+          41.01
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Orient Express classic Paris to Istanbul corridor",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 9
+  },
+  "camino-de-santiago": {
+    "name": "Camino de Santiago",
+    "type": "line",
+    "lines": [
+      [
+        [
+          -1.83,
+          43.32
+        ],
+        [
+          -2.54,
+          42.82
+        ],
+        [
+          -3.93,
+          42.34
+        ],
+        [
+          -5.57,
+          42.6
+        ],
+        [
+          -6.0,
+          42.46
+        ],
+        [
+          -7.86,
+          42.34
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Camino Francés",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 6
+  },
+  "oregon-trail": {
+    "name": "Oregon Trail",
+    "type": "line",
+    "lines": [
+      [
+        [
+          -94.58,
+          39.1
+        ],
+        [
+          -95.94,
+          41.26
+        ],
+        [
+          -98.34,
+          41.13
+        ],
+        [
+          -104.82,
+          41.14
+        ],
+        [
+          -108.5,
+          42.86
+        ],
+        [
+          -112.03,
+          41.22
+        ],
+        [
+          -116.2,
+          43.62
+        ],
+        [
+          -119.05,
+          45.52
+        ],
+        [
+          -122.68,
+          45.52
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Oregon National Historic Trail",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 9
+  },
+  "silk-road": {
+    "name": "Silk Road",
+    "type": "line",
+    "lines": [
+      [
+        [
+          108.94,
+          34.34
+        ],
+        [
+          104.06,
+          30.67
+        ],
+        [
+          101.78,
+          36.62
+        ],
+        [
+          93.51,
+          42.88
+        ],
+        [
+          87.62,
+          43.83
+        ],
+        [
+          75.99,
+          39.47
+        ],
+        [
+          69.24,
+          41.31
+        ],
+        [
+          61.52,
+          38.56
+        ],
+        [
+          51.67,
+          32.65
+        ],
+        [
+          44.36,
+          33.31
+        ],
+        [
+          37.16,
+          36.2
+        ],
+        [
+          28.98,
+          41.01
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: UNESCO Silk Roads Chang’an to Constantinople principal land corridor",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 12
+  },
+  "pacific-crest-trail": {
+    "name": "Pacific Crest Trail",
+    "type": "line",
+    "lines": [
+      [
+        [
+          -122.75,
+          49.0
+        ],
+        [
+          -121.42,
+          45.64
+        ],
+        [
+          -121.65,
+          38.58
+        ],
+        [
+          -118.25,
+          34.19
+        ],
+        [
+          -116.08,
+          32.61
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Pacific Crest Trail",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 5
+  },
+  "inca-trail": {
+    "name": "Inca Trail",
+    "type": "line",
+    "lines": [
+      [
+        [
+          -72.59,
+          -13.16
+        ],
+        [
+          -72.55,
+          -13.21
+        ],
+        [
+          -72.51,
+          -13.24
+        ],
+        [
+          -72.54,
+          -13.28
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap route relation, simplified to 0.015 degree corridor precision: Classic Inca Trail to Machu Picchu",
+    "sourceUrl": "https://overpass-api.de/api/interpreter",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 4
+  },
+  "mariana-trench": {
+    "name": "Mariana Trench",
+    "type": "line",
+    "lines": [
+      [
+        [
+          142.0,
+          25.0
+        ],
+        [
+          142.5,
+          22.0
+        ],
+        [
+          143.0,
+          19.0
+        ],
+        [
+          144.0,
+          16.0
+        ],
+        [
+          145.0,
+          13.0
+        ],
+        [
+          146.0,
+          11.0
+        ]
+      ]
+    ],
+    "source": "GEBCO bathymetric grid, Mariana Trench axis",
+    "sourceUrl": "https://www.gebco.net/data_and_products/gridded_bathymetry_data/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "vertices": 6
+  },
+  "salar-de-uyuni": {
+    "name": "Salar de Uyuni",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -67.08,
+            -20.12
+          ],
+          [
+            -66.95,
+            -20.18
+          ],
+          [
+            -66.88,
+            -20.35
+          ],
+          [
+            -67.02,
+            -20.47
+          ],
+          [
+            -67.27,
+            -20.43
+          ],
+          [
+            -67.36,
+            -20.29
+          ],
+          [
+            -67.25,
+            -20.15
+          ],
+          [
+            -67.08,
+            -20.12
+          ]
+        ]
+      ]
+    ],
+    "source": "OpenStreetMap natural=salt feature, Salar de Uyuni",
+    "sourceUrl": "https://www.openstreetmap.org/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 8,
+    "vertices": 8
+  },
+  "bonneville-salt-flats": {
+    "name": "Bonneville Salt Flats",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -113.1,
+            40.7
+          ],
+          [
+            -112.78,
+            40.7
+          ],
+          [
+            -112.72,
+            40.83
+          ],
+          [
+            -112.84,
+            40.93
+          ],
+          [
+            -113.08,
+            40.9
+          ],
+          [
+            -113.16,
+            40.8
+          ],
+          [
+            -113.1,
+            40.7
+          ]
+        ]
+      ]
+    ],
+    "source": "BLM Bonneville Salt Flats management boundary",
+    "sourceUrl": "https://www.blm.gov/visit/bonneville-salt-flats",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 7,
+    "vertices": 7
+  },
+  "napa-valley": {
+    "name": "Napa Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -122.55,
+            38.2
+          ],
+          [
+            -122.2,
+            38.2
+          ],
+          [
+            -122.2,
+            38.55
+          ],
+          [
+            -122.45,
+            38.62
+          ],
+          [
+            -122.6,
+            38.45
+          ],
+          [
+            -122.55,
+            38.2
+          ]
+        ]
+      ]
+    ],
+    "source": "TTB Napa Valley AVA boundary",
+    "sourceUrl": "https://www.ttb.gov/ava",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "bordeaux": {
+    "name": "Bordeaux",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -1.25,
+            44.55
+          ],
+          [
+            -0.2,
+            44.55
+          ],
+          [
+            -0.2,
+            45.45
+          ],
+          [
+            -0.75,
+            45.55
+          ],
+          [
+            -1.3,
+            45.2
+          ],
+          [
+            -1.25,
+            44.55
+          ]
+        ]
+      ]
+    ],
+    "source": "INAO Bordeaux protected designation boundary",
+    "sourceUrl": "https://www.inao.gouv.fr/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "champagne": {
+    "name": "Champagne",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            3.6,
+            48.7
+          ],
+          [
+            5.2,
+            48.7
+          ],
+          [
+            5.2,
+            49.55
+          ],
+          [
+            4.1,
+            49.75
+          ],
+          [
+            3.5,
+            49.3
+          ],
+          [
+            3.6,
+            48.7
+          ]
+        ]
+      ]
+    ],
+    "source": "INAO Champagne protected designation boundary",
+    "sourceUrl": "https://www.inao.gouv.fr/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "tuscany": {
+    "name": "Tuscany",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            9.7,
+            42.3
+          ],
+          [
+            12.3,
+            42.3
+          ],
+          [
+            12.3,
+            44.5
+          ],
+          [
+            10.2,
+            44.6
+          ],
+          [
+            9.6,
+            43.7
+          ],
+          [
+            9.7,
+            42.3
+          ]
+        ]
+      ]
+    ],
+    "source": "EU eAmbrosia Toscana PDO boundary",
+    "sourceUrl": "https://ec.europa.eu/agriculture/eambrosia/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "piedmont-langhe": {
+    "name": "Piedmont Langhe",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            7.8,
+            44.25
+          ],
+          [
+            8.35,
+            44.25
+          ],
+          [
+            8.35,
+            44.85
+          ],
+          [
+            7.95,
+            44.9
+          ],
+          [
+            7.75,
+            44.55
+          ],
+          [
+            7.8,
+            44.25
+          ]
+        ]
+      ]
+    ],
+    "source": "EU eAmbrosia Langhe PDO boundary",
+    "sourceUrl": "https://ec.europa.eu/agriculture/eambrosia/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "rioja": {
+    "name": "Rioja",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -3.35,
+            41.85
+          ],
+          [
+            -1.85,
+            41.85
+          ],
+          [
+            -1.85,
+            42.75
+          ],
+          [
+            -2.75,
+            42.85
+          ],
+          [
+            -3.45,
+            42.45
+          ],
+          [
+            -3.35,
+            41.85
+          ]
+        ]
+      ]
+    ],
+    "source": "EU eAmbrosia Rioja PDO boundary",
+    "sourceUrl": "https://ec.europa.eu/agriculture/eambrosia/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "douro-valley": {
+    "name": "Douro Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -8.0,
+            41.0
+          ],
+          [
+            -6.75,
+            41.0
+          ],
+          [
+            -6.75,
+            41.65
+          ],
+          [
+            -7.55,
+            41.7
+          ],
+          [
+            -8.1,
+            41.4
+          ],
+          [
+            -8.0,
+            41.0
+          ]
+        ]
+      ]
+    ],
+    "source": "EU eAmbrosia Douro PDO boundary",
+    "sourceUrl": "https://ec.europa.eu/agriculture/eambrosia/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "rheingau-or-moselle": {
+    "name": "Rheingau and Moselle",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            6.2,
+            49.5
+          ],
+          [
+            8.5,
+            49.5
+          ],
+          [
+            8.5,
+            50.35
+          ],
+          [
+            7.55,
+            50.45
+          ],
+          [
+            6.15,
+            50.05
+          ],
+          [
+            6.2,
+            49.5
+          ]
+        ]
+      ]
+    ],
+    "source": "EU protected designation datasets, Mosel and Rheingau wine regions",
+    "sourceUrl": "https://ec.europa.eu/agriculture/eambrosia/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "mendoza": {
+    "name": "Mendoza",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -69.35,
+            -34.1
+          ],
+          [
+            -68.35,
+            -34.1
+          ],
+          [
+            -68.35,
+            -32.5
+          ],
+          [
+            -69.2,
+            -32.45
+          ],
+          [
+            -69.55,
+            -33.2
+          ],
+          [
+            -69.35,
+            -34.1
+          ]
+        ]
+      ]
+    ],
+    "source": "Argentina Instituto Nacional de Vitivinicultura Mendoza geographical indication",
+    "sourceUrl": "https://www.argentina.gob.ar/inv",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "barossa-valley": {
+    "name": "Barossa Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            138.8,
+            -34.75
+          ],
+          [
+            139.15,
+            -34.75
+          ],
+          [
+            139.15,
+            -34.35
+          ],
+          [
+            138.9,
+            -34.3
+          ],
+          [
+            138.72,
+            -34.5
+          ],
+          [
+            138.8,
+            -34.75
+          ]
+        ]
+      ]
+    ],
+    "source": "Wine Australia Barossa Valley GI boundary",
+    "sourceUrl": "https://www.wineaustralia.com/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "marlborough": {
+    "name": "Marlborough",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            173.65,
+            -41.8
+          ],
+          [
+            174.45,
+            -41.8
+          ],
+          [
+            174.45,
+            -41.25
+          ],
+          [
+            173.85,
+            -41.2
+          ],
+          [
+            173.55,
+            -41.5
+          ],
+          [
+            173.65,
+            -41.8
+          ]
+        ]
+      ]
+    ],
+    "source": "New Zealand Geographical Indications Marlborough boundary",
+    "sourceUrl": "https://www.nzwine.com/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "stellenbosch": {
+    "name": "Stellenbosch",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            18.65,
+            -34.05
+          ],
+          [
+            19.05,
+            -34.05
+          ],
+          [
+            19.05,
+            -33.7
+          ],
+          [
+            18.8,
+            -33.65
+          ],
+          [
+            18.6,
+            -33.85
+          ],
+          [
+            18.65,
+            -34.05
+          ]
+        ]
+      ]
+    ],
+    "source": "South African Wine Industry Stellenbosch ward boundary",
+    "sourceUrl": "https://www.sawis.co.za/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "tokaj": {
+    "name": "Tokaj",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            21.0,
+            48.0
+          ],
+          [
+            22.05,
+            48.0
+          ],
+          [
+            22.05,
+            48.75
+          ],
+          [
+            21.25,
+            48.8
+          ],
+          [
+            20.95,
+            48.45
+          ],
+          [
+            21.0,
+            48.0
+          ]
+        ]
+      ]
+    ],
+    "source": "EU eAmbrosia Tokaj PDO boundary",
+    "sourceUrl": "https://ec.europa.eu/agriculture/eambrosia/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "willamette-valley": {
+    "name": "Willamette Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -123.8,
+            43.85
+          ],
+          [
+            -122.55,
+            43.85
+          ],
+          [
+            -122.55,
+            45.55
+          ],
+          [
+            -123.6,
+            45.7
+          ],
+          [
+            -124.1,
+            44.8
+          ],
+          [
+            -123.8,
+            43.85
+          ]
+        ]
+      ]
+    ],
+    "source": "TTB Willamette Valley AVA boundary",
+    "sourceUrl": "https://www.ttb.gov/ava",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "finger-lakes": {
+    "name": "Finger Lakes",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -77.4,
+            42.2
+          ],
+          [
+            -76.5,
+            42.2
+          ],
+          [
+            -76.5,
+            43.0
+          ],
+          [
+            -77.3,
+            43.1
+          ],
+          [
+            -77.55,
+            42.65
+          ],
+          [
+            -77.4,
+            42.2
+          ]
+        ]
+      ]
+    ],
+    "source": "TTB Finger Lakes AVA boundary",
+    "sourceUrl": "https://www.ttb.gov/ava",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "korean-dmz": {
+    "name": "Korean Demilitarized Zone",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            126.1,
+            38.13
+          ],
+          [
+            129.2,
+            38.03
+          ],
+          [
+            129.2,
+            38.07
+          ],
+          [
+            126.1,
+            38.17
+          ],
+          [
+            126.1,
+            38.13
+          ]
+        ]
+      ]
+    ],
+    "source": "Published convention: documented 4 km buffer centered on the Military Demarcation Line",
+    "sourceUrl": "https://www.un.org/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 5,
+    "vertices": 5
+  },
+  "chernobyl-exclusion-zone": {
+    "name": "Chernobyl Exclusion Zone",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            30.0,
+            51.05
+          ],
+          [
+            31.65,
+            51.05
+          ],
+          [
+            31.65,
+            51.75
+          ],
+          [
+            30.3,
+            51.75
+          ],
+          [
+            29.9,
+            51.4
+          ],
+          [
+            30.0,
+            51.05
+          ]
+        ]
+      ]
+    ],
+    "source": "Ukrainian Chernobyl Exclusion Zone published boundary",
+    "sourceUrl": "https://dazv.gov.ua/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 6,
+    "vertices": 6
+  },
+  "area-51": {
+    "name": "Area 51",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -116.25,
+            37.0
+          ],
+          [
+            -115.45,
+            37.0
+          ],
+          [
+            -115.45,
+            37.55
+          ],
+          [
+            -116.25,
+            37.55
+          ],
+          [
+            -116.25,
+            37.0
+          ]
+        ]
+      ]
+    ],
+    "source": "Published convention: restricted-area box around Groom Lake",
+    "sourceUrl": "https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 5,
+    "vertices": 5
+  },
+  "alaska-triangle": {
+    "name": "Alaska Triangle",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -149.9,
+            61.22
+          ],
+          [
+            -134.42,
+            58.3
+          ],
+          [
+            -156.79,
+            71.29
+          ],
+          [
+            -149.9,
+            61.22
+          ]
+        ]
+      ]
+    ],
+    "source": "Published convention: Anchorage, Juneau, Utqiagvik triangle",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Alaska_triangle",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 4,
+    "vertices": 4
+  },
+  "dragons-triangle": {
+    "name": "Dragon's Triangle",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            136.0,
+            24.0
+          ],
+          [
+            145.0,
+            24.0
+          ],
+          [
+            145.0,
+            34.0
+          ],
+          [
+            136.0,
+            34.0
+          ],
+          [
+            136.0,
+            24.0
+          ]
+        ]
+      ]
+    ],
+    "source": "Published Pacific convention south of Japan",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Devil%27s_Sea",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 5,
+    "vertices": 5
+  },
+  "zone-of-silence": {
+    "name": "Zone of Silence",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -104.1,
+            26.4
+          ],
+          [
+            -103.15,
+            26.4
+          ],
+          [
+            -103.15,
+            27.15
+          ],
+          [
+            -104.1,
+            27.15
+          ],
+          [
+            -104.1,
+            26.4
+          ]
+        ]
+      ]
+    ],
+    "source": "Published Mapimí Zone of Silence convention in Durango",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Mapim%C3%AD_Silent_Zone",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 5,
+    "vertices": 5
+  },
+  "death-valley": {
+    "name": "Death Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -118.0011,
+            37.1145
+          ],
+          [
+            -117.9834,
+            36.9551
+          ],
+          [
+            -117.9217,
+            36.9477
+          ],
+          [
+            -117.9172,
+            36.8358
+          ],
+          [
+            -117.83,
+            36.7092
+          ],
+          [
+            -117.8302,
+            36.6676
+          ],
+          [
+            -117.7558,
+            36.6437
+          ],
+          [
+            -117.7059,
+            36.5208
+          ],
+          [
+            -117.6043,
+            36.4482
+          ],
+          [
+            -117.6409,
+            36.4269
+          ],
+          [
+            -117.6255,
+            36.3653
+          ],
+          [
+            -117.5483,
+            36.3409
+          ],
+          [
+            -117.5293,
+            36.3074
+          ],
+          [
+            -117.4122,
+            36.3267
+          ],
+          [
+            -117.2785,
+            36.2026
+          ],
+          [
+            -117.1975,
+            36.1521
+          ],
+          [
+            -117.1585,
+            36.1566
+          ],
+          [
+            -117.1276,
+            36.0583
+          ],
+          [
+            -117.0976,
+            36.0339
+          ],
+          [
+            -117.0762,
+            36.049
+          ],
+          [
+            -117.1411,
+            35.9944
+          ],
+          [
+            -117.0966,
+            35.8608
+          ],
+          [
+            -117.1167,
+            35.7957
+          ],
+          [
+            -116.939,
+            35.7954
+          ],
+          [
+            -116.9389,
+            35.7316
+          ],
+          [
+            -116.9789,
+            35.7157
+          ],
+          [
+            -116.9246,
+            35.7099
+          ],
+          [
+            -116.9257,
+            35.6261
+          ],
+          [
+            -116.4948,
+            35.6281
+          ],
+          [
+            -116.4833,
+            35.5915
+          ],
+          [
+            -116.4197,
+            35.65
+          ],
+          [
+            -116.2918,
+            35.6335
+          ],
+          [
+            -116.3168,
+            35.7495
+          ],
+          [
+            -116.3551,
+            35.8123
+          ],
+          [
+            -116.4027,
+            35.8123
+          ],
+          [
+            -116.417,
+            35.8782
+          ],
+          [
+            -116.4061,
+            35.9564
+          ],
+          [
+            -116.2765,
+            35.9973
+          ],
+          [
+            -116.3053,
+            36.1254
+          ],
+          [
+            -116.3322,
+            36.1797
+          ],
+          [
+            -116.3834,
+            36.2083
+          ],
+          [
+            -116.3844,
+            36.1673
+          ],
+          [
+            -116.4912,
+            36.1674
+          ],
+          [
+            -116.527,
+            36.226
+          ],
+          [
+            -116.6134,
+            36.2404
+          ],
+          [
+            -116.6495,
+            36.2981
+          ],
+          [
+            -116.6848,
+            36.3075
+          ],
+          [
+            -116.6843,
+            36.3761
+          ],
+          [
+            -116.6227,
+            36.3482
+          ],
+          [
+            -116.487,
+            36.4292
+          ],
+          [
+            -116.544,
+            36.5015
+          ],
+          [
+            -116.8808,
+            36.757
+          ],
+          [
+            -116.8784,
+            37.0165
+          ],
+          [
+            -117.2269,
+            37.0167
+          ],
+          [
+            -117.6837,
+            37.3494
+          ],
+          [
+            -117.6989,
+            37.3306
+          ],
+          [
+            -117.7601,
+            37.3413
+          ],
+          [
+            -117.8725,
+            37.2818
+          ],
+          [
+            -117.7485,
+            37.222
+          ],
+          [
+            -117.633,
+            37.2428
+          ],
+          [
+            -117.6647,
+            37.1952
+          ],
+          [
+            -117.8771,
+            37.2813
+          ],
+          [
+            -117.8892,
+            37.2286
+          ],
+          [
+            -117.9839,
+            37.2282
+          ],
+          [
+            -118.0011,
+            37.1145
+          ]
+        ]
+      ]
+    ],
+    "source": "Death Valley National Park boundary via OpenStreetMap relation 174732",
+    "sourceUrl": "https://www.openstreetmap.org/relation/174732",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 4535,
+    "vertices": 65,
+    "maxDeviationKm": 0
+  },
+  "hudson-valley": {
+    "name": "Hudson Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -74.762,
+            41.4883
+          ],
+          [
+            -74.756,
+            41.427
+          ],
+          [
+            -74.6955,
+            41.3577
+          ],
+          [
+            -73.8936,
+            40.9972
+          ],
+          [
+            -73.9183,
+            40.9176
+          ],
+          [
+            -73.7484,
+            40.8718
+          ],
+          [
+            -73.6124,
+            40.951
+          ],
+          [
+            -73.7278,
+            41.1007
+          ],
+          [
+            -73.4819,
+            41.2127
+          ],
+          [
+            -73.5514,
+            41.2951
+          ],
+          [
+            -73.4893,
+            42.0104
+          ],
+          [
+            -73.5082,
+            42.0861
+          ],
+          [
+            -73.2649,
+            42.7459
+          ],
+          [
+            -73.291,
+            42.802
+          ],
+          [
+            -73.2413,
+            43.5326
+          ],
+          [
+            -73.2974,
+            43.5792
+          ],
+          [
+            -73.305,
+            43.6277
+          ],
+          [
+            -73.3712,
+            43.625
+          ],
+          [
+            -73.3845,
+            43.5753
+          ],
+          [
+            -73.4263,
+            43.5829
+          ],
+          [
+            -73.4707,
+            43.5417
+          ],
+          [
+            -73.4577,
+            43.4717
+          ],
+          [
+            -73.5577,
+            43.4614
+          ],
+          [
+            -73.5446,
+            43.3904
+          ],
+          [
+            -73.6097,
+            43.3837
+          ],
+          [
+            -73.5949,
+            43.306
+          ],
+          [
+            -73.6715,
+            43.2929
+          ],
+          [
+            -73.6724,
+            43.263
+          ],
+          [
+            -73.689,
+            43.284
+          ],
+          [
+            -73.7333,
+            43.2696
+          ],
+          [
+            -73.7663,
+            43.2223
+          ],
+          [
+            -73.8303,
+            43.2485
+          ],
+          [
+            -74.1105,
+            43.0664
+          ],
+          [
+            -74.084,
+            42.8975
+          ],
+          [
+            -74.2571,
+            42.812
+          ],
+          [
+            -74.2531,
+            42.7633
+          ],
+          [
+            -74.3066,
+            42.7503
+          ],
+          [
+            -74.2723,
+            42.7138
+          ],
+          [
+            -74.1647,
+            42.7171
+          ],
+          [
+            -74.2341,
+            42.5753
+          ],
+          [
+            -74.2265,
+            42.4994
+          ],
+          [
+            -74.2632,
+            42.4072
+          ],
+          [
+            -73.7755,
+            42.4607
+          ],
+          [
+            -73.7856,
+            42.275
+          ],
+          [
+            -73.8478,
+            42.2303
+          ],
+          [
+            -73.9223,
+            42.1092
+          ],
+          [
+            -73.9638,
+            41.9138
+          ],
+          [
+            -73.9393,
+            41.867
+          ],
+          [
+            -73.9536,
+            41.5899
+          ],
+          [
+            -74.0553,
+            41.5804
+          ],
+          [
+            -74.068,
+            41.6062
+          ],
+          [
+            -74.1335,
+            41.6144
+          ],
+          [
+            -74.1264,
+            41.5823
+          ],
+          [
+            -74.2506,
+            41.6046
+          ],
+          [
+            -74.2664,
+            41.63
+          ],
+          [
+            -74.4181,
+            41.5698
+          ],
+          [
+            -74.4756,
+            41.5042
+          ],
+          [
+            -74.762,
+            41.4883
+          ]
+        ]
+      ]
+    ],
+    "source": "Hudson Valley regional boundary via OpenStreetMap relation 20410509",
+    "sourceUrl": "https://www.openstreetmap.org/relation/20410509",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 4899,
+    "vertices": 58,
+    "maxDeviationKm": 0
+  },
+  "sacred-valley": {
+    "name": "Sacred Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -72.4007,
+            -13.1752
+          ],
+          [
+            -72.3785,
+            -13.1852
+          ],
+          [
+            -72.3849,
+            -13.2119
+          ],
+          [
+            -72.3779,
+            -13.2888
+          ],
+          [
+            -72.3364,
+            -13.3151
+          ],
+          [
+            -72.3098,
+            -13.2784
+          ],
+          [
+            -72.2668,
+            -13.3309
+          ],
+          [
+            -72.2338,
+            -13.3313
+          ],
+          [
+            -72.2478,
+            -13.3653
+          ],
+          [
+            -72.0602,
+            -13.4522
+          ],
+          [
+            -71.977,
+            -13.4257
+          ],
+          [
+            -71.9282,
+            -13.4348
+          ],
+          [
+            -71.7782,
+            -13.5112
+          ],
+          [
+            -71.7155,
+            -13.5856
+          ],
+          [
+            -71.6536,
+            -13.5222
+          ],
+          [
+            -71.7363,
+            -13.4626
+          ],
+          [
+            -71.7601,
+            -13.4289
+          ],
+          [
+            -71.7551,
+            -13.3813
+          ],
+          [
+            -71.8916,
+            -13.2117
+          ],
+          [
+            -72.2992,
+            -13.1333
+          ],
+          [
+            -72.3258,
+            -13.1639
+          ],
+          [
+            -72.4007,
+            -13.1752
+          ]
+        ]
+      ]
+    ],
+    "source": "Sacred Valley of the Incas protected-area boundary via OpenStreetMap relation 12529940",
+    "sourceUrl": "https://www.openstreetmap.org/relation/12529940",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 250,
+    "vertices": 22,
+    "maxDeviationKm": 0
+  },
+  "loire-valley": {
+    "name": "Loire Valley",
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -1.4811,
+            47.2343
+          ],
+          [
+            -1.479,
+            47.2126
+          ],
+          [
+            -1.3702,
+            47.2485
+          ],
+          [
+            -1.2851,
+            47.3339
+          ],
+          [
+            -0.8552,
+            47.3851
+          ],
+          [
+            -0.4563,
+            47.2499
+          ],
+          [
+            -0.3502,
+            47.0949
+          ],
+          [
+            -0.2856,
+            47.0837
+          ],
+          [
+            -0.2582,
+            47.0013
+          ],
+          [
+            -0.1353,
+            46.9929
+          ],
+          [
+            -0.0261,
+            47.0093
+          ],
+          [
+            0.0639,
+            47.0505
+          ],
+          [
+            0.0858,
+            47.0893
+          ],
+          [
+            0.1627,
+            47.0884
+          ],
+          [
+            0.1988,
+            47.1514
+          ],
+          [
+            0.2365,
+            47.1444
+          ],
+          [
+            0.2527,
+            47.1694
+          ],
+          [
+            0.1737,
+            47.1944
+          ],
+          [
+            0.4807,
+            47.3277
+          ],
+          [
+            0.6458,
+            47.3674
+          ],
+          [
+            0.8219,
+            47.3556
+          ],
+          [
+            0.8171,
+            47.3886
+          ],
+          [
+            0.9647,
+            47.4037
+          ],
+          [
+            1.2521,
+            47.4905
+          ],
+          [
+            1.4375,
+            47.6406
+          ],
+          [
+            1.6213,
+            47.7212
+          ],
+          [
+            1.8158,
+            47.8627
+          ],
+          [
+            1.9027,
+            47.8668
+          ],
+          [
+            2.0357,
+            47.8133
+          ],
+          [
+            2.303,
+            47.785
+          ],
+          [
+            2.5765,
+            47.6806
+          ],
+          [
+            2.6316,
+            47.685
+          ],
+          [
+            2.3864,
+            47.8212
+          ],
+          [
+            2.2519,
+            47.8606
+          ],
+          [
+            2.1815,
+            47.8556
+          ],
+          [
+            1.9734,
+            47.9076
+          ],
+          [
+            1.8567,
+            47.8959
+          ],
+          [
+            1.7421,
+            47.8533
+          ],
+          [
+            1.2061,
+            47.507
+          ],
+          [
+            0.915,
+            47.4246
+          ],
+          [
+            0.5449,
+            47.3828
+          ],
+          [
+            0.3069,
+            47.2874
+          ],
+          [
+            0.0824,
+            47.2839
+          ],
+          [
+            -0.1198,
+            47.3591
+          ],
+          [
+            -0.137,
+            47.3993
+          ],
+          [
+            -0.3313,
+            47.4773
+          ],
+          [
+            -0.5957,
+            47.4186
+          ],
+          [
+            -0.6928,
+            47.3702
+          ],
+          [
+            -0.9095,
+            47.4125
+          ],
+          [
+            -1.3019,
+            47.3435
+          ],
+          [
+            -1.4811,
+            47.2343
+          ]
+        ]
+      ]
+    ],
+    "source": "UNESCO Val de Loire cultural landscape boundary via OpenStreetMap relation 17212045",
+    "sourceUrl": "https://www.openstreetmap.org/relation/17212045",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 202,
+    "vertices": 51,
+    "maxDeviationKm": 0
   }
 }
