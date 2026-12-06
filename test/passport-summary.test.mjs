@@ -67,11 +67,12 @@ test('home card marks its passport and profile tap targets with one chevron each
   assert.doesNotMatch(markup, /data-passport="xp"/);
 });
 
-test('home profile button keeps only the compact text progression block', () => {
-  assert.match(source, /homeId\.className = 'home-id';[\s\S]*?homeId\.setAttribute\('role', 'button'\);/);
-  assert.match(source, /homeId\.innerHTML = `[^`]*data-passport="name"[^`]*home-id-chevron/);
-  assert.match(source, /host\.gameEls\.start\.prepend\(homeId\);/);
-  assert.match(source, /renderXpBar\(profile, \{ compact: true, seal: false \}\)/);
+test('home has no identity block; the folded profile heads the Passport screen', () => {
+  assert.doesNotMatch(source, /home-id|homeId/);
+  assert.match(source, /data-pp="identity"/);
+  assert.match(source, /data-pp="friends"/);
+  assert.match(source, /renderPassportIdentity\(\)/);
+  assert.match(source, /renderPassportFriends\(\)/);
 });
 
 test('home passport cover replaces its fallback globe with the player seal', () => {

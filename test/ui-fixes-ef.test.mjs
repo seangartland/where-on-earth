@@ -8,13 +8,11 @@ const progression = readFileSync(new URL('../src/account/progression-view.mjs', 
 const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
 
 test('home progression renders its seal on the Passport cover and refreshes after saving', () => {
-  assert.match(passport, /progression\(\)\.then\(\(profile\).*renderXpBar\(profile, \{ compact: true, seal: false \}\)/s);
   assert.match(passport, /passportEls\.coverSeal\.replaceChildren\(renderAvatar\(profile\.loadout\?\.avatar, PASSPORT_COVER_SEAL_SIZE/);
   assert.match(sheet, /window\.dispatchEvent\(new CustomEvent\('progression-loadout-change'\)\)/);
   assert.match(progression, /renderAvatar\(profile\.loadout\?\.avatar, sealSize/);
-  assert.match(css, /\.home-id \{[^}]*min-height: 48px/s);
+  assert.doesNotMatch(css, /\.home-id/);
   assert.match(css, /\.passport-seal \{[^}]*width: 40px; height: 40px;/s);
-  assert.doesNotMatch(css, /\.home-id \.xp-bar-seal/);
 });
 
 test('home Passport card grows from a minimum height and preserves bottom stamp padding', () => {
@@ -23,9 +21,9 @@ test('home Passport card grows from a minimum height and preserves bottom stamp 
   assert.doesNotMatch(homePassport, /(?<!-)height:/);
 });
 
-test('own traveler profile contains exactly the approved XP explainer copy', () => {
+test('the folded Passport identity contains exactly the approved XP explainer copy', () => {
   const copy = 'Earn XP in the Daily. The closer your guesses, the more you earn.';
-  assert.equal(sheet.split(copy).length - 1, 1);
-  assert.match(sheet, /class="profile-xp-explainer">Earn XP in the Daily\. The closer your guesses, the more you earn\.<\/p>/);
+  assert.equal(passport.split(copy).length - 1, 1);
+  assert.match(passport, /class="profile-xp-explainer">Earn XP in the Daily\. The closer your guesses, the more you earn\.<\/p>/);
   assert.match(css, /\.profile-xp > \.profile-xp-explainer \{ color: rgba\(var\(--rgb-mist\),\.57\); line-height: 1\.35; \}/);
 });
