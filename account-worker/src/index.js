@@ -300,6 +300,7 @@ export default {
     if (url.pathname === '/v1/friends' || url.pathname.startsWith('/v1/friends/')
       || url.pathname === '/v1/daily/guesses' || url.pathname === '/v1/daily/friends'
       || url.pathname === '/v1/daily/draw/session' || url.pathname === '/v1/daily/draw/friend-round'
+      || url.pathname === '/v1/daily/draw/friends'
       || url.pathname === '/v1/progression' || url.pathname === '/v1/progression/friend'
       || url.pathname === '/v1/progression/loadout') {
       const response = await handleFriends(request, env, auth);

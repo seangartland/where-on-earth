@@ -131,6 +131,14 @@ export async function saveDailyDrawSession(session) {
   return api('/v1/daily/draw/session', { method: 'POST', token, body: session });
 }
 
+export async function fetchDailyDrawFriends(date) {
+  const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
+  const token = readSession()?.sessionToken;
+  if (!token) return [];
+  const response = await api(`/v1/daily/draw/friends?${new URLSearchParams({ date })}`, { token });
+  return response?.friends || [];
+}
+
 // Called by the Daily hub after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {
@@ -147,6 +155,8 @@ export async function openDailySketch({ date, targets }) {
     startedAt: new Date().toISOString(),
   };
   if (!stored) session = (await saveDailyDrawSession(session)) || session;
+  let friendsPromise = null;
+  const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
   const { startDailyDrawSession } = await import('./draw-mode.js');
   return startDailyDrawSession(selected, {
     results: (session.rounds || []).map((round, index) => ({ target: selected[index], score: round.score || round })),
@@ -164,13 +174,12 @@ export async function openDailySketch({ date, targets }) {
     onQuit: async () => { await saveDailyDrawSession(session); },
     shareText: (results) => sketchShareText({ date, rounds: results, total: results.reduce((sum, result) => sum + result.score.total, 0) }),
     date,
-    // No worker route lists a date's completed friends for Sketch yet (only
-    // the per-friend-round and own-session GETs exist); these stay empty
-    // until that listing endpoint ships. The friends chips module already
-    // degrades to its quiet empty state with an invite action when empty.
-    friendRoundSummaries: async () => [],
-    friendDaySummaries: async () => [],
-    loadFriendSession: async () => null,
+    friendRoundSummaries: async () => loadFriends(),
+    friendDaySummaries: async () => loadFriends(),
+    loadFriendSession: async (friend) => ({
+      total: friend.total,
+      rounds: [...(friend.rounds || [])].sort((a, b) => a.slot - b.slot),
+    }),
     onInvite: () => import('../account/sheet.js').then(({ openAccountSheet }) => openAccountSheet()).catch(() => {}),
   });
 }
