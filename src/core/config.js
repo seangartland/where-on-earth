@@ -66,6 +66,10 @@ export const DAILY_HUB_FLAGSHIP = 'pin';
 // boot fetches then skip the HTTP cache).
 export const RESET_DAILY = new URLSearchParams(location.search).get('reset') === 'daily';
 
+// Phase 1 is deliberately Passport-only. This query flag makes the small
+// approved extent set visible without changing pools or earning routes.
+export const EXTENT_POSTCARDS_ENABLED = new URLSearchParams(location.search).get('extent-postcards') === '1';
+
 // Flyover accuracy tiers (exact, unrounded km).
 export const PINPOINT_KM = 5;
 export const BULLSEYE_KM = 25;

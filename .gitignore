@@ -9,6 +9,7 @@ scripts/difficulty/pageviews-cache.json
 scripts/difficulty/extent-cache.json
 scripts/sat/.env
 scripts/sat/cache/
+scripts/extent-postcards/.cache/
 scripts/sat/work/
 scripts/sat/pilot/*
 !scripts/sat/pilot/qa.json

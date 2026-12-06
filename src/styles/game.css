@@ -476,7 +476,7 @@ h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Lucki
 .primary--gold { background: linear-gradient(135deg, var(--gold), #ff9f6a); color: #21152f; }
 .streak { min-height: 20px; margin: 18px 0 0; color: var(--gold); font-size: var(--fs-body); font-weight: 700; }
 .daily-hub-screen, .daily-hub-placeholder { box-sizing: border-box; overflow: auto; padding: calc(env(safe-area-inset-top, 0px) + 18px) 14px calc(env(safe-area-inset-bottom, 0px) + 18px); background: rgba(2,4,9,.48); pointer-events: auto; }
-.daily-hub, .daily-hub-placeholder-card { position: relative; width: min(100%, 440px); margin: auto; padding: 22px 14px 18px; border-radius: 24px; text-align: left; }
+.daily-hub, .daily-hub-placeholder-card { position: relative; box-sizing: border-box; width: min(100%, 440px); margin: auto; padding: 22px 14px 18px; border-radius: 24px; text-align: left; }
 .daily-hub-title { margin: 2px 48px 3px; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; font-size: 38px; line-height: 1; text-align: center; -webkit-text-stroke: 1.5px #1E4E9C; text-shadow: 0 3px 0 #1E4E9C, 0 6px 14px rgba(0,0,0,.45); }
 .daily-hub-date { margin-bottom: 14px; text-align: center; }
 .daily-hub-streak { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid rgba(var(--rgb-gold),.4); border-radius: 15px; background: rgba(var(--rgb-gold),.08); }
@@ -1576,6 +1576,15 @@ body.game-collections #hud { opacity: 0; }
 .ppd-flip:focus-visible .ppd-face { outline: 2px solid #67e8ff; outline-offset: 3px; }
 .ppd-face-front .pp-photo { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
 .ppd-face-front .pp-photo::after { font-size: 44px; }
+.pp-slot-photo.extent-postcard-art { aspect-ratio: 88 / 76; background: #101b35; }
+.pp-slot-photo.extent-postcard-art img { object-fit: contain; }
+.ppd-card.ppd-extent .ppd-face-front { background: #111b35; }
+.ppd-card.ppd-extent .ppd-face-front .pp-photo { inset: 12px 12px 58px; background: #111b35; }
+.ppd-card.ppd-extent .ppd-face-front .pp-photo::after { display: none; }
+.ppd-card.ppd-extent .ppd-face-front .pp-photo img { object-fit: contain; }
+.ppd-card.ppd-extent .ppd-caption { right: 15px; bottom: 10px; left: 15px; max-width: none; background: transparent; box-shadow: none; color: #fffdf6; text-align: left; }
+.ppd-card.ppd-extent .ppd-caption h3 { font-size: 18px; white-space: normal; }
+.ppd-card.ppd-extent .ppd-caption p { color: rgba(255,253,246,.8); }
 /* Tier frames on the postcard front (Option A, Sean, 2026-11-04): the detail
    front speaks the same language as the dex thumbnails. Bullseye frames the
    photo in the satin gold foil; pinpoint mats the photo on the pale gold card

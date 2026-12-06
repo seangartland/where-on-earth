@@ -18,6 +18,7 @@ import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn } from '../account/session.js';
 import { progression } from '../account/friends.js';
 import { renderXpBar } from '../account/progression-view.mjs';
+import { extentPostcardFor } from './extent-postcards.js';
 
 let host = null;
 const PASSPORT_STAMPS = 5; // recent photo stamps
@@ -231,6 +232,7 @@ function passportSlot(entry) {
   const tierLabel = tier[0].toUpperCase() + tier.slice(1);
   const hasDistance = Number.isFinite(entry.km);
   const pillText = hasDistance ? formatShareKm(entry.km) : null;
+  const extentCard = entry.earned ? extentPostcardFor(entry.item) : null;
   const li = buildPostcardCard(entry.item, {
     earned: entry.earned,
     earnName: earn,
@@ -247,6 +249,7 @@ function passportSlot(entry) {
     applyCardTier: host.applyCardTier,
     addAuditFlagButton: host.addAuditFlagButton,
     showFlagInName: false,
+    extentCard,
   });
   li.tabIndex = 0;
   li.setAttribute('role', 'button');
@@ -969,6 +972,7 @@ function fillPostcard(entry) {
   ppdEls.card.dataset.earn = earn;
   host.applyCardTier(ppdEls.card, item, entry.earned);
   setPostcardFlipped(false);
+  const extentCard = entry.earned ? extentPostcardFor(item) : null;
   const focalPos = focalObjectPosition(item);
   const photoImg = (alt) => {
     const img = document.createElement('img');
@@ -981,14 +985,24 @@ function fillPostcard(entry) {
   };
   ppdEls.photo.replaceChildren();
   ppdEls.stamp.replaceChildren();
-  if (item.image) {
+  if (extentCard) {
+    ppdEls.card.classList.add('ppd-extent');
+    const img = document.createElement('img');
+    img.src = extentCard.full;
+    img.alt = item.short || item.clue || '';
+    img.decoding = 'async';
+    ppdEls.photo.append(img);
+  } else if (item.image) {
+    ppdEls.card.classList.remove('ppd-extent');
     ppdEls.photo.append(photoImg(item.short || item.clue || ''));
     ppdEls.stamp.append(photoImg(''));
+  } else {
+    ppdEls.card.classList.remove('ppd-extent');
   }
   const flag = host.flagForLocation(item);
   ppdEls.name.textContent = item.short || '';
-  ppdEls.country.textContent = entry.country || '';
-  ppdEls.country.hidden = !entry.country;
+  ppdEls.country.textContent = extentCard ? extentCard.statLine : (entry.country || '');
+  ppdEls.country.hidden = !ppdEls.country.textContent;
   ppdEls.fact.textContent = item.fact || '';
   ppdEls.fact.hidden = !item.fact;
   ppdEls.addrName.textContent = item.short || '';
