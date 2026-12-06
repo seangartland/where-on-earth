@@ -2,8 +2,7 @@
 // dependency: it must be identical on every device for a given date.
 import { dayNumber, hashSeed, randomFrom } from '../daily.js';
 import { formatDailyDate, SKETCH_SHARE_LINE } from '../core/format.js';
-
-const sketchProgressionAwards = new Map();
+import { recordSketchProgressionAward } from './sketch-awards.js';
 
 export const DRAW_SEED_VERSION = 'draw-v1';
 // The worker's daily_draw_sessions storage validates seedVersion as an
@@ -192,14 +191,14 @@ export async function saveDailyDrawSession(session) {
   if (!token) return session;
   try {
     const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
-    if (response?.progressionAward) sketchProgressionAwards.set(session.date, response.progressionAward);
+    if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
     return saveLocalSession(mergeSessions(session, response?.session || response || null));
   } catch {
     // The local record is the retry queue. Try once now without letting a
     // transient account failure reject the reveal path.
     try {
       const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
-      if (response?.progressionAward) sketchProgressionAwards.set(session.date, response.progressionAward);
+      if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
       return saveLocalSession(mergeSessions(session, response?.session || response || null));
     } catch { return session; }
   }
@@ -213,7 +212,6 @@ export async function fetchDailyDrawFriends(date) {
   return response?.friends || [];
 }
 
-export function sketchProgressionAwardFor(date) { return sketchProgressionAwards.get(date) || null; }
 
 // Called by the Daily hub after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.

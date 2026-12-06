@@ -9,7 +9,7 @@ import { selectDrawTargets } from '../game/draw-selection.js';
 import { drawInkColor } from '../game/draw-ink.js';
 import { shareResult } from '../game/share.js';
 import { mountDrawFriendChips, mountDrawFriendSummary } from './daily-draw-friends.js';
-import { sketchProgressionAwardFor } from './daily-draw.js';
+import { sketchProgressionAwardFor } from './sketch-awards.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
