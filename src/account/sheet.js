@@ -3,7 +3,6 @@ import { firstSignInMerge } from './sync.js';
 import { clearAccountSession, readAccountSession, saveAccountSession } from './session.js';
 import { ACCOUNT_API } from '../core/config.js';
 import { SEAL_DISCS, SEAL_MOTIFS, avatarName, renderAvatar, sealConfig } from './avatar.js';
-import { rewardLabel } from './progression-view.mjs';
 import { bannerId } from './banners.js';
 import { DRAW_INKS, isOutlineOwned, syncDrawInk } from '../game/draw-ink.js';
 
@@ -455,14 +454,7 @@ export async function openTravelerProfile(friendId = '') {
     });
   } catch (error) { status(error.message || 'Could not load profile', true); }
 }
-function renderCabinet(profile) {
-  const panel = sheet.querySelector('.account-panel'); const earned = new Map(profile.achievements.map((item) => [item.id, item]));
-  const groups = ['consistency', 'precision', 'breadth'].map((category) => `<section class="cabinet-group"><div class="cabinet-group-head"><h3>${category}</h3><span>${profile.achievementDefinitions.filter((item) => item.category === category && earned.has(item.id)).length}/${profile.achievementDefinitions.filter((item) => item.category === category).length}</span></div>${profile.achievementDefinitions.filter((item) => item.category === category).map((item) => { const got = earned.get(item.id); const progress = item.progress ? `${item.progress.label}: ${item.progress.current} of ${item.progress.target}` : ''; return `<article class="cabinet-item ${got ? 'earned' : 'locked'}"><i aria-hidden="true"></i><div><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.condition)} · ${escapeHtml(rewardLabel(item.reward, IDENTITY_CATALOG))}</span><small>${got ? `Earned ${dateLabel(got.earnedAt)}` : progress}${item.communityPercentage ? ` · ${item.communityPercentage} earned` : ''}</small></div></article>`; }).join('')}</section>`).join('');
-  panel.dataset.view = 'cabinet';
-  panel.innerHTML = `<button class="icon-close account-cabinet-back" aria-label="Back">×</button><section class="traveler-profile cabinet"><h2>Achievement cabinet</h2>${groups}</section>`;
-  panel.querySelector('.account-cabinet-back').addEventListener('click', () => openTravelerProfile());
-}
-const IDENTITY_CATALOG = {
+export const IDENTITY_CATALOG = {
   Titles: [['traveler', 'Traveler', 'Available now'], ['window-seat', 'Window Seat', 'Choose at Level 2; both at Level 5'], ['aisle-seat', 'Aisle Seat', 'Choose at Level 2; both at Level 5'], ['day-tripper', 'Day Tripper', 'Earn First Departure'], ['weekender', 'Weekender', 'Earn One Week Abroad'], ['globetrotter', 'Globetrotter', 'Earn No Fixed Address'], ['postmarked', 'Postmarked', 'Earn Postmarked'], ['sharp-eye', 'Sharp Eye', 'Earn Sharp Eye'], ['dead-reckoner', 'Dead Reckoner', 'Earn Perfect Itinerary'], ['border-crosser', 'Border Crosser', 'Earn Border Crosser'], ['early-explorer', 'Early Explorer', 'Earn Continental Breakfast'], ['frequent-flyer', 'Frequent Flyer', 'Earn Frequent Flyer'], ['grateful-traveler', 'Grateful Traveler', 'Earn Thanksgiving 2026'], ['sleigh-captain', 'Sleigh Captain', 'Earn Christmas 2026']],
   Outline: [['ink-pink', 'Pink', 'Available now'], ['ink-orange', 'Orange', 'Available now'], ['ink-gold', 'Gold', 'Available now'], ['ink-blue', 'Blue', 'Reach Level 5'], ['ink-violet', 'Violet', 'Reach Level 10'], ['ink-lime', 'Lime', 'Earn Sharp Eye'], ['ink-red', 'Red', 'Earn Around the World']],
   Banners: [['true-navy', 'True Navy', 'Available now'], ['open-field', 'Open Field', 'Available now'], ['low-tide', 'Low Tide', 'Available now'], ['return-ticket', 'Return Ticket', 'Earn Return Ticket'], ['regular-route', 'Regular Route', 'Earn Regular Route'], ['seasoned-traveler', 'Seasoned Traveler', 'Earn Seasoned Traveler'], ['right-on-the-map', 'Right on the Map', 'Earn Right on the Map'], ['five-star-landing', 'Five-Star Landing', 'Earn Five-Star Landing'], ['high-flyer', 'High-Flyer', 'Earn High-Flyer'], ['worldly', 'Worldly', 'Earn Worldly'], ['around-the-world', 'Around the World', 'Earn Around the World'], ['harvest', 'Harvest', 'Earn Thanksgiving 2026'], ['winter-post', 'Winter Post', 'Earn Christmas 2026']],
@@ -704,13 +696,6 @@ export async function openCustomizerSheet(trigger) {
   ensureSheet();
   sheet.hidden = false;
   try { renderCustomizer(await friendApi('/v1/progression')); } catch (error) { status(error.message || 'Could not load profile', true); }
-}
-
-export async function openCabinetSheet(trigger) {
-  returnFocus = trigger || document.activeElement;
-  ensureSheet();
-  sheet.hidden = false;
-  try { renderCabinet(await friendApi('/v1/progression')); } catch (error) { status(error.message || 'Could not load profile', true); }
 }
 
 // The Passport friends section's Add friends button lands here: the sheet's

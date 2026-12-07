@@ -252,7 +252,7 @@ button { font: inherit; }
 .account-sheet { z-index: var(--z-modal); display: flex; box-sizing: border-box; overflow: auto; align-items: flex-end; padding: 54px 14px calc(env(safe-area-inset-bottom, 0px) + 14px); background: rgba(2,4,9,.78); pointer-events: auto; scrollbar-color: rgba(var(--rgb-gold),.55) transparent; }
 .account-sheet[hidden] { display: none; }
 .account-panel.settings-card { min-height: 0; max-width: 440px; padding: 30px 20px 24px; overflow: hidden; text-align: center; }
-.account-panel[data-view="account"], .account-panel[data-view="profile"], .account-panel[data-view="cabinet"], .account-panel[data-view="customize"] { --mail-paper: linear-gradient(165deg, #101a30, #0a0f1e); --mail-ink: #f5fbff; --mail-ink-2: rgba(207,230,255,.78); --mail-gold: #ffc76a; --mail-stamp: #16233f; --mail-ring: 2px solid rgba(157,211,255,.35); position: relative; border-color: rgba(var(--rgb-line),.28); background: var(--mail-paper); box-shadow: 0 18px 60px rgba(0,0,0,.52), inset 0 0 0 1px rgba(var(--rgb-line),.1); color: var(--mail-ink); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.account-panel[data-view="account"], .account-panel[data-view="profile"], .account-panel[data-view="customize"] { --mail-paper: linear-gradient(165deg, #101a30, #0a0f1e); --mail-ink: #f5fbff; --mail-ink-2: rgba(207,230,255,.78); --mail-gold: #ffc76a; --mail-stamp: #16233f; --mail-ring: 2px solid rgba(157,211,255,.35); position: relative; border-color: rgba(var(--rgb-line),.28); background: var(--mail-paper); box-shadow: 0 18px 60px rgba(0,0,0,.52), inset 0 0 0 1px rgba(var(--rgb-line),.1); color: var(--mail-ink); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .account-panel[data-view]:not([data-view="auth"]) .icon-close { color: var(--mail-ink); }
 .account-panel h2 { margin-top: 4px; font-size: 26px; }
 .account-panel[data-view="account"] .eyebrow { color: rgba(52,72,96,.62); }
@@ -312,27 +312,19 @@ button { font: inherit; }
 .traveler-stats strong { color: #1e4e9c; font-size: 18px; font-variant-numeric: tabular-nums; }
 .traveler-stats span { margin-top: 2px; color: rgba(23,62,104,.76); font-size: 10px; line-height: 1.2; }
 .traveler-stats div:last-child { grid-column: span 3; }
-.traveler-section-head, .cabinet-group-head { display: flex; justify-content: space-between; align-items: baseline; }
-.traveler-section-head h3,.cabinet h3 { margin: 0; text-transform: capitalize; }
-.traveler-section-head > span, .cabinet-group-head > span { color: #1e4e9c; font-size: var(--fs-caption); font-weight: 850; font-variant-numeric: tabular-nums; }
+.traveler-section-head { display: flex; justify-content: space-between; align-items: baseline; }
+.traveler-section-head h3 { margin: 0; text-transform: capitalize; }
+.traveler-section-head > span { color: #1e4e9c; font-size: var(--fs-caption); font-weight: 850; font-variant-numeric: tabular-nums; }
 .traveler-achievements { margin: 7px 0 0; padding: 0; border-bottom: 1px solid rgba(30,78,156,.16); list-style: none; }
-.traveler-achievements li, .cabinet-item { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 10px; align-items: center; padding: 11px 0; border-top: 1px solid rgba(30,78,156,.16); }
-.traveler-achievements i, .cabinet-item i { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border: 1px dashed rgba(30,78,156,.38); border-radius: 50%; }
-.traveler-achievements .earned i, .cabinet-item.earned i { border-style: solid; border-color: #b27c20; background: #ffcb05; }
-.traveler-achievements .earned i::after, .cabinet-item.earned i::after { width: 11px; height: 8px; background: #173e68; clip-path: polygon(0 35%, 38% 68%, 100% 0, 100% 30%, 38% 100%, 0 65%); content: ''; }
+.traveler-achievements li { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 10px; align-items: center; padding: 11px 0; border-top: 1px solid rgba(30,78,156,.16); }
+.traveler-achievements i { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border: 1px dashed rgba(30,78,156,.38); border-radius: 50%; }
+.traveler-achievements .earned i { border-style: solid; border-color: #b27c20; background: #ffcb05; }
+.traveler-achievements .earned i::after { width: 11px; height: 8px; background: #173e68; clip-path: polygon(0 35%, 38% 68%, 100% 0, 100% 30%, 38% 100%, 0 65%); content: ''; }
 .traveler-achievements strong,.traveler-achievements span { display: block; }
 .traveler-achievements span { margin-top: 2px; color: rgba(23,62,104,.72); font-size: 12px; line-height: 1.35; }
 .traveler-actions { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; margin-top: 14px; }
 .account-open-cabinet { min-height: 46px; margin: 0; border: 1px solid rgba(30,78,156,.32); border-radius: 999px; color: #1e4e9c; font-weight: 800; }
-.cabinet h2, .customizer h2 { margin: 0 42px 20px 0; color: #1e4e9c; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; letter-spacing: .02em; }
-.cabinet-group { margin-top: 24px; }
-.cabinet-group-head { padding-bottom: 7px; border-bottom: 2px solid #1e4e9c; }
-.cabinet-item { margin: 0; }
-.cabinet-item > div { display: grid; gap: 3px; }
-.cabinet-item strong { color: #173e68; }
-.cabinet-item span,.cabinet-item small { color: rgba(23,62,104,.74); font-size: 11px; line-height: 1.35; }
-.cabinet-item small { color: #875f18; font-weight: 750; }
-.cabinet-item.locked { opacity: .62; }
+.customizer h2 { margin: 0 42px 20px 0; color: #1e4e9c; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; letter-spacing: .02em; }
 .customize-kind-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 16px; border-bottom: 1px solid rgba(30,78,156,.25); }
 .customize-kind-tabs button { min-height: 44px; padding: 0 4px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: rgba(23,62,104,.7); font: inherit; font-size: var(--fs-small); font-weight: 800; }
 .customize-kind-tabs button[aria-pressed="true"] { border-color: #1e4e9c; color: #1e4e9c; }
@@ -1608,8 +1600,44 @@ body.game-passport #hud { opacity: 0; }
 .pp-paper .pp-filters-summary { color: rgba(34,53,92,.6); }
 .pp-paper .pp-empty, .pp-paper .pp-shown { color: rgba(34,53,92,.65); }
 .pp-paper .traveler-stats { border-color: rgba(30,78,156,.2); }
-.pp-paper .traveler-achievement-preview, .pp-paper .traveler-friends { margin-bottom: 22px; }
-@media (max-height: 700px) { .pp-cover { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); } .pp-cover-seal { width: 46px; height: 46px; } .pp-cover-seal svg { width: 35px; } .pp-cover [data-pp="identity"] { margin-top: 10px; } .pp-cover .pp-id-card { padding-top: 15px; padding-bottom: 17px; margin-bottom: 14px; } .pp-cover-prompt { margin-top: 8px; } .pp-page-edges button { min-height: 40px; } }
+.pp-paper .traveler-friends { margin-bottom: 22px; }
+
+/* Achievements page and modal (approved mockup, MOCKUP-ACHIEVEMENTS.html,
+   Sean 2026-12-06): the rest of the site runs dark, so the badges, the page
+   header and the modal carry the navy-and-gold identity even though the
+   page keeps the Passport's cream paper like its sibling pages. */
+.pp-ach-count { margin: 0 0 14px; color: rgba(34,53,92,.72); font-size: 13px; font-weight: 700; }
+.pp-ach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 8px; padding: 2px 1px 20px; margin: 0; list-style: none; }
+.pp-ach-badge { min-width: 0; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pp-ach-name { display: block; margin: 7px auto 0; max-width: 102px; color: #22355c; font-size: 11px; font-weight: 800; line-height: 1.15; }
+.pp-ach-badge.locked .pp-ach-name { color: #8d97a8; }
+.pp-ach-badge.secret .pp-ach-name { color: #8d97a8; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.pp-ach-medal { width: 72px; height: 72px; margin: 0 auto; display: grid; place-items: center; color: #d79e31; filter: drop-shadow(0 3px 0 rgba(40,53,60,.15)); }
+.pp-ach-badge.locked .pp-ach-medal, .pp-ach-medal.locked { color: #aeb3b6; filter: none; }
+.pp-ach-medal svg { width: 100%; height: 100%; overflow: visible; }
+.pp-ach-fill { fill: currentColor; }
+.pp-ach-deep { fill: #102a43; }
+.pp-ach-badge.locked .pp-ach-deep, .pp-ach-medal.locked .pp-ach-deep { fill: #727a7d; }
+.pp-ach-dot { fill: #faf3e1; opacity: .92; }
+.ach-modal-screen { z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); background: linear-gradient(145deg, #54798a, #25485d); }
+.ach-modal-scrim { position: absolute; inset: 0; }
+.ach-modal { position: relative; z-index: 1; width: 100%; max-width: 360px; box-sizing: border-box; padding: 20px 24px 26px; border: 1px solid #bba77f; border-radius: 18px; background: radial-gradient(circle at 50% 5%, #fffdf6, transparent 35%), #faf3e1; box-shadow: 0 15px 28px rgba(12,38,49,.3); color: #102a43; text-align: center; }
+.ach-modal .icon-close { position: absolute; z-index: 2; right: 10px; top: 10px; width: 30px; height: 30px; font-size: 20px; color: #102a43; }
+.ach-modal-eyebrow { margin: 0 38px 8px; color: #ae4b3f; font-size: 10px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
+.ach-modal .pp-ach-medal { width: 124px; height: 124px; margin: 26px auto 10px; }
+.ach-modal.is-secret .pp-ach-medal { margin-bottom: 14px; }
+.ach-modal h2 { margin: 0 20px 8px; color: #102a43; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; }
+.ach-modal.is-secret h2 { font-size: 22px; letter-spacing: .08em; text-transform: uppercase; }
+.ach-modal-condition { margin: 0 auto 17px; max-width: 245px; color: #627386; font-size: 15px; line-height: 1.35; }
+.ach-modal-progress { margin: 0 0 17px; }
+.ach-modal-progress-text { display: flex; justify-content: space-between; margin: 0 0 6px; color: #102a43; font-size: 13px; font-weight: 800; }
+.ach-modal-progress-line { height: 8px; overflow: hidden; border-radius: 9px; background: #e2e4e2; }
+.ach-modal-progress-line span { display: block; height: 100%; border-radius: 9px; background: #6d8790; }
+.ach-modal-detail { margin: 0 0 14px; border-top: 1px solid #dccba8; padding-top: 14px; text-align: left; font-size: 14px; line-height: 1.35; }
+.ach-modal-detail strong { display: block; margin-bottom: 5px; color: #102a43; }
+.ach-modal-chip { display: inline-block; border: 1px solid #d5b86c; border-radius: 999px; padding: 4px 9px; background: #fff5d7; color: #795512; font-size: 12px; font-weight: 800; }
+.ach-modal-secret-copy { margin: 0 auto; max-width: 238px; color: #627386; font-size: 15px; line-height: 1.4; }
+@media (max-height: 700px) { .pp-cover { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); } .pp-cover-seal { width: 46px; height: 46px; } .pp-cover-seal svg { width: 35px; } .pp-cover [data-pp="identity"] { margin-top: 10px; } .pp-cover .pp-id-card { padding-top: 15px; padding-bottom: 17px; margin-bottom: 14px; } .pp-cover-prompt { margin-top: 6px; } .pp-page-edges button { min-height: 37px; } }
 
 .collections-screen { box-sizing: border-box; overflow: auto; padding: calc(env(safe-area-inset-top, 0px) + 18px) 14px calc(env(safe-area-inset-bottom, 0px) + 30px); background: #03060f; color: #e6e8ee; pointer-events: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .collections-shell { width: 100%; max-width: 390px; margin: auto; }
@@ -1978,7 +2006,7 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 /* Account progression surfaces use the app's dark system while preserving
    the calling card and seal artwork as their navy and gold anchors. */
 .account-panel[data-view="account"] .eyebrow { color: rgba(var(--rgb-muted),.74); }
-.account-panel[data-view="account"] #account-title, .account-panel[data-view="cabinet"] .cabinet h2, .account-panel[data-view="customize"] .customizer h2 { color: var(--ink-hi); }
+.account-panel[data-view="account"] #account-title, .account-panel[data-view="customize"] .customizer h2 { color: var(--ink-hi); }
 .account-panel[data-view="account"] .account-friends, .account-panel[data-view="account"] .account-friends-list, .account-panel[data-view="account"] .account-friend { border-color: rgba(var(--rgb-line),.18); }
 .account-panel[data-view="account"] .account-friends h3, .account-panel[data-view="account"] .account-name-form label, .account-panel[data-view="account"] .account-share-row strong { color: var(--ink-hi); }
 .account-panel[data-view="account"] .account-inline-edit input { border-color: rgba(var(--rgb-line),.3); background: #0d1526; color: var(--ink-hi); }
@@ -1986,20 +2014,16 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .account-panel[data-view="account"] .account-share-row { border-color: rgba(var(--rgb-line),.24); background: rgba(var(--rgb-line),.08); }
 .account-panel[data-view="account"] .account-share-row small, .account-panel[data-view="account"] .account-small-print, .account-panel[data-view="account"] .account-signout { color: var(--mail-ink-2); }
 .account-panel[data-view="account"] .primary, .account-panel[data-view="profile"] .primary, .account-panel[data-view="customize"] .primary, .account-panel[data-view="account"] .account-done { border: 1px solid rgba(var(--rgb-line),.36); background: #16233f; color: var(--ink-btn); box-shadow: 0 8px 22px rgba(0,0,0,.25); }
-.account-panel[data-view="profile"] .traveler-profile, .account-panel[data-view="cabinet"] .traveler-profile, .account-panel[data-view="customize"] .traveler-profile { color: var(--ink-body); }
+.account-panel[data-view="profile"] .traveler-profile, .account-panel[data-view="customize"] .traveler-profile { color: var(--ink-body); }
 .account-panel[data-view="profile"] .traveler-stats { border-color: rgba(var(--rgb-line),.25); }
 .account-panel[data-view="profile"] .traveler-stats div + div, .account-panel[data-view="profile"] .traveler-stats div:nth-child(n+4), .account-panel[data-view="profile"] .traveler-achievements, .account-panel[data-view="profile"] .traveler-achievements li { border-color: rgba(var(--rgb-line),.18); }
 .account-panel[data-view="profile"] .traveler-stats strong { color: var(--ink-hi); }
 .account-panel[data-view="profile"] .traveler-stats span, .account-panel[data-view="profile"] .traveler-achievements span { color: rgba(var(--rgb-muted),.78); }
-.account-panel[data-view="profile"] .traveler-section-head > span, .account-panel[data-view="cabinet"] .cabinet-group-head > span { color: var(--gold); }
-.account-panel[data-view="profile"] .traveler-achievements i, .account-panel[data-view="cabinet"] .cabinet-item i { border-color: rgba(var(--rgb-line),.48); }
-.account-panel[data-view="profile"] .traveler-achievements .earned i, .account-panel[data-view="cabinet"] .cabinet-item.earned i { border-color: var(--mail-gold); }
+.account-panel[data-view="profile"] .traveler-section-head > span { color: var(--gold); }
+.account-panel[data-view="profile"] .traveler-achievements i { border-color: rgba(var(--rgb-line),.48); }
+.account-panel[data-view="profile"] .traveler-achievements .earned i { border-color: var(--mail-gold); }
 .account-panel[data-view="profile"] .traveler-actions .account-open-cabinet.text-button { border: 1px solid rgba(var(--rgb-line),.36); background: #16233f; color: var(--ink-btn); text-decoration: none; }
-.account-panel[data-view="profile"] .account-profile-back.icon-close, .account-panel[data-view="cabinet"] .account-cabinet-back.icon-close, .account-panel[data-view="customize"] .account-customize-back.icon-close { color: var(--ink-hi); }
-.account-panel[data-view="cabinet"] .cabinet-group-head { border-color: rgba(var(--rgb-line),.5); }
-.account-panel[data-view="cabinet"] .cabinet-item { border-color: rgba(var(--rgb-line),.18); }
-.account-panel[data-view="cabinet"] .cabinet-item strong { color: var(--ink-hi); }
-.account-panel[data-view="cabinet"] .cabinet-item span, .account-panel[data-view="cabinet"] .cabinet-item small { color: rgba(var(--rgb-muted),.78); }
+.account-panel[data-view="profile"] .account-profile-back.icon-close, .account-panel[data-view="customize"] .account-customize-back.icon-close { color: var(--ink-hi); }
 .account-panel[data-view="customize"] .customize-kind-tabs { border-color: rgba(var(--rgb-line),.28); }
 .account-panel[data-view="customize"] .customize-kind-tabs button { color: rgba(var(--rgb-muted),.78); }
 .account-panel[data-view="customize"] .customize-kind-tabs button[aria-pressed="true"] { border-color: var(--gold); color: var(--ink-hi); }

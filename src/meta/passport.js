@@ -18,10 +18,11 @@ import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn } from '../account/session.js';
 import { listFriends, progression } from '../account/friends.js';
 import { bannerId } from '../account/banners.js';
-import { renderXpBar } from '../account/progression-view.mjs';
+import { renderXpBar, rewardLabel } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
 import { extentPostcardFor } from './extent-postcards.js';
 import { mountSketchGallery } from './daily-sketch-gallery.js';
+import { achievementBadgeSvg, achievementModalViewModel, isSecretHidden } from './achievement-badges.mjs';
 
 let host = null;
 const PASSPORT_STAMPS = 5; // recent photo stamps
@@ -670,41 +671,57 @@ function hasRealPhoto(item) {
 
 // ---------------------------------------------------------------------------
 // The fold (Sean, 2026-12-06): the traveler profile lives in the Passport.
-// The identity section heads the screen (seal, name, title, level, XP bar,
-// Customize), followed by the stats grid and an achievements preview; the
-// friends list sits at the bottom. Customize and the cabinet still open in
-// the account sheet and return here. Friend profiles keep their own sheet
-// page. Signed-out players simply get no identity or friends sections.
+// The identity section heads the cover (seal, name, title, level, XP bar,
+// Customize). The Record page carries only the 7-stat grid, and Achievements
+// is its own paged book page (Sean, 2026-12-06, splitting it out of Record;
+// see NOTE-PAGE.md), reachable from the cover's fifth page edge. Customize
+// still opens in the account sheet and returns here; the achievement cabinet
+// is gone, folded into the Achievements page. Friend profiles keep their own
+// sheet page and their own achievements list. Signed-out players simply get
+// no identity, achievements, or friends sections.
 // ---------------------------------------------------------------------------
 
 function ppEsc(value) {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+function ppDateLabel(ts) {
+  return ts ? new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+}
+
+// Set once an Achievements fetch succeeds (renderPassportIdentity); the
+// Unlocks chip's player words need it (rewardLabel + IDENTITY_CATALOG).
+let identityCatalog = null;
+// The Achievements page's own data, for the modal a badge tap opens.
+let achievementsState = { definitions: [], earned: new Map() };
+
 async function renderPassportIdentity() {
   const box = ppEls?.identity;
   if (!box) return;
-  if (!ACCOUNTS_ENABLED || !isSignedIn()) { box.innerHTML = ''; if (ppEls.friends) ppEls.friends.innerHTML = ''; return; }
+  if (!ACCOUNTS_ENABLED || !isSignedIn()) {
+    box.innerHTML = '';
+    if (ppEls.friends) ppEls.friends.innerHTML = '';
+    if (ppEls.achievements) { ppEls.achievements.innerHTML = ''; ppEls.achCount.textContent = ''; ppEls.edgeAchievements.textContent = ''; }
+    return;
+  }
   try {
     const profile = await progression();
     if (!profile) { box.innerHTML = ''; return; }
     const sheet = await import('../account/sheet.js');
+    identityCatalog = sheet.IDENTITY_CATALOG;
     const earned = new Map((profile.achievements || []).map((item) => [item.id, item]));
     const definitions = profile.achievementDefinitions || [];
-    const recent = definitions.filter((item) => earned.has(item.id))
-      .sort((a, b) => (earned.get(b.id)?.earnedAt || 0) - (earned.get(a.id)?.earnedAt || 0)).slice(0, 3);
     const stats = profile.stats || {};
     const statRows = [['Dailies played', stats.dailies], ['Average Daily score', stats.averageScore], ['Best Daily score', stats.bestScore], ['Bullseyes', stats.bullseyes], ['Postcards', stats.postcards], ['Best streak', stats.bestStreak], ['Countries visited', stats.countries]];
-    const dateLabel = (ts) => ts ? new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     box.innerHTML = `<div class="traveler-card pp-id-card" data-card="${ppEsc(bannerId(profile.loadout?.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${Number(profile.level) || 1}</p><h2 class="pp-id-name"></h2><p class="traveler-title pp-id-title"></p></div><button class="account-customize" type="button">Customize</button></div>
     <div class="profile-xp">${renderXpBar(profile, { compact: true, seal: false })}</div>`;
-    ppEls.record.innerHTML = `<p class="pp-page-eyebrow">Your travel record</p><div class="traveler-stats pp-stats">${statRows.map(([label, value]) => `<div><strong>${Number(value || 0).toLocaleString()}</strong><span>${label}</span></div>`).join('')}</div>
-    <section class="traveler-achievement-preview"><div class="traveler-section-head"><h3>Achievements</h3><span>${earned.size}/${definitions.length}</span></div><ul class="traveler-achievements">${recent.length ? recent.map((item) => `<li class="earned"><i aria-hidden="true"></i><div><strong>${ppEsc(item.name)}</strong><span>Earned ${dateLabel(earned.get(item.id)?.earnedAt)}</span></div></li>`).join('') : '<li class="locked"><i aria-hidden="true"></i><div><span>No achievements yet. Finish a Daily to earn your first.</span></div></li>'}</ul><div class="traveler-actions"><button class="text-button pp-open-cabinet" type="button">View cabinet</button></div></section>`;
+    ppEls.record.innerHTML = `<p class="pp-page-eyebrow">Your travel record</p><div class="traveler-stats pp-stats">${statRows.map(([label, value]) => `<div><strong>${Number(value || 0).toLocaleString()}</strong><span>${label}</span></div>`).join('')}</div>`;
     box.querySelector('.pp-id-name').textContent = profile.displayName || '';
     box.querySelector('.pp-id-title').textContent = sheet.titleNameFor(profile.loadout);
     box.querySelector('.traveler-avatar').append(renderAvatar(profile.loadout?.avatar, 80, { name: profile.displayName, level: profile.level }));
     box.querySelector('.account-customize')?.addEventListener('click', (event) => sheet.openCustomizerSheet(event.currentTarget));
-    ppEls.record.querySelector('.pp-open-cabinet')?.addEventListener('click', (event) => sheet.openCabinetSheet(event.currentTarget));
+    renderAchievementsPage(definitions, earned);
+    ppEls.edgeAchievements.textContent = `${earned.size.toLocaleString()} / ${definitions.length.toLocaleString()}`;
   } catch { box.innerHTML = ''; }
   renderPassportFriends();
 }
@@ -730,6 +747,68 @@ async function renderPassportFriends() {
     box.querySelector('.pp-add-friends')?.addEventListener('click', (event) => sheet.openFriendsSheet(event.currentTarget));
     ppEls.edgeFriends.textContent = friends.length.toLocaleString();
   } catch { box.innerHTML = ''; }
+}
+
+// ---------------------------------------------------------------------------
+// Achievements: its own paged-book page (Sean, 2026-12-06), a 3-column badge
+// grid built straight from profile.achievementDefinitions and the earned
+// set. perfect-itinerary and around-the-world are secret while unearned
+// (achievement-badges.mjs's isSecretHidden); every other badge always shows
+// its real name and category frame. Tapping any badge opens the modal.
+// ---------------------------------------------------------------------------
+
+function renderAchievementsPage(definitions, earned) {
+  achievementsState = { definitions, earned };
+  ppEls.achCount.textContent = `${earned.size} of ${definitions.length} earned`;
+  ppEls.achievements.innerHTML = definitions.map((def) => {
+    const got = earned.get(def.id);
+    const hidden = isSecretHidden(def.id, got);
+    const name = hidden ? 'Secret' : def.name;
+    const label = hidden ? 'Secret achievement, not yet earned' : `${def.name}, ${got ? 'earned' : 'not yet earned'}`;
+    const classes = ['pp-ach-badge', got ? '' : 'locked', hidden ? 'secret' : ''].filter(Boolean).join(' ');
+    return `<article class="${classes}" data-ach-id="${ppEsc(def.id)}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${ppEsc(label)}"><div class="pp-ach-medal">${achievementBadgeSvg(def.category, def.id, Boolean(got))}</div><span class="pp-ach-name">${ppEsc(name)}</span></article>`;
+  }).join('');
+}
+
+let amEls;
+let amScreen;
+let amReturnFocus;
+
+async function openAchievementModal(id) {
+  const def = achievementsState.definitions.find((item) => item.id === id);
+  if (!def) return;
+  const got = achievementsState.earned.get(id);
+  const view = achievementModalViewModel(def, got);
+  amEls.medal.innerHTML = achievementBadgeSvg(def.category, id, Boolean(got));
+  amEls.medal.classList.toggle('locked', !got);
+  amEls.card.classList.toggle('is-secret', view.secret);
+  amEls.eyebrow.textContent = view.eyebrow;
+  amEls.name.textContent = view.name;
+  amEls.condition.hidden = !view.showCondition;
+  amEls.condition.textContent = view.condition;
+  amEls.progressWrap.hidden = !view.showProgress;
+  if (view.showProgress) {
+    amEls.progressText.textContent = view.progressText;
+    amEls.progressFill.style.width = `${view.progressPercent}%`;
+  }
+  amEls.unlocksWrap.hidden = !view.showUnlocks;
+  if (view.showUnlocks) {
+    const sheet = identityCatalog ? null : await import('../account/sheet.js');
+    amEls.unlocks.textContent = rewardLabel(def.reward, identityCatalog || sheet.IDENTITY_CATALOG);
+  }
+  amEls.earnedWrap.hidden = !view.showEarned;
+  if (view.showEarned) amEls.earnedDate.textContent = ppDateLabel(view.earnedAt);
+  amEls.secretCopy.hidden = !view.secretCopy;
+  if (view.secretCopy) amEls.secretCopy.textContent = view.secretCopy;
+  amReturnFocus = document.activeElement;
+  amScreen.hidden = false;
+  amEls.close.focus();
+}
+
+function closeAchievementModal() {
+  if (amScreen.hidden) return;
+  amScreen.hidden = true;
+  amReturnFocus?.focus();
 }
 
 let passportReturn = null;
@@ -1437,6 +1516,7 @@ export function initPassport(main) {
         <button type="button" data-pp-open="sketch"><span>Sketch <b>›</b></span><small data-pp="edge-sketch">0 played</small></button>
         <button type="button" data-pp-open="friends"><span>Friends <b>›</b></span><small data-pp="edge-friends">0</small></button>
         <button type="button" data-pp-open="record"><span>Record <b>›</b></span><small>7 stats</small></button>
+        <button type="button" data-pp-open="achievements"><span>Achievements <b>›</b></span><small data-pp="edge-achievements"></small></button>
       </nav>
     </section>
     <section class="pp-paper pp-page" data-pp-page="postcards" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Postcards</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport collection</p><p class="pp-pack-progress" data-pp="pack-progress"></p><div class="pp-progress" data-pp="progress"></div><div data-pp="shelf-view">
@@ -1450,6 +1530,7 @@ export function initPassport(main) {
     <section class="pp-paper pp-page" data-pp-page="sketch" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Sketch</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Your sketch gallery</p><div data-pp="sketch"></div></section>
     <section class="pp-paper pp-page" data-pp-page="friends" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Friends</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Travel companions</p><div data-pp="friends"></div></section>
     <section class="pp-paper pp-page" data-pp-page="record" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Record</h2><button class="icon-close" aria-label="Close passport">×</button></header><div data-pp="record"></div></section>
+    <section class="pp-paper pp-page" data-pp-page="achievements" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Achievements</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport</p><p class="pp-ach-count" data-pp="ach-count"></p><div class="pp-ach-grid" data-pp="achievements"></div></section>
   </div>`;
   document.getElementById('game').appendChild(passportScreen);
   host.passportScreenEl = passportScreen;
@@ -1464,9 +1545,12 @@ export function initPassport(main) {
     friends: passportScreen.querySelector('[data-pp="friends"]'),
     sketch: passportScreen.querySelector('[data-pp="sketch"]'),
     record: passportScreen.querySelector('[data-pp="record"]'),
+    achievements: passportScreen.querySelector('[data-pp="achievements"]'),
+    achCount: passportScreen.querySelector('[data-pp="ach-count"]'),
     edgePostcards: passportScreen.querySelector('[data-pp="edge-postcards"]'),
     edgeSketch: passportScreen.querySelector('[data-pp="edge-sketch"]'),
     edgeFriends: passportScreen.querySelector('[data-pp="edge-friends"]'),
+    edgeAchievements: passportScreen.querySelector('[data-pp="edge-achievements"]'),
     pages: Object.fromEntries([...passportScreen.querySelectorAll('.pp-page')].map((page) => [page.dataset.ppPage, page])),
   };
   ppShelf = ppDex(ppEls.shelfView, { tab: 'shelf', noun: 'locations', sentinel: 'shelf-sentinel', dex: 'dex', statusKey: PP_STATUS_KEY });
@@ -1568,8 +1652,68 @@ export function initPassport(main) {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || passportScreen.hidden) return;
     if (ppOpenFiltersDex()) { closePassportFilters(); return; }
+    if (!amScreen.hidden) return; // the achievement modal's own capturing handler closes it first
     closePassport();
   });
+
+  ppEls.achievements.addEventListener('click', (event) => {
+    const badge = event.target.closest('.pp-ach-badge');
+    if (badge) openAchievementModal(badge.dataset.achId);
+  });
+  ppEls.achievements.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const badge = event.target.closest('.pp-ach-badge');
+    if (!badge) return;
+    event.preventDefault();
+    openAchievementModal(badge.dataset.achId);
+  });
+
+  amScreen = document.createElement('section');
+  amScreen.className = 'screen ach-modal-screen';
+  amScreen.hidden = true;
+  amScreen.innerHTML = `
+  <div class="ach-modal-scrim" data-am="scrim"></div>
+  <article class="ach-modal" role="dialog" aria-modal="true" aria-labelledby="ach-modal-name">
+    <button class="icon-close" aria-label="Close achievement" data-am="close">×</button>
+    <p class="ach-modal-eyebrow" data-am="eyebrow"></p>
+    <div class="ach-modal-medal pp-ach-medal" data-am="medal"></div>
+    <h2 id="ach-modal-name" data-am="name"></h2>
+    <p class="ach-modal-condition" data-am="condition"></p>
+    <div class="ach-modal-progress" data-am="progress-wrap" hidden>
+      <p class="ach-modal-progress-text"><span>Progress</span><span data-am="progress-text"></span></p>
+      <div class="ach-modal-progress-line"><span data-am="progress-fill"></span></div>
+    </div>
+    <div class="ach-modal-detail" data-am="unlocks-wrap" hidden><strong>Unlocks</strong><span class="ach-modal-chip" data-am="unlocks"></span></div>
+    <div class="ach-modal-detail" data-am="earned-wrap" hidden><strong>Earned</strong><span data-am="earned-date"></span></div>
+    <p class="ach-modal-secret-copy" data-am="secret-copy" hidden></p>
+  </article>`;
+  document.getElementById('game').appendChild(amScreen);
+  amEls = {
+    scrim: amScreen.querySelector('[data-am="scrim"]'),
+    card: amScreen.querySelector('.ach-modal'),
+    close: amScreen.querySelector('[data-am="close"]'),
+    eyebrow: amScreen.querySelector('[data-am="eyebrow"]'),
+    medal: amScreen.querySelector('[data-am="medal"]'),
+    name: amScreen.querySelector('[data-am="name"]'),
+    condition: amScreen.querySelector('[data-am="condition"]'),
+    progressWrap: amScreen.querySelector('[data-am="progress-wrap"]'),
+    progressText: amScreen.querySelector('[data-am="progress-text"]'),
+    progressFill: amScreen.querySelector('[data-am="progress-fill"]'),
+    unlocksWrap: amScreen.querySelector('[data-am="unlocks-wrap"]'),
+    unlocks: amScreen.querySelector('[data-am="unlocks"]'),
+    earnedWrap: amScreen.querySelector('[data-am="earned-wrap"]'),
+    earnedDate: amScreen.querySelector('[data-am="earned-date"]'),
+    secretCopy: amScreen.querySelector('[data-am="secret-copy"]'),
+  };
+  amEls.close.addEventListener('click', () => closeAchievementModal());
+  amEls.scrim.addEventListener('click', () => closeAchievementModal());
+  // Capture on window so Escape closes the modal before the passport's own
+  // Escape handler (on document) can close the whole passport underneath it.
+  window.addEventListener('keydown', (e) => {
+    if (amScreen.hidden || e.key !== 'Escape') return;
+    e.stopPropagation();
+    closeAchievementModal();
+  }, true);
 
   collectionsScreen = document.createElement('section');
   collectionsScreen.className = 'screen collections-screen';
