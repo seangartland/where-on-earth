@@ -34,7 +34,6 @@ const DEFS = [
   ['tour-guide', 'consistency', 'Tour Guide', 'Refer 5 friends', null, [0, 5, 'Referrals']],
   ['holiday-santa', 'seasonal', 'Holiday Hat', 'Complete a Daily December 20-26', 'topper:santa-hat', [0, 0, 'Progress']],
   ['holiday-antlers', 'seasonal', 'Holiday Antlers', 'Complete a Daily December 20-26', 'topper:antlers', [0, 0, 'Progress']],
-  ['thanksgiving-2026-leaf-cluster', 'seasonal', 'Thanksgiving 2026: Leaf Cluster', 'Complete a Daily November 25-29', null, [0, 0, 'Progress']],
   ['thanksgiving-2026-harvest', 'seasonal', 'Thanksgiving 2026: Harvest', 'Complete a Daily November 25-29', 'card:harvest', [0, 0, 'Progress']],
   ['thanksgiving-2026-grateful-traveler', 'seasonal', 'Thanksgiving 2026: Grateful Traveler', 'Complete a Daily November 25-29', 'title:grateful-traveler', [0, 0, 'Progress']],
   ['christmas-2026-winter-post', 'seasonal', 'Christmas 2026: Winter Post', 'Complete a Daily December 20-26', 'card:winter-post', [0, 0, 'Progress']],
