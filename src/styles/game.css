@@ -924,26 +924,33 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 }
 .home-panels > button:not(:disabled):active { transform: scale(.98); }
 
-/* Tiered home panels (Sean, 2026-12-06, approved from the faithful mockups):
-   Daily is a wide hero carrying today's state, Packs and Practice pair
-   below it at half width, and the globe slice continues across the pair. */
-.home-panels { flex-wrap: wrap; }
-.home-panels #play-button { flex: 1 1 100%; height: 158px; }
+/* Vertical Passport row (Sean, 2026-12-06, supersedes the side-by-side tier
+   above): Daily stays a wide hero; Packs and Practice stack in a left
+   column and the Passport becomes a portrait card spanning their combined
+   height in the right column, proportioned like a real passport (about
+   0.70 width to height). A grid, not flex, so Packs and Practice keep
+   their plain button-cell placement while the Passport gets its own
+   column and a two-row span. */
+.home-panels { display: grid; grid-template-columns: 1fr auto; }
+.home-panels #play-button { grid-column: 1 / -1; height: 158px; }
 .home-panels #play-button .panel-slice { left: 0; width: 100%; object-position: 50% 42%; }
 .home-panels #play-button .mode-name { font-size: 23px; }
 .home-panels #play-button .mode-desc { min-height: 0; }
-.home-panels #pack-button, .home-panels #survival-hub-button { height: 132px; }
-.home-panels #pack-button .panel-slice, .home-panels #survival-hub-button .panel-slice { width: calc(200% + var(--pg)); }
-.home-panels #pack-button .panel-slice { left: 0; }
-.home-panels #survival-hub-button .panel-slice { left: calc(-100% - var(--pg)); }
+.home-panels #pack-button { grid-column: 1; grid-row: 2; height: 105px; }
+.home-panels #survival-hub-button { grid-column: 1; grid-row: 3; height: 105px; }
+/* Stacking breaks the old side-by-side slice offset math (it assumed two
+   columns sharing one row), so each panel now crops its own simple cover
+   slice instead of reading as one continuous image across the pair. */
+.home-panels #pack-button .panel-slice, .home-panels #survival-hub-button .panel-slice { left: 0; width: 100%; object-position: 50% 40%; }
 .home-panels .panel-packobj { height: 84px; top: 6px; }
+.home-panels > .passport { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; justify-content: space-between; width: 155px; margin: 0; }
 
-/* Short screens (Sean, 2026-12-06): the hero and the pair give back 30px
+/* Short screens (Sean, 2026-12-06): the hero and the stack give back height
    so the title keeps its top padding at 700px tall. */
 @media (max-height: 720px) {
   .start-screen .home-panels { margin-top: 16px; }
   .home-panels #play-button { height: 140px; }
-  .home-panels #pack-button, .home-panels #survival-hub-button { height: 120px; }
+  .home-panels #pack-button, .home-panels #survival-hub-button { height: 92px; }
   .home-panels .panel-packobj { height: 72px; }
 }
 
@@ -967,7 +974,10 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .start-screen .passport { min-height: 0; padding: 16px 16px 18px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
 .start-screen .passport::before { position: absolute; inset: 6px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; content: ''; pointer-events: none; }
 /* Passport gap (Sean, 2026-12-06): the gutter above the Passport joins the
-   10px rhythm used elsewhere in the card stack. */
+   10px rhythm used elsewhere in the card stack. The default home now seats
+   the Passport inside the mode-buttons grid (its own margin is 0, set with
+   the vertical row rules above); this direct-child rule only still reaches
+   the recs variant, where the card remains a block below the grid. */
 .start-screen > .passport { margin-top: 10px; }
 .passport-cover { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #e7bf72; }
 .passport-seal { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
