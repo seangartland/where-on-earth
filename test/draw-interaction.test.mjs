@@ -49,6 +49,12 @@ test('draw repositioning reprojects both working and completed geographic shapes
   assert.match(mainSource, /setGlobeQuaternion\(globe, state\.yaw, state\.pitch\);\s*refreshDrawPreview\(\);/);
 });
 
+test('draw rounds start in Move with controls visible and ready to enter Draw', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(interactionSource, /export function beginDrawInteraction\(\{ clue, round, submit \}\) \{[\s\S]*?state\.drawInk = false[\s\S]*?clear\(\);[\s\S]*?setControlsVisible\(true\);/);
+  assert.match(interactionSource, /function clear\(\) \{[\s\S]*?state\.drawInk = false;[\s\S]*?setMoveLabel\('Draw', 'Draw'\);[\s\S]*?ui\.controlMessage\.textContent = 'Position the globe, then tap Draw\.';/);
+});
+
 test('draw controls use one action row and keep the floating message hidden while open', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

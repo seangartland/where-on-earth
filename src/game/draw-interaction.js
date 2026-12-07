@@ -119,9 +119,11 @@ function syncButtons() {
 function clear() {
   completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
-  ui.message.textContent = state.drawInk ? 'Draw one closed loop.' : 'Position the globe, then tap Draw.';
+  state.drawInk = false;
+  setMoveLabel('Draw', 'Draw');
+  ui.message.textContent = 'Position the globe, then tap Draw.';
   ui.message.classList.remove('warning');
-  ui.controlMessage.textContent = 'Draw one closed loop.';
+  ui.controlMessage.textContent = 'Position the globe, then tap Draw.';
   ui.controlMessage.classList.remove('warning');
   syncButtons();
 }
@@ -151,9 +153,8 @@ export function renderStoredDrawPath(vectors = []) {
 export function beginDrawInteraction({ clue, round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();
-  setMoveLabel('Move', 'Move globe');
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
-  ui.root.hidden = false; ui.draw.hidden = false; setControlsVisible(false);
+  ui.root.hidden = false; setControlsVisible(true);
 }
 
 export function endDrawInteraction() {
@@ -163,11 +164,10 @@ export function endDrawInteraction() {
 export function initDrawInteraction() {
   ui = {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), round: document.getElementById('draw-round'),
-    draw: document.getElementById('draw-start'), controls: document.getElementById('draw-controls'),
+    controls: document.getElementById('draw-controls'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), closeFg: document.getElementById('draw-close-fg'), start: document.getElementById('draw-start-point'),
   };
-  ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; setControlsVisible(true); setMessage('Draw one closed loop.'); });
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;
     if (state.drawInk) {
