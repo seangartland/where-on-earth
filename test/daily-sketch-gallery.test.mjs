@@ -21,7 +21,7 @@ test('Sketch gallery has an empty model and frames ink with the true outline', (
 test('Passport mounts the Sketch gallery and its empty state links to Daily', () => {
   const passport = readFileSync(new URL('../src/meta/passport.js', import.meta.url), 'utf8');
   const gallery = readFileSync(new URL('../src/meta/daily-sketch-gallery.js', import.meta.url), 'utf8');
-  assert.match(passport, /mountSketchGallery\(ppEls\.shelfView\.querySelector\('\[data-pp="dex"\]'\)\)/);
+  assert.match(passport, /mountSketchGallery\(ppEls\.sketch\)/);
   assert.match(gallery, /Play today\\'s Sketch in/);
   assert.match(gallery, /openDailyHub/);
 });

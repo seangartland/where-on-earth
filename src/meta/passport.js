@@ -595,6 +595,7 @@ function renderPassportPage(held = null) {
   const data = passportPackSections(host.locations, host.landmarks || [], host.passport.visits, host.passport.meta);
   const cardNumbers = packCardNumberMap(host.locations, host.landmarks || []);
   ppEls.packProgress.textContent = `${data.collected.toLocaleString()} / ${data.total.toLocaleString()} pack postcards collected`;
+  ppEls.edgePostcards.textContent = `${data.collected.toLocaleString()} / ${data.total.toLocaleString()}`;
   const frag = document.createDocumentFragment();
   const addSection = ({ type, name, art, ink, glow, items, collected, total }, packSection = true) => {
     const section = document.createElement('section');
@@ -645,7 +646,11 @@ function renderPassportPage(held = null) {
     items: data.everythingElse, collected: data.everythingElse.length,
   }, false);
   ppShelf.els.dex.replaceChildren(frag);
-  mountSketchGallery(ppEls.shelfView.querySelector('[data-pp="dex"]'));
+  ppEls.sketch.replaceChildren();
+  mountSketchGallery(ppEls.sketch).then((gallery) => {
+    const count = gallery?.querySelectorAll('.sketch-gallery-entry').length || 0;
+    ppEls.edgeSketch.textContent = `${count} played`;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -692,14 +697,14 @@ async function renderPassportIdentity() {
     const statRows = [['Dailies played', stats.dailies], ['Average Daily score', stats.averageScore], ['Best Daily score', stats.bestScore], ['Bullseyes', stats.bullseyes], ['Postcards', stats.postcards], ['Best streak', stats.bestStreak], ['Countries visited', stats.countries]];
     const dateLabel = (ts) => ts ? new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     box.innerHTML = `<div class="traveler-card pp-id-card" data-card="${ppEsc(bannerId(profile.loadout?.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${Number(profile.level) || 1}</p><h2 class="pp-id-name"></h2><p class="traveler-title pp-id-title"></p></div><button class="account-customize" type="button">Customize</button></div>
-    <div class="profile-xp">${renderXpBar(profile)}<p>${Number(profile.totalXp || 0).toLocaleString()} XP total</p><p class="profile-xp-explainer">Earn XP in the Daily. The closer your guesses, the more you earn.</p></div>
-    <div class="traveler-stats pp-stats">${statRows.map(([label, value]) => `<div><strong>${Number(value || 0).toLocaleString()}</strong><span>${label}</span></div>`).join('')}</div>
+    <div class="profile-xp">${renderXpBar(profile, { compact: true, seal: false })}</div>`;
+    ppEls.record.innerHTML = `<p class="pp-page-eyebrow">Your travel record</p><div class="traveler-stats pp-stats">${statRows.map(([label, value]) => `<div><strong>${Number(value || 0).toLocaleString()}</strong><span>${label}</span></div>`).join('')}</div>
     <section class="traveler-achievement-preview"><div class="traveler-section-head"><h3>Achievements</h3><span>${earned.size}/${definitions.length}</span></div><ul class="traveler-achievements">${recent.length ? recent.map((item) => `<li class="earned"><i aria-hidden="true"></i><div><strong>${ppEsc(item.name)}</strong><span>Earned ${dateLabel(earned.get(item.id)?.earnedAt)}</span></div></li>`).join('') : '<li class="locked"><i aria-hidden="true"></i><div><span>No achievements yet. Finish a Daily to earn your first.</span></div></li>'}</ul><div class="traveler-actions"><button class="text-button pp-open-cabinet" type="button">View cabinet</button></div></section>`;
     box.querySelector('.pp-id-name').textContent = profile.displayName || '';
     box.querySelector('.pp-id-title').textContent = sheet.titleNameFor(profile.loadout);
     box.querySelector('.traveler-avatar').append(renderAvatar(profile.loadout?.avatar, 80, { name: profile.displayName, level: profile.level }));
     box.querySelector('.account-customize')?.addEventListener('click', (event) => sheet.openCustomizerSheet(event.currentTarget));
-    box.querySelector('.pp-open-cabinet')?.addEventListener('click', (event) => sheet.openCabinetSheet(event.currentTarget));
+    ppEls.record.querySelector('.pp-open-cabinet')?.addEventListener('click', (event) => sheet.openCabinetSheet(event.currentTarget));
   } catch { box.innerHTML = ''; }
   renderPassportFriends();
 }
@@ -723,10 +728,24 @@ async function renderPassportFriends() {
       row.addEventListener('click', () => sheet.openFriendProfile(friend.friendId, row));
     });
     box.querySelector('.pp-add-friends')?.addEventListener('click', (event) => sheet.openFriendsSheet(event.currentTarget));
+    ppEls.edgeFriends.textContent = friends.length.toLocaleString();
   } catch { box.innerHTML = ''; }
 }
 
 let passportReturn = null;
+let activePassportPage = 'cover';
+
+function openPassportPage(name, focus = true) {
+  activePassportPage = name;
+  passportScreen.dataset.page = name;
+  passportScreen.querySelectorAll('.pp-page').forEach((page) => {
+    const active = page.dataset.ppPage === name;
+    page.classList.toggle('is-active', active);
+    page.setAttribute('aria-hidden', String(!active));
+    if (active) page.scrollTop = 0;
+  });
+  if (focus) passportScreen.querySelector(`.pp-page[data-pp-page="${name}"] .pp-page-back, .pp-page[data-pp-page="${name}"] .icon-close`)?.focus({ preventScroll: true });
+}
 
 export function openPassport(returnTo = passportReturn, held = null) {
   passportReturn = typeof returnTo === 'function' ? returnTo : null;
@@ -737,7 +756,7 @@ export function openPassport(returnTo = passportReturn, held = null) {
   passportScreen.hidden = false;
   document.body.className = 'game-passport';
   window.__canGuess = false;
-  passportScreen.scrollTop = 0;
+  openPassportPage('cover', false);
   ppEls.close.focus();
 }
 
@@ -766,7 +785,8 @@ export function openPackPlacement(type, cards, returnTo) {
   if (!steps.length) { openPassport(returnTo); return; }
   for (const pack of [...PASSPORT_PACKS, { type: 'everything-else' }]) ppPackOpen.set(pack.type, pack.type === type);
   openPassport(returnTo, new Map(steps.map((step) => [step.id, step])));
-  playPackPlacement({ scroller: passportScreen, steps, onEnd: () => ppEls.close.focus({ preventScroll: true }) });
+  openPassportPage('postcards', false);
+  playPackPlacement({ scroller: ppEls.pages.postcards, steps, onEnd: () => ppEls.close.focus({ preventScroll: true }) });
 }
 
 function closePassport(refocus = true) {
@@ -1406,39 +1426,48 @@ export function initPassport(main) {
   passportScreen.className = 'screen stats-screen passport-screen';
   passportScreen.hidden = true;
   passportScreen.innerHTML = `
-  <div class="pp-card glass" role="dialog" aria-modal="true" aria-labelledby="pp-title">
-    <button class="icon-close" aria-label="Close passport">×</button>
-    <div class="pp-stick-sentinel"></div>
-    <div class="pp-header-row">
-      <h2 id="pp-title" class="logotype">Your passport</h2>
-      <div class="pp-header-actions">
-        <button class="pp-share-icon" data-pp="collections" aria-label="View collections" hidden>🛡</button>
-      </div>
-    </div>
-    <div data-pp="identity"></div>
-    <p class="pp-pack-progress" data-pp="pack-progress"></p>
-    <div class="pp-progress" data-pp="progress"></div>
-    <div data-pp="shelf-view">
+  <div class="pp-book" role="dialog" aria-modal="true" aria-labelledby="pp-title">
+    <section class="pp-cover pp-page is-active" data-pp-page="cover">
+      <button class="icon-close" aria-label="Close passport">×</button>
+      <header class="pp-cover-head"><span class="pp-cover-seal" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4.6 4.6 22 0 26M20 7c-4.6 4.6-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span><h2 id="pp-title" class="passport-wordmark">Passport</h2></header>
+      <div data-pp="identity"></div>
+      <p class="pp-cover-prompt">Open a page</p>
+      <nav class="pp-page-edges" aria-label="Passport pages">
+        <button type="button" data-pp-open="postcards"><span>Postcards <b>›</b></span><small data-pp="edge-postcards"></small></button>
+        <button type="button" data-pp-open="sketch"><span>Sketch <b>›</b></span><small data-pp="edge-sketch">0 played</small></button>
+        <button type="button" data-pp-open="friends"><span>Friends <b>›</b></span><small data-pp="edge-friends">0</small></button>
+        <button type="button" data-pp-open="record"><span>Record <b>›</b></span><small>7 stats</small></button>
+      </nav>
+    </section>
+    <section class="pp-paper pp-page" data-pp-page="postcards" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Postcards</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport collection</p><p class="pp-pack-progress" data-pp="pack-progress"></p><div class="pp-progress" data-pp="progress"></div><div data-pp="shelf-view">
       <div class="pp-stick-sentinel" data-pp="shelf-sentinel" hidden></div>
       <div class="pp-toolbar" data-pp="toolbar" hidden>
         ${ppFilterControls('pp-filters')}
       </div>
       <p class="pp-empty" data-pp="empty" hidden>No stamps match these filters yet.</p>
       <div class="pp-dex-wrap" data-pp="dex" data-pp-list data-pp-accordion></div>
-    </div>
-    <div data-pp="friends"></div>
+    </div></section>
+    <section class="pp-paper pp-page" data-pp-page="sketch" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Sketch</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Your sketch gallery</p><div data-pp="sketch"></div></section>
+    <section class="pp-paper pp-page" data-pp-page="friends" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Friends</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Travel companions</p><div data-pp="friends"></div></section>
+    <section class="pp-paper pp-page" data-pp-page="record" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Record</h2><button class="icon-close" aria-label="Close passport">×</button></header><div data-pp="record"></div></section>
   </div>`;
   document.getElementById('game').appendChild(passportScreen);
   host.passportScreenEl = passportScreen;
 
   ppEls = {
-    close: passportScreen.querySelector('.icon-close'),
+    close: passportScreen.querySelector('.pp-cover .icon-close'),
     progress: passportScreen.querySelector('[data-pp="progress"]'),
     packProgress: passportScreen.querySelector('[data-pp="pack-progress"]'),
     shelfView: passportScreen.querySelector('[data-pp="shelf-view"]'),
     collections: passportScreen.querySelector('[data-pp="collections"]'),
     identity: passportScreen.querySelector('[data-pp="identity"]'),
     friends: passportScreen.querySelector('[data-pp="friends"]'),
+    sketch: passportScreen.querySelector('[data-pp="sketch"]'),
+    record: passportScreen.querySelector('[data-pp="record"]'),
+    edgePostcards: passportScreen.querySelector('[data-pp="edge-postcards"]'),
+    edgeSketch: passportScreen.querySelector('[data-pp="edge-sketch"]'),
+    edgeFriends: passportScreen.querySelector('[data-pp="edge-friends"]'),
+    pages: Object.fromEntries([...passportScreen.querySelectorAll('.pp-page')].map((page) => [page.dataset.ppPage, page])),
   };
   ppShelf = ppDex(ppEls.shelfView, { tab: 'shelf', noun: 'locations', sentinel: 'shelf-sentinel', dex: 'dex', statusKey: PP_STATUS_KEY });
 
@@ -1482,7 +1511,9 @@ export function initPassport(main) {
   // overlays use.
   const statsScreenEl = document.querySelector('.stats-screen:not(.passport-screen)');
   if (statsScreenEl) document.body.appendChild(statsScreenEl);
-  ppEls.close.addEventListener('click', () => closePassport());
+  passportScreen.querySelectorAll('.icon-close').forEach((button) => button.addEventListener('click', () => closePassport()));
+  passportScreen.querySelectorAll('[data-pp-open]').forEach((button) => button.addEventListener('click', () => openPassportPage(button.dataset.ppOpen)));
+  passportScreen.querySelectorAll('.pp-page-back').forEach((button) => button.addEventListener('click', () => openPassportPage('cover')));
   {
     const dex = ppShelf;
     dex.els.kind.querySelectorAll('button').forEach((btn) => {
@@ -1562,7 +1593,7 @@ export function initPassport(main) {
   collectionsSortSelect.value = collectionSort;
 
   collectionsEntry.addEventListener('click', () => openCollections('home'));
-  ppEls.collections.addEventListener('click', () => openCollections('passport'));
+  ppEls.collections?.addEventListener('click', () => openCollections('passport'));
   collectionsBack.addEventListener('click', () => activeCollection ? renderCollectionsOverview() : closeCollections());
   collectionsSortSelect.addEventListener('change', () => {
     collectionSort = collectionsSortSelect.value;

@@ -21,9 +21,8 @@ test('home Passport card has no height floor now the stamp row is gone (Sean, 20
   assert.doesNotMatch(homePassport, /(?<!-)height:/);
 });
 
-test('the folded Passport identity contains exactly the approved XP explainer copy', () => {
+test('the Passport cover identity cuts the XP explainer copy (approved lean, 2026-12-06)', () => {
   const copy = 'Earn XP in the Daily. The closer your guesses, the more you earn.';
-  assert.equal(passport.split(copy).length - 1, 1);
-  assert.match(passport, /class="profile-xp-explainer">Earn XP in the Daily\. The closer your guesses, the more you earn\.<\/p>/);
-  assert.match(css, /\.profile-xp > \.profile-xp-explainer \{ color: rgba\(var\(--rgb-mist\),\.57\); line-height: 1\.35; \}/);
+  assert.equal(passport.split(copy).length - 1, 0);
+  assert.doesNotMatch(passport, /profile-xp-explainer/);
 });
