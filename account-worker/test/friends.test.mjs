@@ -196,6 +196,36 @@ test('Daily Draw sessions accept real Draw pool target ids', async (t) => {
   assert.deepEqual(rejected, { status: 400, body: { code: 'INVALID_DRAW_SESSION' } });
 });
 
+test('Daily Draw client payload ladder saves start, round, completion, and exposes the friend', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await addUser(env, 'b');
+  await name(env, 'a', 'Ana'); await name(env, 'b', 'Bo');
+  await invite(env, 'a', 'b');
+  const date = dateOffset(0);
+  const targetIds = ['country:Afghanistan', 'country:Bosnia and Herzegovina', "country:Côte d'Ivoire", 'state:washington', 'extent:iberian-peninsula'];
+  const round = (slot) => ({ slot, points: [[slot, slot]], location: 400, shape: 300, size: 200, total: 900 });
+
+  const started = await post(env, 'a', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds, rounds: [] });
+  assert.equal(started.status, 200);
+  assert.deepEqual(started.body.session.rounds, []);
+
+  const oneRound = await post(env, 'a', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds, rounds: [round(0)] });
+  assert.equal(oneRound.status, 200);
+  assert.equal(oneRound.body.session.rounds.length, 1);
+  assert.equal(oneRound.body.session.completedAt, null);
+
+  const complete = await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds, rounds: Array.from({ length: 5 }, (_, slot) => round(slot)),
+  });
+  assert.equal(complete.status, 200);
+  assert.equal(complete.body.session.total, 4500);
+  assert.ok(Number.isFinite(complete.body.session.completedAt));
+
+  const friends = await get(env, 'b', `/v1/daily/draw/friends?date=${date}`);
+  assert.equal(friends.status, 200);
+  assert.deepEqual(friends.body.friends.map((friend) => friend.friendId), ['a']);
+});
+
 test('Daily Draw session history returns only the signed-in player completed sessions', async (t) => {
   const env = await fixture(t);
   await addUser(env, 'a'); await addUser(env, 'b');
@@ -304,14 +334,26 @@ test('Daily Draw friends list includes only confirmed friends with a completed s
   assert.deepEqual(friend.seal, { disc: 'navy', initials: null });
 });
 
-test('Daily Draw friends list excludes a friend with no session and a friend with an incomplete session', async (t) => {
+test('Daily Draw friends list includes every friend and marks unplayed friends', async (t) => {
   const env = await fixture(t);
   for (const id of ['a', 'b', 'c']) { await addUser(env, id); await name(env, id); }
   const date = dateOffset(0);
   await invite(env, 'a', 'b');
   await invite(env, 'a', 'c');
-  // b never plays. c plays only 3 of 5 rounds, so no completed session exists.
+  // b never plays. c plays only 3 of 5 rounds, so neither has a completed session.
   await playDrawRounds(env, 'c', date, [[0, 100], [1, 100], [2, 100]]);
+  const result = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.friends.map((friend) => ({ friendId: friend.friendId, played: friend.played, total: friend.total, rounds: friend.rounds })), [
+    { friendId: 'b', played: false, total: 0, rounds: [] },
+    { friendId: 'c', played: false, total: 0, rounds: [] },
+  ]);
+});
+
+test('Daily Draw friends list is empty only for a player with zero friends', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await name(env, 'a');
+  const date = dateOffset(0);
   assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friends?date=${date}`), {
     status: 200, body: { date, friends: [] },
   });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.location = { search: '' };
-const { createDrawFriendSelection, drawFriendRows, drawFriendStripState } = await import('../src/modes/daily-draw-friends.js');
+const { createDrawFriendSelection, drawFriendRows, drawFriendStripState, shouldInviteDrawFriends } = await import('../src/modes/daily-draw-friends.js');
 
 test('Sketch friend chips sort score descending, then completion time stably', () => {
   const friends = [
@@ -28,6 +28,13 @@ test('Sketch friend selection swaps once and returns to the player', () => {
 test('Sketch friend strip has the quiet empty state when no friend completed the round', () => {
   assert.deepEqual(drawFriendStripState([], 0), { kind: 'empty', rows: [] });
   assert.equal(drawFriendStripState([{ friendId: 'partial', rounds: [{ slot: 1, total: 800 }] }], 0).kind, 'empty');
+});
+
+test('Sketch friends retain an unplayed friend so the invite state is only for zero friends', () => {
+  const friends = [{ friendId: 'ana', displayName: 'Ana', played: false, rounds: [] }];
+  assert.deepEqual(drawFriendStripState(friends, 0), { kind: 'empty', rows: [] });
+  assert.equal(shouldInviteDrawFriends(friends), false);
+  assert.equal(shouldInviteDrawFriends([]), true);
 });
 
 // Lane 3 wires the chip strip to GET /v1/daily/draw/friends through

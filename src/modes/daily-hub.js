@@ -40,6 +40,10 @@ function stateCopy(state) {
   return 'Not started · 5 rounds';
 }
 
+function syncCopy(state) {
+  return state.deviceOnly ? 'Saved on this device only' : '';
+}
+
 function actionCopy(state) {
   if (state.kind === 'complete') return 'Review';
   return state.kind === 'progress' ? 'Resume' : 'Play';
@@ -90,7 +94,7 @@ export function createDailyHub({ state, startPin, reviewPin }) {
     cards.replaceChildren(...model.games.map((game) => {
       const card = document.createElement('article');
       card.className = `daily-hub-card ${game.id}${game.flagship ? ' is-flagship' : ''}${game.state.kind === 'complete' ? ' is-complete' : ''}`;
-      card.innerHTML = `<div><p class="daily-hub-game">${game.emoji} ${game.name}</p><p class="daily-hub-state">${stateCopy(game.state)}</p></div><button type="button" class="daily-hub-action">${actionCopy(game.state)}</button>`;
+      card.innerHTML = `<div><p class="daily-hub-game">${game.emoji} ${game.name}</p><p class="daily-hub-state">${stateCopy(game.state)}</p>${syncCopy(game.state) ? `<p class="daily-hub-sync">${syncCopy(game.state)}</p>` : ''}</div><button type="button" class="daily-hub-action">${actionCopy(game.state)}</button>`;
       card.querySelector('button').addEventListener('click', () => {
         if (game.id === 'pin') (game.state.kind === 'complete' ? reviewPin : startPin)();
         else openSketch();

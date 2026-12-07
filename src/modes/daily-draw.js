@@ -121,9 +121,11 @@ export function sketchState(session) {
   const rounds = Array.isArray(session?.rounds) ? session.rounds : [];
   const completed = Boolean(session?.completedAt || session?.completed_at || session?.completed);
   const total = Number(session?.total ?? session?.totalScore ?? session?.total_score) || 0;
-  if (completed) return { kind: 'complete', rounds: 5, total };
-  if (rounds.length) return { kind: 'progress', rounds: Math.min(rounds.length, 5), total };
-  return { kind: 'new', rounds: 0, total: 0 };
+  const state = completed
+    ? { kind: 'complete', rounds: 5, total }
+    : rounds.length ? { kind: 'progress', rounds: Math.min(rounds.length, 5), total }
+      : { kind: 'new', rounds: 0, total: 0 };
+  return session?.syncPending ? { ...state, deviceOnly: true } : state;
 }
 
 function localSessions() {
@@ -134,6 +136,21 @@ function localSessions() {
 }
 
 function localSession(date) { return localSessions()[date] || null; }
+
+export function resetDailySketchIfRequested(date, search = globalThis.location?.search || '') {
+  if (new URLSearchParams(search).get('reset-today') !== '1') return false;
+  try {
+    const sessions = localSessions();
+    delete sessions[date];
+    localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
+  } catch { /* Local storage is optional, like Pin's storage wrapper. */ }
+  if (search === (globalThis.location?.search || '')) {
+    const url = new URL(globalThis.location.href);
+    url.searchParams.delete('reset-today');
+    globalThis.history?.replaceState?.(globalThis.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+  return true;
+}
 
 function recentServedIds(date) {
   const end = new Date(`${date}T12:00:00`);
@@ -147,14 +164,26 @@ function recentServedIds(date) {
   return ids;
 }
 
-function saveLocalSession(session) {
+export function saveLocalSession(session) {
   if (!session?.date) return session;
   try {
     const sessions = localSessions();
-    sessions[session.date] = session;
+    // Another surface can save while this one is open. Keep every persisted
+    // round from that newer record instead of replacing it with this stale one.
+    const saved = mergeSessions(sessions[session.date], session);
+    if (session.syncPending) saved.syncPending = true;
+    else delete saved.syncPending;
+    sessions[session.date] = saved;
     localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
+    return saved;
   } catch { /* local storage is optional, like Pin's storage wrapper. */ }
   return session;
+}
+
+function withSyncPending(session, pending) {
+  if (!session) return session;
+  const { syncPending, ...rest } = session;
+  return pending ? { ...rest, syncPending: true } : rest;
 }
 
 function mergeSessions(local, remote) {
@@ -170,6 +199,20 @@ function mergeSessions(local, remote) {
     completedAt: local.completedAt || local.completed_at || remote.completedAt || remote.completed_at,
     total: local.total ?? remote.total ?? remote.totalScore ?? remote.total_score,
   };
+}
+
+export function dailyDrawNeedsSync(local, remote) {
+  if (!local) return false;
+  if (!remote) return true;
+  const remoteRounds = new Map((remote.rounds || []).map((round) => [Number(round.slot), JSON.stringify(round)]));
+  if ((local.rounds || []).some((round) => remoteRounds.get(Number(round.slot)) !== JSON.stringify(round))) return true;
+  const localComplete = Boolean(local.completedAt || local.completed_at || local.complete);
+  const remoteComplete = Boolean(remote.completedAt || remote.completed_at || remote.complete);
+  return localComplete && !remoteComplete;
+}
+
+export async function syncDailySketchOnOpen(session, shouldSave, save = saveDailyDrawSession) {
+  return shouldSave ? (await save(session)) || session : session;
 }
 
 // Keep the lane-1 contract isolated here. Session flow and writes land below.
@@ -189,13 +232,14 @@ export async function getDailyDrawSession(date) {
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
   const local = localSession(date);
-  if (!token) return local;
+  if (!token) return local ? saveLocalSession(withSyncPending(local, true)) : null;
   try {
     const response = await api(`/v1/daily/draw/session?date=${encodeURIComponent(date)}`, { token });
-    const merged = mergeSessions(local, response?.session || response || null);
-    return merged ? saveLocalSession(merged) : null;
+    const remote = response?.session || response || null;
+    const merged = mergeSessions(local, remote);
+    return merged ? saveLocalSession(withSyncPending(merged, dailyDrawNeedsSync(local, remote))) : null;
   } catch {
-    return local;
+    return local ? saveLocalSession(withSyncPending(local, true)) : null;
   }
 }
 
@@ -203,19 +247,19 @@ export async function saveDailyDrawSession(session) {
   saveLocalSession(session);
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
-  if (!token) return session;
+  if (!token) return saveLocalSession(withSyncPending(session, true));
   try {
     const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
     if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
-    return saveLocalSession(mergeSessions(session, response?.session || response || null));
+    return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || response || null), false));
   } catch {
     // The local record is the retry queue. Try once now without letting a
     // transient account failure reject the reveal path.
     try {
       const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
       if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
-      return saveLocalSession(mergeSessions(session, response?.session || response || null));
-    } catch { return session; }
+      return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || response || null), false));
+    } catch { return saveLocalSession(withSyncPending(session, true)); }
   }
 }
 
@@ -231,6 +275,7 @@ export async function fetchDailyDrawFriends(date) {
 // Called by the Daily hub after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {
+  resetDailySketchIfRequested(date);
   let stored = await getDailyDrawSession(date);
   let ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets, DRAW_SEED_VERSION, recentServedIds(date));
   // Only an unfinished session heals. A completed day stands as played,
@@ -256,7 +301,7 @@ export async function openDailySketch({ date, targets }) {
       rounds: (session.rounds || []).filter((round) => !dropped.has(Number(round.slot))),
     };
   }
-  if (!stored || healed) session = (await saveDailyDrawSession(session)) || session;
+  session = await syncDailySketchOnOpen(session, !stored || healed || session.syncPending);
   let friendsPromise = null;
   const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
   const { startDailyDrawSession } = await import('./draw-mode.js');
