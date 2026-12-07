@@ -1,7 +1,7 @@
 // Daily Sketch selection and session persistence. Selection has no DOM
 // dependency: it must be identical on every device for a given date.
 import { dayNumber, hashSeed, randomFrom } from '../daily.js';
-import { formatDailyDate, SKETCH_SHARE_LINE } from '../core/format.js';
+import { formatDailyDate, localDateKey, SKETCH_SHARE_LINE } from '../core/format.js';
 import { recordSketchProgressionAward } from './sketch-awards.js';
 
 export const DRAW_SEED_VERSION = 'draw-v1';
@@ -13,6 +13,7 @@ export const DAILY_DRAW_ROUNDS = 5;
 export const DAILY_DRAW_POINT_LIMIT = 800;
 const RECENT_DAYS = 29;
 const DRAW_SESSION_KEY = 'where-on-earth-daily-draw-v1';
+const DRAW_LAST_SAVE_KEY = 'where-on-earth-daily-draw-last-save-v1';
 
 function eligible(target) { return Boolean(target?.id) && target.eligible !== false; }
 function isState(target) { return target?.source === 'state' || /^state:US[-:]/.test(target?.id || ''); }
@@ -117,7 +118,7 @@ export function drawRoundPoints(score) {
   return { location, shape, size, total: location + shape + size };
 }
 
-export function sketchState(session) {
+export function sketchState(session, lastSave = null) {
   const rounds = Array.isArray(session?.rounds) ? session.rounds : [];
   const completed = Boolean(session?.completedAt || session?.completed_at || session?.completed);
   const total = Number(session?.total ?? session?.totalScore ?? session?.total_score) || 0;
@@ -125,7 +126,29 @@ export function sketchState(session) {
     ? { kind: 'complete', rounds: 5, total }
     : rounds.length ? { kind: 'progress', rounds: Math.min(rounds.length, 5), total }
       : { kind: 'new', rounds: 0, total: 0 };
+  if (lastSave && lastSave.outcome !== 'saved') return { ...state, deviceOnly: true, saveNote: lastSave.note };
   return session?.syncPending ? { ...state, deviceOnly: true } : state;
+}
+
+// The outcome of the most recent server save attempt, kept apart from the
+// session record so a save that never produced a storable session still
+// leaves a trace. Holds no token, drawing, or account data. The Daily hub
+// shows its note on the Sketch card until a later save succeeds.
+function recordSketchSave(date, outcome, note = '') {
+  try {
+    localStorage.setItem(DRAW_LAST_SAVE_KEY, JSON.stringify({ at: new Date().toISOString(), date: date || localDateKey(), outcome, note }));
+  } catch { /* Local storage is optional. */ }
+}
+
+export function readSketchLastSave(date) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAW_LAST_SAVE_KEY) || 'null');
+    return saved?.date === date ? saved : null;
+  } catch { return null; }
+}
+
+function saveFailureNote(error) {
+  return [error?.code || 'UNKNOWN', error?.status || ''].filter(Boolean).join(' ').replace(/[^\w ]/g, '').slice(0, 40);
 }
 
 function localSessions() {
@@ -235,7 +258,10 @@ export async function getDailyDrawSession(date) {
   if (!token) return local ? saveLocalSession(withSyncPending(local, true)) : null;
   try {
     const response = await api(`/v1/daily/draw/session?date=${encodeURIComponent(date)}`, { token });
-    const remote = response?.session || response || null;
+    // The worker answers { session: null } before the day's first save. That
+    // wrapper is not a session: treating it as one made every signed-in open
+    // start a dateless session the worker rejects.
+    const remote = response?.session || null;
     const merged = mergeSessions(local, remote);
     return merged ? saveLocalSession(withSyncPending(merged, dailyDrawNeedsSync(local, remote))) : null;
   } catch {
@@ -247,19 +273,27 @@ export async function saveDailyDrawSession(session) {
   saveLocalSession(session);
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
-  if (!token) return saveLocalSession(withSyncPending(session, true));
+  if (!token) {
+    recordSketchSave(session?.date, 'skipped', 'not signed in');
+    return saveLocalSession(withSyncPending(session, true));
+  }
   try {
     const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
     if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
-    return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || response || null), false));
+    recordSketchSave(session.date, 'saved');
+    return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || null), false));
   } catch {
     // The local record is the retry queue. Try once now without letting a
     // transient account failure reject the reveal path.
     try {
       const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
       if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
-      return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || response || null), false));
-    } catch { return saveLocalSession(withSyncPending(session, true)); }
+      recordSketchSave(session.date, 'saved');
+      return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || null), false));
+    } catch (error) {
+      recordSketchSave(session?.date, 'failed', saveFailureNote(error));
+      return saveLocalSession(withSyncPending(session, true));
+    }
   }
 }
 
