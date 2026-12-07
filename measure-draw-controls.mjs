@@ -2,7 +2,7 @@ import { chromium } from '/home/hatch/workspace/.pw-setup/node_modules/playwrigh
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const ROOT = '/home/hatch/workspace/map-game/woe-draw-gap-build/';
+const ROOT = '/home/hatch/workspace/map-game/woe-draw-startstate-build/';
 const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', woff2: 'font/woff2' };
 const domainsFile = '/tmp/woe-measure-webgl-domains.txt';
 fs.writeFileSync(domainsFile, 'hatch-webgl-all-origins-v1\n');

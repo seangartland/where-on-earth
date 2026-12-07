@@ -95,7 +95,7 @@ body {
 .draw-message { position: absolute; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); left: 20px; margin: 0; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
 .draw-message.warning { color: #ffd18a; }
 .draw-controls__hint span.warning { color: #ffd18a; }
-.draw-start, .draw-controls { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); left: 50%; transform: translateX(-50%); pointer-events: auto; }
+.draw-controls { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); left: 50%; transform: translateX(-50%); pointer-events: auto; }
 .draw-controls { display: grid; width: min(362px, calc(100vw - 28px)); gap: 8px; }
 .draw-controls__hint { min-height: 20px; color: var(--ink-body); font-weight: 750; text-align: center; text-shadow: 0 2px 8px #000; }
 .draw-controls__row { display: flex; justify-content: center; gap: 9px; }
