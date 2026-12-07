@@ -3,25 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="app-version" content="DEV" />
-  <script>
-  // Cache-buster: if the deployed version changed, force a hard reload
-  // to escape stale HTML cached by iOS Safari/PWA.
-  (function() {
-    try {
-      var meta = document.querySelector('meta[name="app-version"]');
-      var pageVersion = meta ? meta.content : 'DEV';
-      // Fetch the live version (bypass cache) and compare
-      fetch('/assets/version.txt?t=' + Date.now(), { cache: 'no-store' })
-        .then(function(r) { return r.ok ? r.text() : null; })
-        .then(function(liveVersion) {
-          if (liveVersion && liveVersion.trim() !== pageVersion) {
-            window.location.reload(true);
-          }
-        })
-        .catch(function() {});
-    } catch (e) {}
-  })();
-  </script>
+  <meta name="app-build" content="DEV" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />

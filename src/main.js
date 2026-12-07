@@ -15,6 +15,7 @@ import { audio, initAudio } from './core/audio.js';
 import { setThumb, createHomeButton, showConfirmModal, initConfirmModal } from './core/dom.js';
 import { localDateKey, COUNTRY_FLAGS, flagForLocation, closestGuessLines, formatGameShare, countryKey } from './core/format.js';
 import { state, postcardAnimValue } from './core/state.js';
+import { createUpdateWatch } from './core/update-watch.js';
 import {
   ANSWER_COLOR, latLngToVec3, setGlobeQuaternion, canvas, hud, renderer, scene, camera, globe, stars, initScene, initAtmosphere,
   pointers, radPerPx,
@@ -116,37 +117,6 @@ if (RESET_DAILY) {
 // Recommended home variant: ?home=recs gates the simplified layout.
 const isRecsHome = new URLSearchParams(location.search).get('home') === 'recs';
 if (isRecsHome) document.body.classList.add('home-recs');
-
-// ---------------------------------------------------------------------------
-// Version check: if the server has a newer version, show a reload banner.
-// This handles iOS Safari caching the HTML despite no-cache headers.
-// ---------------------------------------------------------------------------
-(function checkVersion() {
-  const meta = document.querySelector('meta[name="app-version"]');
-  const current = meta ? meta.content : 'DEV';
-  if (current === 'DEV') return;
-  async function check() {
-    try {
-      const res = await fetch(location.pathname, { cache: 'no-store' });
-      const html = await res.text();
-      const m = html.match(/<meta name="app-version" content="([^"]+)"/);
-      if (m && m[1] !== current) {
-        let banner = document.getElementById('update-banner');
-        if (!banner) {
-          banner = document.createElement('button');
-          banner.id = 'update-banner';
-          banner.textContent = 'New version available. Tap to reload';
-          banner.style.cssText = 'position:fixed;z-index:9999;top:0;left:0;right:0;padding:12px;background:#f5c451;color:#000;font-weight:700;border:0;cursor:pointer;';
-          banner.onclick = () => location.reload();
-          document.body.appendChild(banner);
-        }
-      }
-    } catch (e) {}
-  }
-  // Check on visibility change (covers back-nav) and every 5 minutes
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-  setInterval(check, 5 * 60 * 1000);
-})();
 
 // The globe (src/globe/), built in the order its sections always ran.
 initScene();
@@ -1057,6 +1027,7 @@ function frame() {
   correctPin.update(pinDt, state.elapsed, travelPinScale(correctPin, pinScale));
   updateReview(dt, pinScale);
   updateLineLabel();
+  updateWatch.onModeChange();
   passportDots.visible = false; // disabled: no dots on landing page
 
   renderer.render(scene, camera);
@@ -1076,6 +1047,24 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   });
 }
+const runningBuild = document.querySelector('meta[name="app-build"]')?.content || 'DEV';
+const updateWatch = createUpdateWatch({
+  build: runningBuild,
+  fetchVersion: async () => {
+    const response = await fetch('/version.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Version check failed');
+    return response.json();
+  },
+  getMode: () => state.gameMode,
+  storage: sessionStorage,
+  reload: () => location.reload(),
+});
+updateWatch.check();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateWatch.check();
+});
+window.addEventListener('error', () => updateWatch.check(), true);
+window.addEventListener('unhandledrejection', () => updateWatch.check());
 window.__booted = true;
 // ?trace=1 on-screen export (docs/zoom-diagnosis-astra.md §6/§7 stage 1,
 // BRIEF-zoom-stage1.md): the owner tests on a phone with no tethered

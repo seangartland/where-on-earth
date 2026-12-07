@@ -4,7 +4,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-DEPLOY_DIR="/tmp/woe-deploy"
+DEPLOY_DIR="${DEPLOY_DIR:-/tmp/woe-deploy}"
 
 # Regression guard: fail loudly if .vercelignore would exclude runtime files.
 # (2026-10-09: unanchored `build/` in .vercelignore excluded vendor/three/build/,
@@ -21,10 +21,12 @@ fi
 # window, and substitute dropped locations, then commit assets/daily-pins.json.
 # Must run before the copy below so the committed pins ship. Fails closed if
 # production cannot be read. See docs/daily-mechanism-rec-opus.md.
-echo "Pinning in-play daily games from production..."
-if ! node "$SCRIPT_DIR/scripts/pin-daily.mjs"; then
-  echo "❌ Daily pin step failed; deploy aborted (today's game could change)."
-  exit 1
+if [ "${DEPLOY_DRY_RUN:-}" != "1" ]; then
+  echo "Pinning in-play daily games from production..."
+  if ! node "$SCRIPT_DIR/scripts/pin-daily.mjs"; then
+    echo "❌ Daily pin step failed; deploy aborted (today's game could change)."
+    exit 1
+  fi
 fi
 
 echo "Building deploy directory..."
@@ -109,6 +111,22 @@ done
 DEPLOY_VERSION=$(grep -v 'name="app-version"' "$DEPLOY_DIR/index.html" | sha256sum | cut -c1-12)
 sed -i -E "s|<meta name=\"app-version\" content=\"[^\"]*\"|<meta name=\"app-version\" content=\"$DEPLOY_VERSION\"|" "$DEPLOY_DIR/index.html"
 echo -n "$DEPLOY_VERSION" > "$DEPLOY_DIR/assets/version.txt"
+
+# A build id covers the versioned HTML entry and every shipped source module.
+# It is stamped into the page and version.json after the module URL rewrite.
+BUILD_ID=$({
+  grep -v -E 'name="(app-version|app-build)"' "$DEPLOY_DIR/index.html"
+  find "$DEPLOY_DIR/src" -type f -print0 | sort -z | xargs -0 sha256sum
+  sha256sum "$DEPLOY_DIR/sw.js"
+} | sha256sum | cut -c1-12)
+sed -i -E "s|<meta name=\"app-build\" content=\"[^\"]*\" ?/?>|<meta name=\"app-build\" content=\"$BUILD_ID\" />|" "$DEPLOY_DIR/index.html"
+printf '{ "build": "%s" }\n' "$BUILD_ID" > "$DEPLOY_DIR/version.json"
+echo "Build id: $BUILD_ID"
+
+if [ "${DEPLOY_DRY_RUN:-}" = "1" ]; then
+  echo "Dry run complete: $DEPLOY_DIR"
+  exit 0
+fi
 
 
 # Optional files if they exist
