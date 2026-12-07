@@ -33,6 +33,17 @@ export function drawFriendStripState(friends, slot) {
 
 export function shouldInviteDrawFriends(friends = []) { return !friends.length; }
 
+export function drawFriendSummaryRows(friends = []) {
+  return friends
+    .filter((friend) => friend.played === true)
+    .sort((a, b) => number(b.total) - number(a.total) || number(a.completedAt) - number(b.completedAt));
+}
+
+export function drawFriendSummaryState(friends = []) {
+  const rows = drawFriendSummaryRows(friends);
+  return rows.length ? { kind: 'chips', rows } : { kind: 'empty', rows: [] };
+}
+
 export function createDrawFriendSelection() {
   let selectedFriendId = null;
   return {
@@ -136,11 +147,17 @@ export function mountDrawFriendSummary({ host, ownSession, friends = [], loadFri
   const selection = createDrawFriendSelection();
   const strip = document.createElement('section');
   strip.className = 'draw-friends draw-friends-summary';
-  const sorted = [...friends].sort((a, b) => number(b.total) - number(a.total) || number(a.completedAt) - number(b.completedAt));
+  const summary = drawFriendSummaryState(friends);
+  const sorted = summary.rows;
   let loadingId = null;
   const own = { you: true, score: number(ownSession?.total), displayName: 'You', seal: { initials: 'Y' } };
   const render = () => {
-    strip.replaceChildren(Object.assign(document.createElement('p'), { className: 'draw-friends-title', textContent: 'Friends today · tap to compare' }));
+    strip.replaceChildren();
+    if (summary.kind === 'empty') {
+      strip.append(Object.assign(document.createElement('p'), { className: 'draw-friends-empty', textContent: 'No friends have played this round yet' }));
+      return;
+    }
+    strip.append(Object.assign(document.createElement('p'), { className: 'draw-friends-title', textContent: 'Friends today · tap to compare' }));
     const chips = Object.assign(document.createElement('div'), { className: 'draw-friend-chips', role: 'group' });
     chips.append(button(own, !selection.selectedFriendId, () => { selection.select(null); renderSession?.(ownSession); render(); }));
     for (const friend of sorted) chips.append(button({ ...friend, score: friend.total }, selection.selectedFriendId === friend.friendId, async () => {
