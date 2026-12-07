@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where on Earth · Achievements mockup</title>
+<style>
+  :root { --ink:#102a43; --ink-soft:#627386; --gold:#d79e31; --gold-pale:#f5df9e; --paper:#fff8e9; --paper-shadow:#e8d5ac; --line:#dccba8; --gray:#aeb3b6; --gray-pale:#e2e4e2; --red:#ae4b3f; }
+  * { box-sizing:border-box } body { margin:0; background:#d8e3e3; color:var(--ink); font-family:ui-rounded, "Avenir Next", Avenir, "Trebuchet MS", sans-serif; }
+  .spec { width:390px; margin:0 auto; background:#c7d9db; padding:16px 0 44px; }
+  .section-label { margin:24px 20px 8px; color:#31566a; font-size:11px; font-weight:900; letter-spacing:1.5px; text-transform:uppercase; }
+  .frame { position:relative; overflow:hidden; background:var(--paper); border:1px solid #cdbb94; border-radius:20px; box-shadow:0 10px 0 rgba(52,73,84,.12), 0 17px 26px rgba(31,54,65,.2); }
+  .passport { min-height:844px; padding:19px 18px 30px; background:radial-gradient(circle at 15% 5%,rgba(255,255,255,.92),transparent 29%), repeating-linear-gradient(0deg,rgba(87,63,22,.025) 0 1px,transparent 1px 4px),var(--paper); }
+  .passport:after { content:""; position:absolute; top:0; right:18px; width:3px; height:100%; background:rgba(186,88,66,.23); }
+  .topbar { display:flex; align-items:center; justify-content:space-between; position:relative; z-index:1; }
+  .round-btn { border:1px solid #bda978; background:#fffdf7; color:var(--ink); width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-size:24px; line-height:1; font-family:Arial,sans-serif; }
+  .round-btn.back { font-size:27px; padding-bottom:3px; } .page-kicker { margin:26px 0 2px; color:var(--red); font-size:10px; font-weight:900; letter-spacing:1.8px; text-transform:uppercase; }
+  h1 { font-family:Georgia,serif; font-size:34px; line-height:1; margin:0; letter-spacing:-1.2px; } .count { margin:8px 0 22px; color:var(--ink-soft); font-size:14px; font-weight:700; }
+  .badge-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px 9px; padding:2px 1px 0; }
+  .badge { min-width:0; text-align:center; } .badge-name { display:block; margin:7px auto 0; max-width:102px; color:var(--ink); font-size:10.5px; line-height:1.12; font-weight:850; }
+  .badge.locked .badge-name { color:#899093; } .medal { width:76px; height:76px; margin:auto; display:grid; place-items:center; color:var(--gold); filter:drop-shadow(0 3px 0 rgba(40,53,60,.1)); }
+  .locked .medal { color:var(--gray); filter:none; } .medal svg { width:76px; height:76px; overflow:visible; } .medal .fill { fill:currentColor; } .medal .deep { fill:var(--ink); } .locked .medal .deep { fill:#727a7d; }
+  .stamp-dot { fill:var(--paper); opacity:.92; } .secret .medal { color:#8a9092; } .secret .badge-name { color:#777d80; letter-spacing:.7px; text-transform:uppercase; font-size:10px; }
+  .tradeoff { margin:10px 20px 30px; color:#3e5a63; font-size:12px; line-height:1.35; }
+  .modal-stage { min-height:613px; padding:13px; background:linear-gradient(145deg,#54798a,#25485d); }
+  .modal-stage:before { content:"PASSPORT / RECORD"; position:absolute; left:0; top:0; width:100%; padding:12px 16px; color:rgba(255,255,255,.45); font-size:10px; font-weight:800; letter-spacing:1.5px; }
+  .modal { position:relative; margin-top:49px; min-height:513px; padding:20px 24px 24px; text-align:center; background:radial-gradient(circle at 50% 5%,#fffdf6,transparent 35%),var(--paper); border:1px solid #bba77f; border-radius:18px; box-shadow:0 15px 28px rgba(12,38,49,.3); }
+  .modal .round-btn { position:absolute; right:15px; top:14px; width:30px; height:30px; font-size:20px; } .modal .medal { width:132px; height:132px; margin:32px auto 10px; } .modal .medal svg { width:132px; height:132px; }
+  .modal h2 { margin:0 38px 8px; font-family:Georgia,serif; font-size:28px; line-height:1.05; letter-spacing:-.7px; } .modal .eyebrow { color:var(--red); font-size:10px; letter-spacing:1.6px; font-weight:900; text-transform:uppercase; }
+  .modal .condition { margin:0 auto 17px; max-width:245px; color:var(--ink-soft); font-size:15px; line-height:1.35; } .detail { text-align:left; border-top:1px solid var(--line); padding:14px 0; font-size:14px; line-height:1.35; } .detail + .detail { padding-top:0; border:0; } .detail strong { color:var(--ink); } .reward-chip { display:inline-block; margin-top:5px; border:1px solid #d5b86c; border-radius:999px; padding:4px 9px; background:#fff5d7; color:#795512; font-size:12px; font-weight:800; }
+  .progress-wrap { margin:0 0 17px; } .progress-text { display:flex; justify-content:space-between; margin:0 0 6px; color:var(--ink); font-size:13px; font-weight:800; } .progress-line { height:8px; overflow:hidden; border-radius:9px; background:#daddda; } .progress-line span { display:block; width:68%; height:100%; border-radius:9px; background:#6d8790; } .secret-copy { margin:0 auto 25px; max-width:238px; color:var(--ink-soft); font-size:15px; line-height:1.4; }
+  .modal.secret-modal .medal { margin-bottom:12px; } .modal.secret-modal h2 { text-transform:uppercase; font-size:24px; letter-spacing:1px; }
+</style>
+<main class="spec">
+  <p class="section-label">1. The page</p>
+  <section class="frame passport" aria-label="Achievements page mockup">
+    <div class="topbar"><button class="round-btn back" aria-label="Back">‹</button><button class="round-btn" aria-label="Close">×</button></div>
+    <p class="page-kicker">Passport record</p><h1>Achievements</h1><p class="count">9 of 29 earned</p>
+    <div id="badge-grid" class="badge-grid"></div>
+  </section>
+  <p class="tradeoff">Tradeoff: category frames make the large set scannable at a glance, while the restrained navy and gold glyphs keep every earned badge in one Passport family.</p>
+
+  <p class="section-label">2a. Modal · earned reward</p>
+  <section class="frame modal-stage"><article class="modal"><button class="round-btn" aria-label="Close">×</button><p class="eyebrow">Achievement earned</p><div id="earned-medal" class="medal precision"></div><h2>Sharp Eye</h2><p class="condition">Earn 10 bullseyes</p><div class="detail"><strong>Unlocks</strong><br><span class="reward-chip">Title: Sharp Eye</span></div><div class="detail"><strong>Earned</strong><br>December 4, 2026</div></article></section>
+  <p class="tradeoff">Tradeoff: the reward is prominent but compact, preserving the badge as the moment of celebration.</p>
+
+  <p class="section-label">2b. Modal · in progress</p>
+  <section class="frame modal-stage"><article class="modal"><button class="round-btn" aria-label="Close">×</button><p class="eyebrow">Keep going</p><div id="progress-medal" class="medal consistency locked"></div><h2>Regular Route</h2><p class="condition">Complete 25 Dailies</p><div class="progress-wrap"><p class="progress-text"><span>Progress</span><span>17 of 25 Dailies</span></p><div class="progress-line"><span></span></div></div><div class="detail"><strong>Unlocks</strong><br><span class="reward-chip">Card: Regular Route</span></div></article></section>
+  <p class="tradeoff">Tradeoff: progress gets its own visual treatment so an unearned badge still gives the player a clear next step.</p>
+
+  <p class="section-label">2c. Modal · secret</p>
+  <section class="frame modal-stage"><article class="modal secret-modal"><button class="round-btn" aria-label="Close">×</button><p class="eyebrow">Achievement</p><div id="secret-medal" class="medal secret"></div><h2>Secret</h2><p class="secret-copy">A hidden achievement. Keep playing to reveal it.</p></article></section>
+  <p class="tradeoff">Tradeoff: secret entries retain a collectible silhouette and frame, but deliberately withhold both the condition and reward.</p>
+</main>
+<script>
+const achievements = [
+ ['first-departure','consistency','First Departure','plane'],['return-ticket','consistency','Return Ticket','ticket'],['one-week-abroad','consistency','One Week Abroad','calendar'],['regular-route','consistency','Regular Route','plane'],['no-fixed-address','consistency','No Fixed Address','pin'],['seasoned-traveler','consistency','Seasoned Traveler','compass'],
+ ['postmarked','precision','Postmarked','stamp'],['right-on-the-map','precision','Right on the Map','target'],['sharp-eye','precision','Sharp Eye','eye'],['five-star-landing','precision','Five-Star Landing','star'],['perfect-itinerary','precision','Perfect Itinerary','secret'],['high-flyer','precision','High-Flyer','plane'],
+ ['new-stamp','breadth','New Stamp','stamp'],['border-crosser','breadth','Border Crosser','globe'],['worldly','breadth','Worldly','globe'],['continental-breakfast','breadth','Continental Breakfast','sun'],['around-the-world','breadth','Around the World','secret'],['frequent-flyer','breadth','Frequent Flyer','plane'],
+ ['plus-one','consistency','Plus One','plus'],['travel-agent','consistency','Travel Agent','people'],['tour-guide','consistency','Tour Guide','people'],
+ ['holiday-santa','seasonal','Holiday Hat','hat'],['holiday-antlers','seasonal','Holiday Antlers','antlers'],['thanksgiving-2026-leaf-cluster','seasonal','Thanksgiving 2026: Leaf Cluster','leaf'],['thanksgiving-2026-harvest','seasonal','Thanksgiving 2026: Harvest','leaf'],['thanksgiving-2026-grateful-traveler','seasonal','Thanksgiving 2026: Grateful Traveler','heart'],['christmas-2026-winter-post','seasonal','Christmas 2026: Winter Post','snow'],['christmas-2026-sleigh-captain','seasonal','Christmas 2026: Sleigh Captain','star']
+];
+function icon(type) { const p={plane:'<path class="deep" d="M31 39 59 28 62 32 43 43 53 53 49 57 36 47 28 56 24 53 31 43 17 39 18 34z"/>',ticket:'<path class="deep" d="M19 29h40v8c-5 1-5 9 0 10v8H19v-8c5-1 5-9 0-10z"/><path fill="#fff8e9" d="M38 31h2v22h-2z"/>',calendar:'<rect class="deep" x="22" y="24" width="32" height="30" rx="3"/><path fill="#fff8e9" d="M26 33h24v17H26z"/><path class="deep" d="M28 20h4v8h-4zm12 0h4v8h-4z"/>',pin:'<path class="deep" d="M38 18c-9 0-15 7-15 15 0 11 15 25 15 25s15-14 15-25c0-8-6-15-15-15zm0 20a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/>',compass:'<circle class="deep" cx="38" cy="38" r="19"/><path fill="#fff8e9" d="m43 27-5 9-5-9 5-4zm-5 23 5-9 5 9-5 4z"/>',stamp:'<path class="deep" d="M23 23h30v30H23z"/><path fill="#fff8e9" d="M29 29h18v18H29z"/><circle class="deep" cx="38" cy="38" r="5"/>',target:'<circle class="deep" cx="38" cy="38" r="18"/><circle fill="#fff8e9" cx="38" cy="38" r="11"/><circle class="deep" cx="38" cy="38" r="4"/>',eye:'<path class="deep" d="M16 38s9-13 22-13 22 13 22 13-9 13-22 13-22-13-22-13z"/><circle fill="#fff8e9" cx="38" cy="38" r="8"/><circle class="deep" cx="38" cy="38" r="4"/>',star:'<path class="deep" d="m38 18 5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1z"/>',globe:'<circle class="deep" cx="38" cy="38" r="19"/><path fill="none" stroke="#fff8e9" stroke-width="3" d="M19 38h38M38 19c8 8 8 30 0 38m0-38c-8 8-8 30 0 38"/>',sun:'<circle class="deep" cx="38" cy="38" r="10"/><path class="deep" d="M36 17h4v8h-4zm0 34h4v8h-4zm-21-15h8v4h-8zm38 0h8v4h-8zM22 22l3-3 6 6-3 3zm23 23 3-3 6 6-3 3zm6-23 3 3-6 6-3-3zm-29 29 3 3 6-6-3-3z"/>',plus:'<path class="deep" d="M35 20h6v15h15v6H41v15h-6V41H20v-6h15z"/>',people:'<circle class="deep" cx="31" cy="32" r="7"/><circle class="deep" cx="47" cy="34" r="6"/><path class="deep" d="M18 54c1-10 7-15 13-15s12 5 13 15zm20 0c1-8 5-12 10-12s9 4 10 12z"/>',hat:'<path class="deep" d="M20 48c5-13 13-21 28-25 1 9-2 16-9 23z"/><path fill="#fff8e9" d="M19 48h31v6H19z"/><circle fill="#fff8e9" cx="49" cy="22" r="4"/>',antlers:'<path class="deep" d="M36 54V38c-10-2-12-9-11-17l4 1c-1 7 1 10 7 11v-7l-4-4 3-3 5 5v15c6-1 8-5 7-12l4-1c2 10-2 17-11 19v12z"/>',leaf:'<path class="deep" d="M20 48c1-19 14-28 35-27-1 20-13 31-31 31l10-12z"/><path fill="#fff8e9" d="m26 49 18-19" stroke="#fff8e9" stroke-width="3"/>',heart:'<path class="deep" d="M38 55S19 44 19 32c0-9 11-13 19-5 8-8 19-4 19 5 0 12-19 23-19 23z"/>',snow:'<path class="deep" d="M36 18h4v40h-4zm-18 18h40v4H18zm6-12 3-3 22 22-3 3zm22-3 3 3-22 22-3-3z"/>'}; return p[type]||p.star; }
+function badgeSvg(category,type){ if(type==='secret')return '<svg viewBox="0 0 76 76" aria-hidden="true"><path class="fill" d="M14 18 38 8l24 10v29L38 65 14 47z"/><path fill="#71797b" d="M38 20c-10 0-17 8-17 18 0 12 8 20 17 20s17-8 17-20c0-10-7-18-17-18z"/><path fill="#9fa5a5" d="M35 30h6v15h-6zm0 19h6v5h-6z"/></svg>'; const outer=category==='consistency'?'<path class="fill" d="M14 14 62 14 58 52 38 65 18 52z"/>':category==='precision'?'<path class="fill" d="M38 8c19 0 29 12 29 30S55 68 38 68 9 56 9 38 19 8 38 8z"/><circle class="stamp-dot" cx="38" cy="38" r="23"/>':category==='breadth'?'<path class="fill" d="M12 16h52v12l-7 8 7 8v16H12V44l7-8-7-8z"/>':'<path class="fill" d="M38 8c15 0 27 12 27 27S53 65 38 65 11 53 11 38 23 8 38 8z"/><path fill="#fff8e9" d="M17 28h42v7H17zm0 13h42v7H17z"/>'; return '<svg viewBox="0 0 76 76" aria-hidden="true">'+outer+icon(type)+'</svg>'; }
+document.getElementById('badge-grid').innerHTML=achievements.map((a,i)=>{const secret=['perfect-itinerary','around-the-world'].includes(a[0]);const earned=i<9;return `<article class="badge ${earned?'':'locked'} ${secret?'secret':''}"><div class="medal ${a[1]}">${badgeSvg(a[1],secret?'secret':a[3])}</div><span class="badge-name">${secret?'Secret':a[2]}</span></article>`}).join('');
+document.getElementById('earned-medal').innerHTML=badgeSvg('precision','eye');
+document.getElementById('progress-medal').innerHTML=badgeSvg('consistency','plane');
+document.getElementById('secret-medal').innerHTML=badgeSvg('secret','secret');
+</script>
+</html>

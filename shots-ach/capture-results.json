@@ -1,0 +1,27 @@
+{
+  "page": {
+    "x": 0,
+    "y": -1,
+    "width": 390,
+    "height": 1380.5
+  },
+  "modal-earned": {
+    "x": 0,
+    "y": 115.0625,
+    "width": 390,
+    "height": 613
+  },
+  "modal-progress": {
+    "x": 0,
+    "y": 232.4375,
+    "width": 390,
+    "height": 613
+  },
+  "modal-secret": {
+    "x": 0,
+    "y": 115.8125,
+    "width": 390,
+    "height": 613
+  },
+  "overflowX": false
+}
