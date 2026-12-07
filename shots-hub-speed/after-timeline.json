@@ -1,0 +1,38 @@
+{
+  "phase": "after",
+  "latencyMs": 350,
+  "firstPaintMs": 4210,
+  "contentCompleteMs": 8088,
+  "requests": [
+    {
+      "path": "/v1/progression",
+      "start": 1796678458258,
+      "end": 1796678458613
+    },
+    {
+      "path": "/v1/progression",
+      "start": 1796678461310,
+      "end": 1796678461664
+    },
+    {
+      "path": "/v1/progression",
+      "start": 1796678461633,
+      "end": 1796678462022
+    },
+    {
+      "path": "/v1/sync",
+      "start": 1796678465050,
+      "end": 1796678465407
+    },
+    {
+      "path": "/v1/daily/flagship",
+      "start": 1796678465167,
+      "end": 1796678465519
+    },
+    {
+      "path": "/v1/daily/draw/session",
+      "start": 1796678465178,
+      "end": 1796678465528
+    }
+  ]
+}
