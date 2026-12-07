@@ -8,10 +8,10 @@ const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript',
 const session = { _v: 1, accountId: 'maya', sessionToken: 'seasonal-sets', expiresAt: Date.now() + 86400000, deviceId: 'dev_test', merged: true };
 const definitions = [
   ['holiday-santa', 'Holiday Hat', 'topper:santa-hat'], ['holiday-antlers', 'Holiday Antlers', 'topper:antlers'],
-  ['thanksgiving-2026-leaf-cluster', 'Thanksgiving 2026: Leaf Cluster', 'topper:leaf-cluster'], ['thanksgiving-2026-harvest', 'Thanksgiving 2026: Harvest', 'card:harvest'], ['thanksgiving-2026-grateful-traveler', 'Thanksgiving 2026: Grateful Traveler', 'title:grateful-traveler'], ['christmas-2026-winter-post', 'Christmas 2026: Winter Post', 'card:winter-post'], ['christmas-2026-sleigh-captain', 'Christmas 2026: Sleigh Captain', 'title:sleigh-captain'],
+  ['thanksgiving-2026-harvest', 'Thanksgiving 2026: Harvest', 'card:harvest'], ['thanksgiving-2026-grateful-traveler', 'Thanksgiving 2026: Grateful Traveler', 'title:grateful-traveler'], ['christmas-2026-winter-post', 'Christmas 2026: Winter Post', 'card:winter-post'], ['christmas-2026-sleigh-captain', 'Christmas 2026: Sleigh Captain', 'title:sleigh-captain'],
 ].map(([id, name, reward]) => ({ id, category: 'seasonal', name, condition: 'Complete a seasonal Daily', reward }));
-const profile = { displayName: 'Maya', level: 10, totalXp: 1000, xpIntoLevel: 0, levelSpan: 280, xpToNext: 280, stats: { dailies: 12, averageScore: 910, bestScore: 1300, bullseyes: 3, postcards: 8, bestStreak: 5, countries: 14 }, loadout: { titleId: 'grateful-traveler', cardId: 'harvest', avatar: { v: 2, initials: 'MY', disc: 'navy', motif: 'globe', ring: 'gold', topper: 'leaf-cluster' } }, achievements: definitions.map(({ id }) => ({ id, earnedAt: Date.UTC(2026, 10, 26) })), achievementDefinitions: definitions };
-const friends = [{ friendId: 'harvest-friend', displayName: 'Robin', level: 10, loadout: { titleId: 'grateful-traveler', cardId: 'harvest', avatar: { v: 2, initials: 'RO', disc: 'forest', motif: 'globe', ring: 'gold', topper: 'leaf-cluster' } } }];
+const profile = { displayName: 'Maya', level: 10, totalXp: 1000, xpIntoLevel: 0, levelSpan: 280, xpToNext: 280, stats: { dailies: 12, averageScore: 910, bestScore: 1300, bullseyes: 3, postcards: 8, bestStreak: 5, countries: 14 }, loadout: { titleId: 'grateful-traveler', cardId: 'harvest', avatar: { v: 2, initials: 'MY', disc: 'navy', motif: 'globe', ring: 'gold', topper: null } }, achievements: definitions.map(({ id }) => ({ id, earnedAt: Date.UTC(2026, 10, 26) })), achievementDefinitions: definitions };
+const friends = [{ friendId: 'harvest-friend', displayName: 'Robin', level: 10, loadout: { titleId: 'grateful-traveler', cardId: 'harvest', avatar: { v: 2, initials: 'RO', disc: 'forest', motif: 'globe', ring: 'gold', topper: null } } }];
 fs.mkdirSync(OUT, { recursive: true });
 const domainFile = '/tmp/seasonal-sets-webgl-domains.txt'; fs.writeFileSync(domainFile, 'hatch-webgl-all-origins-v1\n');
 const domainHash = crypto.createHash('sha256').update(fs.readFileSync(domainFile)).digest('hex');
@@ -33,7 +33,7 @@ await page.route('**/*', async (route) => {
 });
 await page.goto('https://game.local/?accounts=1', { waitUntil: 'domcontentloaded', timeout: 90000 }); await page.waitForFunction(() => window.__booted, null, { timeout: 90000 });
 await page.evaluate(async () => { const { openProfileSheet } = await import('/src/account/sheet.js'); await openProfileSheet(); }); await page.waitForSelector('.traveler-profile.own');
-await page.screenshot({ path: `${OUT}own-harvest-leaf-cluster-390x844.png` });
+await page.screenshot({ path: `${OUT}own-harvest-390x844.png` });
 await page.click('.account-customize'); await page.waitForSelector('.customizer'); await page.click('[data-kind="Banners"]'); await page.screenshot({ path: `${OUT}customizer-banners-390x844.png` });
 await page.click('[data-kind="Titles"]'); await page.screenshot({ path: `${OUT}customizer-titles-390x844.png` });
 await page.click('.account-customize-back'); await page.waitForSelector('.account-open-friends'); await page.click('.account-open-friends'); await page.waitForSelector('.friends-page'); await page.screenshot({ path: `${OUT}friends-harvest-compact-390x844.png` });

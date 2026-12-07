@@ -39,7 +39,6 @@ export const ACHIEVEMENTS = Object.freeze([
   ['tour-guide', 'consistency', 'Tour Guide', 'Refer 5 friends', null, (s) => s.referrals >= 5],
   ['holiday-santa', 'seasonal', 'Holiday Hat', 'Complete a Daily December 20–26', 'topper:santa-hat', () => false],
   ['holiday-antlers', 'seasonal', 'Holiday Antlers', 'Complete a Daily December 20–26', 'topper:antlers', () => false],
-  ['thanksgiving-2026-leaf-cluster', 'seasonal', 'Thanksgiving 2026: Leaf Cluster', 'Complete a Daily November 25–29', null, () => false],
   ['thanksgiving-2026-harvest', 'seasonal', 'Thanksgiving 2026: Harvest', 'Complete a Daily November 25–29', 'card:harvest', () => false],
   ['thanksgiving-2026-grateful-traveler', 'seasonal', 'Thanksgiving 2026: Grateful Traveler', 'Complete a Daily November 25–29', 'title:grateful-traveler', () => false],
   ['christmas-2026-winter-post', 'seasonal', 'Christmas 2026: Winter Post', 'Complete a Daily December 20–26', 'card:winter-post', () => false],
@@ -142,7 +141,7 @@ export async function processCompletion(env, accountId, date, now = Date.now()) 
   const xpAfter = Number((await env.DB.prepare('SELECT COALESCE(SUM(amount), 0) AS xp FROM xp_ledger WHERE account_id = ?').bind(accountId).first())?.xp || 0);
   const snapshot = await stats(env, accountId);
   const holidayIds = new Set();
-  if (isThanksgiving2026Date(date, now)) ['thanksgiving-2026-leaf-cluster', 'thanksgiving-2026-harvest', 'thanksgiving-2026-grateful-traveler'].forEach((id) => holidayIds.add(id));
+  if (isThanksgiving2026Date(date, now)) ['thanksgiving-2026-harvest', 'thanksgiving-2026-grateful-traveler'].forEach((id) => holidayIds.add(id));
   if (isHolidayTopperDate(date, now)) ['holiday-santa', 'holiday-antlers', 'christmas-2026-winter-post', 'christmas-2026-sleigh-captain'].forEach((id) => holidayIds.add(id));
   const statements = ACHIEVEMENTS.filter(([id, , , , , condition]) => holidayIds.has(id) || condition(snapshot)).map(([id]) => env.DB.prepare('INSERT OR IGNORE INTO user_achievements (account_id, achievement_id, earned_at, qualifying_key) VALUES (?, ?, ?, ?)').bind(accountId, id, now, `daily:${date}`));
   if (statements.length) await env.DB.batch(statements);

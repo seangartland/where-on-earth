@@ -28,7 +28,7 @@ const ACHIEVEMENT_ICONS = {
   'continental-breakfast': 'sun', 'around-the-world': 'globe', 'frequent-flyer': 'plane',
   'plus-one': 'plus', 'travel-agent': 'people', 'tour-guide': 'people',
   'holiday-santa': 'hat', 'holiday-antlers': 'antlers',
-  'thanksgiving-2026-leaf-cluster': 'leaf', 'thanksgiving-2026-harvest': 'leaf',
+  'thanksgiving-2026-harvest': 'leaf',
   'thanksgiving-2026-grateful-traveler': 'heart', 'christmas-2026-winter-post': 'snow',
   'christmas-2026-sleigh-captain': 'star',
 };

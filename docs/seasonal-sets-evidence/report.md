@@ -2,7 +2,7 @@
 
 ## Delivered
 
-- Thanksgiving: the full-size `leaf-cluster` seal topper, `Harvest` banner, and `Grateful Traveler` title.
+- Thanksgiving: the `Harvest` banner and `Grateful Traveler` title.
 - Christmas: `Winter Post` banner and `Sleigh Captain` title, alongside the existing Santa Hat and Antlers toppers from the seal-rings lane.
 - Harvest is a warm amber postcard treatment and Winter Post is a snowy night postcard treatment. Both use the shared traveler-card and banner-swatch CSS, so they render in profiles and compact friend rows. Toppers remain full-mode only.
 - New cards and titles are normal earned identity rewards: the customizer shows them locked until earned and the worker's existing loadout ownership check accepts them only after their reward has been earned.
@@ -11,7 +11,7 @@
 
 The mechanism supports one `type:id` reward per achievement, so each new item has its own achievement and the cabinet groups them by a holiday/year-prefixed name.
 
-- `THANKSGIVING_2026_WINDOW`: November 25–29 of the UTC current year. A canonical Daily in that window earns `thanksgiving-2026-leaf-cluster`, `thanksgiving-2026-harvest`, and `thanksgiving-2026-grateful-traveler`.
+- `THANKSGIVING_2026_WINDOW`: November 25–29 of the UTC current year. A canonical Daily in that window earns `thanksgiving-2026-harvest` and `thanksgiving-2026-grateful-traveler`.
 - `CHRISTMAS_2026_WINDOW`: December 20–26 of the UTC current year. A canonical Daily in that window earns `christmas-2026-winter-post` and `christmas-2026-sleigh-captain`, as well as the existing `holiday-santa` and `holiday-antlers` topper rewards.
 
 The seasonal check remains in `processCompletion`, where the canonical Daily date is available.
@@ -26,7 +26,7 @@ The seasonal check remains in `processCompletion`, where the canonical Daily dat
 
 `shots/seasonal-sets/capture.mjs` stubs both `api.where-on.earth` and `woe-account.gartland-79.workers.dev`, seeds all seasonal rewards, and is set to write these 390x844 captures to `docs/seasonal-sets-evidence/`:
 
-- `own-harvest-leaf-cluster-390x844.png`
+- `own-harvest-390x844.png`
 - `customizer-banners-390x844.png`
 - `customizer-titles-390x844.png`
 - `friends-harvest-compact-390x844.png`
