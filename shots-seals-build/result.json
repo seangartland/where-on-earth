@@ -1,0 +1,60 @@
+{
+  "cover": {
+    "scroll": false,
+    "overflowX": false,
+    "edgeCount": 5,
+    "edgeAchievementsText": "9 / 27"
+  },
+  "achievementsPage": {
+    "countLine": "9 of 27 earned",
+    "badgeCount": 27,
+    "secretBadgeNames": [
+      "Secret",
+      "Secret"
+    ]
+  },
+  "modalEarned": {
+    "eyebrow": "ACHIEVEMENT EARNED",
+    "name": "Sharp Eye",
+    "conditionHidden": false,
+    "condition": "Earn 10 bullseyes",
+    "progressHidden": true,
+    "progressText": "",
+    "unlocksHidden": false,
+    "unlocks": "Sharp Eye title",
+    "earnedHidden": false,
+    "earnedDate": "Nov 26, 2026",
+    "secretCopyHidden": true
+  },
+  "modalProgress": {
+    "eyebrow": "KEEP GOING",
+    "name": "High-Flyer",
+    "conditionHidden": false,
+    "condition": "Score 4,500 on 10 Dailies",
+    "progressHidden": false,
+    "progressText": "3 of 10 High-score Dailies",
+    "unlocksHidden": false,
+    "unlocks": "High-Flyer banner",
+    "earnedHidden": true,
+    "earnedDate": "Nov 26, 2026",
+    "secretCopyHidden": true
+  },
+  "modalSecret": {
+    "eyebrow": "ACHIEVEMENT",
+    "name": "Secret",
+    "conditionHidden": true,
+    "condition": "",
+    "progressHidden": true,
+    "progressText": "3 of 10 High-score Dailies",
+    "unlocksHidden": true,
+    "unlocks": "High-Flyer banner",
+    "earnedHidden": true,
+    "earnedDate": "Nov 26, 2026",
+    "secretCopyHidden": false
+  },
+  "recordPage": {
+    "hasAchievementPreview": false,
+    "hasCabinetButton": false,
+    "statCount": 7
+  }
+}

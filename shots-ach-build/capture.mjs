@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 
 const ROOT = new URL('../', import.meta.url).pathname;
-const OUT = new URL('./', import.meta.url).pathname;
+const OUT = new URL('../shots-seals-build/', import.meta.url).pathname;
 const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2' };
 const session = { _v: 1, accountId: 'achievements_capture', sessionToken: 'capture', expiresAt: Date.now() + 86400000, merged: true };
 
@@ -40,8 +40,9 @@ const DEFS = [
   ['christmas-2026-sleigh-captain', 'seasonal', 'Christmas 2026: Sleigh Captain', 'Complete a Daily December 20-26', 'title:sleigh-captain', [0, 0, 'Progress']],
 ];
 const EARNED_IDS = DEFS.slice(0, 9).map(([id]) => id);
+const SEALS = { 'first-departure': ['FD', 1], 'return-ticket': ['RT', 3], 'one-week-abroad': ['WA', 7], 'regular-route': ['RR', 25], 'no-fixed-address': ['NA', 30], 'seasoned-traveler': ['ST', 100], postmarked: ['PM', 1], 'right-on-the-map': ['RM', 1], 'sharp-eye': ['SE', 10], 'five-star-landing': ['FS', 5], 'perfect-itinerary': ['PI', '5K'], 'high-flyer': ['HF', 10], 'new-stamp': ['NS', 5], 'border-crosser': ['BC', 25], worldly: ['WY', 50], 'continental-breakfast': ['CB', 3], 'around-the-world': ['AW', null], 'frequent-flyer': ['FF', 10], 'plus-one': ['PO', 1], 'travel-agent': ['TA', 3], 'tour-guide': ['TG', 5], 'holiday-santa': ['HH', null], 'holiday-antlers': ['HA', null], 'thanksgiving-2026-harvest': ['TH', null], 'thanksgiving-2026-grateful-traveler': ['GT', null], 'christmas-2026-winter-post': ['WP', null], 'christmas-2026-sleigh-captain': ['SC', null] };
 const achievementDefinitions = DEFS.map(([id, category, name, condition, reward, progress]) => ({
-  id, category, name, condition, reward, progress: { current: progress[0], target: progress[1], label: progress[2] },
+  id, category, name, condition, reward, monogram: SEALS[id][0], tierValue: SEALS[id][1], progress: { current: progress[0], target: progress[1], label: progress[2] },
 }));
 const achievements = EARNED_IDS.map((id, i) => ({ id, earnedAt: Date.parse('2026-12-04T00:00:00Z') - i * 86400000 }));
 
@@ -105,7 +106,7 @@ const result = {};
   await page.click('[data-pp-open="achievements"]');
   await page.waitForSelector('.pp-page[data-pp-page="achievements"].is-active');
   await page.waitForTimeout(150);
-  await page.screenshot({ path: `${OUT}achievements-page.png`, fullPage: true });
+  await page.screenshot({ path: `${OUT}seals-grid-390.png`, fullPage: true });
   result.achievementsPage = await page.evaluate(() => ({
     countLine: document.querySelector('[data-pp="ach-count"]')?.textContent,
     badgeCount: document.querySelectorAll('.pp-ach-badge').length,
@@ -116,7 +117,7 @@ const result = {};
     await page.click(`.pp-ach-badge[data-ach-id="${id}"]`);
     await page.waitForSelector('.ach-modal-screen:not([hidden])');
     await page.waitForTimeout(150);
-    await page.screenshot({ path: `${OUT}modal-${name}.png` });
+    await page.screenshot({ path: `${OUT}${name === 'earned' ? 'seals-earned-modal-390' : `modal-${name}`}.png` });
     const state = await page.evaluate(() => ({
       eyebrow: document.querySelector('[data-am="eyebrow"]')?.textContent,
       name: document.querySelector('[data-am="name"]')?.textContent,
