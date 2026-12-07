@@ -1360,12 +1360,14 @@ export function initPassportHome(main) {
   passportBox.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPassport(); }
   });
-  // The card sits below the mode-buttons in both variants now: it is what
-  // the player keeps, not what they do next, so the play actions come first.
+  // The recs variant keeps the card below the mode-buttons, what the player
+  // keeps rather than what they do next. The default home now seats it
+  // inside the mode-buttons grid, as the portrait column beside the
+  // stacked Packs and Practice panels.
   if (isRecsHome) {
     host.gameEls.start.appendChild(passportBox);
   } else {
-    host.gameEls.play.closest('.mode-buttons').after(passportBox);
+    host.gameEls.play.closest('.mode-buttons').appendChild(passportBox);
   }
   passportEls = {
     box: passportBox,

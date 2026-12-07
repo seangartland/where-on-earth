@@ -1,0 +1,65 @@
+[
+  {
+    "name": "home-vertical-844.png",
+    "height": 844,
+    "glyphBoxTop": 168.140625,
+    "scrollHeight": 844,
+    "clientHeight": 844,
+    "passportVisible": true,
+    "passportWidth": 155,
+    "passportHeight": 220,
+    "packTop": 459.859375,
+    "levelXp": "180 XP to Level 8",
+    "levelNum": "7",
+    "scrolls": false,
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script.",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script."
+    ]
+  },
+  {
+    "name": "home-vertical-700.png",
+    "height": 700,
+    "glyphBoxTop": 120.140625,
+    "scrollHeight": 700,
+    "clientHeight": 700,
+    "passportVisible": true,
+    "passportWidth": 155,
+    "passportHeight": 194,
+    "packTop": 389.859375,
+    "levelXp": "180 XP to Level 8",
+    "levelNum": "7",
+    "scrolls": false,
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script.",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script."
+    ]
+  },
+  {
+    "name": "home-vertical-560.png",
+    "height": 560,
+    "glyphBoxTop": 52.125,
+    "scrollHeight": 560,
+    "clientHeight": 560,
+    "passportVisible": true,
+    "passportWidth": 155,
+    "passportHeight": 194,
+    "packTop": 317.875,
+    "levelXp": "180 XP to Level 8",
+    "levelNum": "7",
+    "scrolls": false,
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script.",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "An unknown error occurred when fetching the script."
+    ]
+  }
+]
