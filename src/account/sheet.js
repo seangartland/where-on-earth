@@ -2,7 +2,7 @@ import { accountApi } from './api.js';
 import { firstSignInMerge } from './sync.js';
 import { clearAccountSession, readAccountSession, saveAccountSession } from './session.js';
 import { ACCOUNT_API } from '../core/config.js';
-import { SEAL_DISCS, SEAL_MOTIFS, avatarName, renderAvatar, sealConfig } from './avatar.js';
+import { avatarName, renderAvatar, sealConfig } from './avatar.js';
 import { bannerId } from './banners.js';
 import { DRAW_INKS, isOutlineOwned, syncDrawInk } from '../game/draw-ink.js';
 
@@ -455,6 +455,12 @@ export async function openTravelerProfile(friendId = '') {
   } catch (error) { status(error.message || 'Could not load profile', true); }
 }
 export const IDENTITY_CATALOG = {
+  Seal: [
+    ['disc:navy', 'Navy disc', 'Available now'], ['disc:burgundy', 'Burgundy disc', 'Available now'], ['disc:forest', 'Forest disc', 'Available now'], ['disc:charcoal', 'Charcoal disc', 'Available now'],
+    ['motif:globe', 'Globe motif', 'Available now'], ['motif:plane', 'Plane motif', 'Earn Frequent Flyer'], ['motif:compass', 'Compass motif', 'Earn Border Crosser'], ['motif:camera', 'Camera motif', 'Earn Postmarked'], ['motif:mountain', 'Mountain motif', 'Earn Around the World'], ['motif:star', 'Star motif', 'Earn New Stamp'],
+    ['ring:level', 'Level ring', 'Available now'], ['ring:bronze', 'Bronze ring', 'Available now'], ['ring:silver', 'Silver ring', 'Reach Level 5'], ['ring:gold', 'Gold ring', 'Reach Level 10'],
+    ['topper:none', 'No topper', 'Available now'], ['topper:santa-hat', 'Santa hat', 'Complete a Holiday Daily'], ['topper:antlers', 'Antlers', 'Complete a Holiday Daily'],
+  ],
   Titles: [['traveler', 'Traveler', 'Available now'], ['window-seat', 'Window Seat', 'Choose at Level 2; both at Level 5'], ['aisle-seat', 'Aisle Seat', 'Choose at Level 2; both at Level 5'], ['day-tripper', 'Day Tripper', 'Earn First Departure'], ['weekender', 'Weekender', 'Earn One Week Abroad'], ['globetrotter', 'Globetrotter', 'Earn No Fixed Address'], ['postmarked', 'Postmarked', 'Earn Postmarked'], ['sharp-eye', 'Sharp Eye', 'Earn Sharp Eye'], ['dead-reckoner', 'Dead Reckoner', 'Earn Perfect Itinerary'], ['border-crosser', 'Border Crosser', 'Earn Border Crosser'], ['early-explorer', 'Early Explorer', 'Earn Continental Breakfast'], ['frequent-flyer', 'Frequent Flyer', 'Earn Frequent Flyer'], ['grateful-traveler', 'Grateful Traveler', 'Earn Thanksgiving 2026'], ['sleigh-captain', 'Sleigh Captain', 'Earn Christmas 2026']],
   Outline: [['ink-pink', 'Pink', 'Available now'], ['ink-orange', 'Orange', 'Available now'], ['ink-gold', 'Gold', 'Available now'], ['ink-blue', 'Blue', 'Reach Level 5'], ['ink-violet', 'Violet', 'Reach Level 10'], ['ink-lime', 'Lime', 'Earn Sharp Eye'], ['ink-red', 'Red', 'Earn Around the World']],
   Banners: [['true-navy', 'True Navy', 'Available now'], ['open-field', 'Open Field', 'Available now'], ['low-tide', 'Low Tide', 'Available now'], ['return-ticket', 'Return Ticket', 'Earn Return Ticket'], ['regular-route', 'Regular Route', 'Earn Regular Route'], ['seasoned-traveler', 'Seasoned Traveler', 'Earn Seasoned Traveler'], ['right-on-the-map', 'Right on the Map', 'Earn Right on the Map'], ['five-star-landing', 'Five-Star Landing', 'Earn Five-Star Landing'], ['high-flyer', 'High-Flyer', 'Earn High-Flyer'], ['worldly', 'Worldly', 'Earn Worldly'], ['around-the-world', 'Around the World', 'Earn Around the World'], ['harvest', 'Harvest', 'Earn Thanksgiving 2026'], ['winter-post', 'Winter Post', 'Earn Christmas 2026']],
@@ -466,32 +472,53 @@ function renderCustomizer(profile) {
   const identityOwned = (type, id) => (type === 'card' && ['true-navy', 'open-field', 'low-tide'].includes(id)) || id === (type === 'title' ? 'traveler' : '')
     || (type === 'title' && ['window-seat', 'aisle-seat'].includes(id) && profile.level >= 2 && (profile.level >= 5 || !profile.loadout.levelTwoTitle || id === profile.loadout.levelTwoTitle))
     || earnedRewards.has(`${type}:${id}`);
+  const earnedIds = new Set(profile.achievements.map((item) => item.id));
+  const sealOwned = (id) => {
+    const [part, value] = id.split(':');
+    if (part === 'disc' || id === 'motif:globe' || id === 'ring:level' || id === 'ring:bronze' || id === 'topper:none') return true;
+    if (id === 'ring:silver') return profile.level >= 5;
+    if (id === 'ring:gold') return profile.level >= 10;
+    if (part === 'topper') return earnedIds.has(value === 'santa-hat' ? 'holiday-santa' : 'holiday-antlers');
+    return earnedIds.has({ plane: 'frequent-flyer', compass: 'border-crosser', camera: 'postmarked', mountain: 'around-the-world', star: 'new-stamp' }[value]);
+  };
+  const isEquipped = (id) => {
+    if (kind === 'Seal') { const [part, value] = id.split(':'); return (part === 'topper' ? (draft.topper || 'none') : draft[part]) === value; }
+    return loadout[kind === 'Titles' ? 'titleId' : kind === 'Banners' ? 'cardId' : 'outlineId'] === id;
+  };
+  const owned = (id) => kind === 'Seal' ? sealOwned(id) : kind === 'Outline' ? isOutlineOwned(id, profile.level, earnedIds) : identityOwned(kind === 'Titles' ? 'title' : 'card', id);
+  const preview = (id, name) => {
+    if (kind === 'Banners') return `<i class="banner-swatch" data-card="${id}" aria-hidden="true"></i>`;
+    if (kind === 'Outline') return `<i class="outline-swatch" aria-hidden="true" style="--outline-ink:${DRAW_INKS.find(([inkId]) => inkId === id)?.[2]}"></i>`;
+    if (kind === 'Seal') return `<i class="customize-seal-swatch" aria-hidden="true">${escapeHtml(name.slice(0, 1))}</i>`;
+    return `<i class="identity-preview-title" aria-hidden="true">${escapeHtml(name)}</i>`;
+  };
+  const save = async () => {
+    try {
+      await friendApi('/v1/progression/loadout', { method: 'POST', body: { avatar: draft, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId } });
+      syncDrawInk(loadout);
+      window.dispatchEvent(new CustomEvent('progression-loadout-change'));
+      return true;
+    } catch (error) { status(error.code === 'UNOWNED_COSMETIC' ? 'That item is not unlocked.' : 'Could not save customization.', true); return false; }
+  };
   const redraw = () => {
     const choices = IDENTITY_CATALOG[kind] || [];
-    const type = kind === 'Titles' ? 'title' : kind === 'Banners' ? 'card' : 'outline';
-    const provenance = (id, condition, owned) => { if (!owned) return condition; if (id === 'traveler' || ['true-navy', 'open-field', 'low-tide'].includes(id)) return 'Available now'; if (['window-seat', 'aisle-seat'].includes(id)) return profile.loadout?.levelTwoTitle === id ? 'Chosen at Level 2' : 'Level 5'; return condition.startsWith('Earn ') ? `Unlocked by ${condition.slice(5)}` : condition.replace('Reach ', ''); };
-    if (kind === 'Outline') {
-      panel.dataset.view = 'customize';
-      panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Back">×</button><section class="traveler-profile customizer"><h2>Customize</h2><div class="customize-kind-tabs">${['Titles', 'Banners', 'Outline', 'Seal'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item}</button>`).join('')}</div><div class="avatar-parts identity-parts">${choices.map(([id, name, condition]) => { const owned = isOutlineOwned(id, profile.level, new Set(profile.achievements.map((item) => item.id))); const color = DRAW_INKS.find(([inkId]) => inkId === id)?.[2]; return `<button type="button" data-identity="${id}" class="${loadout.outlineId === id ? 'selected' : ''}" ${owned ? '' : 'disabled'}><i class="outline-swatch" aria-hidden="true" style="--outline-ink:${color}"></i><span>${name}</span><small>${provenance(id, condition, owned)}</small></button>`; }).join('')}</div><button class="primary account-save-avatar" type="button">Save outline</button></section>`;
-      panel.querySelector('.account-customize-back').addEventListener('click', () => openTravelerProfile());
-      panel.querySelectorAll('.customize-kind-tabs button').forEach((button) => button.addEventListener('click', () => { kind = button.dataset.kind; redraw(); }));
-      panel.querySelectorAll('[data-identity]').forEach((button) => button.addEventListener('click', () => { loadout.outlineId = button.dataset.identity; syncDrawInk(loadout); redraw(); }));
-      panel.querySelector('.account-save-avatar').addEventListener('click', async () => { try { await friendApi('/v1/progression/loadout', { method: 'POST', body: { avatar: draft, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId } }); window.dispatchEvent(new CustomEvent('progression-loadout-change')); await openTravelerProfile(); } catch (error) { status(error.code === 'UNOWNED_COSMETIC' ? 'That item is not unlocked.' : 'Could not save customization.', true); } });
-      return;
-    }
-    const content = kind === 'Seal' ? `<div class="customize-preview"></div><div class="seal-builder"><label class="seal-initials">Initials<input data-initials maxlength="2" value="${escapeHtml(draft.initials)}" aria-label="Seal initials"></label><div class="seal-section"><strong>Disc</strong><div class="seal-swatches">${Object.entries(SEAL_DISCS).map(([id, color]) => `<button type="button" data-disc="${id}" class="${draft.disc === id ? 'selected' : ''}" aria-label="${avatarName(id)} disc" style="--seal-disc:${color}"></button>`).join('')}</div></div><div class="seal-section"><strong>Motif</strong><div class="seal-motifs">${SEAL_MOTIFS.map((id) => { const achievement = { plane: 'Frequent Flyer', compass: 'Border Crosser', camera: 'Postmarked', mountain: 'Around the World', star: 'New Stamp' }[id]; const unlocked = id === 'globe' || profile.achievements.some((item) => item.id === ({ plane: 'frequent-flyer', compass: 'border-crosser', camera: 'postmarked', mountain: 'around-the-world', star: 'new-stamp' })[id]); return `<button type="button" data-motif="${id}" class="${draft.motif === id ? 'selected' : ''}" ${unlocked ? '' : 'disabled'}><span>${avatarName(id)}</span><small>${id === 'globe' ? 'Default' : unlocked ? `Unlocked by ${achievement}` : `Earn ${achievement}`}</small></button>`; }).join('')}</div></div><div class="seal-section"><strong>Ring</strong><div class="seal-motifs">${[['level', 'Level (auto)', 1], ['bronze', 'Bronze', 1], ['silver', 'Silver', 5], ['gold', 'Gold', 10]].map(([id, name, unlock]) => { const unlocked = profile.level >= unlock; return `<button type="button" data-ring="${id}" class="${draft.ring === id ? 'selected' : ''}" ${unlocked ? '' : 'disabled'}><span>${name}</span><small>${unlocked ? (id === 'level' ? 'Available now' : `Unlocked at Level ${unlock}`) : `Reach Level ${unlock}`}</small></button>`; }).join('')}</div></div><div class="seal-section"><strong>Topper</strong><div class="seal-motifs">${[[null, 'None', null], ['santa-hat', 'Santa Hat', 'holiday-santa'], ['antlers', 'Antlers', 'holiday-antlers']].map(([id, name, achievement]) => { const unlocked = !achievement || profile.achievements.some((item) => item.id === achievement); return `<button type="button" data-topper="${id || 'none'}" class="${draft.topper === id ? 'selected' : ''}" ${unlocked ? '' : 'disabled'}><span>${name}</span><small>${!achievement ? 'Available now' : unlocked ? 'Holiday Daily reward' : 'Complete a Holiday Daily'}</small></button>`; }).join('')}</div></div></div>` : `<div class="avatar-parts identity-parts">${choices.map(([id, name, condition]) => { const owned = identityOwned(type, id); const preview = kind === 'Banners' ? `<i class="banner-swatch" data-card="${id}" aria-hidden="true"></i>` : `<i class="identity-preview-title" aria-hidden="true">${escapeHtml(name)}</i>`; return `<button type="button" data-identity="${id}" class="${loadout[kind === 'Titles' ? 'titleId' : 'cardId'] === id ? 'selected' : ''}" ${owned ? '' : 'disabled'}>${preview}<span>${name}</span><small>${provenance(id, condition, owned)}</small></button>`; }).join('')}</div>`;
     panel.dataset.view = 'customize';
-    panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Back">×</button><section class="traveler-profile customizer"><h2>Customize</h2><div class="customize-kind-tabs">${['Titles', 'Banners', 'Outline', 'Seal'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item}</button>`).join('')}</div>${content}<button class="primary account-save-avatar" type="button">Save ${kind === 'Seal' ? 'seal' : kind === 'Banners' ? 'banner' : kind.toLowerCase()}</button></section>`;
-    panel.querySelector('.customize-preview')?.append(renderAvatar(draft, 96, { name: profile.displayName, level: profile.level }));
-    panel.querySelector('.account-customize-back').addEventListener('click', () => openTravelerProfile());
+    const currentTitle = identityName('Titles', loadout.titleId || 'traveler');
+    const strip = kind === 'Outline' ? `<i class="outline-swatch customize-strip-ink" style="--outline-ink:${DRAW_INKS.find(([id]) => id === loadout.outlineId)?.[2]}"></i>` : `<div class="customize-strip-seal"></div><span><strong>${escapeHtml(profile.displayName || 'Traveler')}</strong><small>${escapeHtml(currentTitle)}</small></span><i class="banner-swatch customize-strip-banner" data-card="${loadout.cardId || 'true-navy'}"></i>`;
+    panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer"><h2>Customize</h2><div class="customize-strip">${strip}</div><div class="customize-kind-tabs">${['Seal', 'Titles', 'Banners', 'Outline'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item === 'Outline' ? 'Ink' : item}</button>`).join('')}</div><div class="customize-grid">${choices.map(([id, name, condition]) => `<button type="button" data-identity="${id}" class="${isEquipped(id) ? 'selected' : ''}" ${owned(id) ? '' : 'disabled'}>${preview(id, name)}<span>${escapeHtml(name)}</span><small>${escapeHtml(condition)}</small>${isEquipped(id) ? '<b class="customize-check" aria-label="Equipped">✓</b>' : ''}</button>`).join('')}</div></section>`;
+    panel.querySelector('.customize-strip-seal')?.append(renderAvatar(draft, 40, { compact: true, name: profile.displayName, level: profile.level }));
+    panel.querySelector('.account-customize-back').addEventListener('click', closeAccountSheet);
     panel.querySelectorAll('.customize-kind-tabs button').forEach((button) => button.addEventListener('click', () => { kind = button.dataset.kind; redraw(); }));
-    panel.querySelector('[data-initials]')?.addEventListener('input', (event) => { draft.initials = event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2); event.target.value = draft.initials; panel.querySelector('.customize-preview').replaceChildren(renderAvatar(draft, 96, { name: profile.displayName, level: profile.level })); });
-    panel.querySelectorAll('[data-disc]').forEach((button) => button.addEventListener('click', () => { draft.disc = button.dataset.disc; redraw(); }));
-    panel.querySelectorAll('[data-motif]').forEach((button) => button.addEventListener('click', () => { draft.motif = button.dataset.motif; redraw(); }));
-    panel.querySelectorAll('[data-ring]').forEach((button) => button.addEventListener('click', () => { draft.ring = button.dataset.ring; redraw(); }));
-    panel.querySelectorAll('[data-topper]').forEach((button) => button.addEventListener('click', () => { draft.topper = button.dataset.topper === 'none' ? null : button.dataset.topper; redraw(); }));
-    panel.querySelectorAll('[data-identity]').forEach((button) => button.addEventListener('click', () => { loadout[kind === 'Titles' ? 'titleId' : 'cardId'] = button.dataset.identity; redraw(); }));
-    panel.querySelector('.account-save-avatar').addEventListener('click', async () => { try { await friendApi('/v1/progression/loadout', { method: 'POST', body: { avatar: draft, titleId: loadout.titleId, cardId: loadout.cardId } }); window.dispatchEvent(new CustomEvent('progression-loadout-change')); await openTravelerProfile(); } catch (error) { status(error.code === 'UNOWNED_COSMETIC' ? 'That item is not unlocked.' : 'Could not save customization.', true); } });
+    panel.querySelectorAll('[data-identity]').forEach((button) => button.addEventListener('click', async () => {
+      const id = button.dataset.identity;
+      const field = kind === 'Seal' ? id.split(':')[0] : kind === 'Titles' ? 'titleId' : kind === 'Banners' ? 'cardId' : 'outlineId';
+      const prior = kind === 'Seal' ? draft[field] : loadout[field];
+      const value = kind === 'Seal' ? id.split(':')[1] : id;
+      if (kind === 'Seal') draft[field] = field === 'topper' && value === 'none' ? null : value;
+      else loadout[field] = value;
+      if (!await save()) { if (kind === 'Seal') draft[field] = prior; else loadout[field] = prior; }
+      redraw();
+    }));
   }; redraw();
 }
 

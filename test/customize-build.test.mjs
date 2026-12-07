@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 'utf8');
+
+test('customizer has all four data-driven tabs and no save action', () => {
+  for (const kind of ['Seal', 'Titles', 'Outline', 'Banners']) assert.match(sheet, new RegExp(`  ${kind}: \\[`));
+  assert.match(sheet, /class="customize-grid"/);
+  assert.doesNotMatch(sheet, /account-save-avatar/);
+});
+
+test('customizer posts the complete loadout immediately and keeps the tab state', () => {
+  assert.match(sheet, /friendApi\('\/v1\/progression\/loadout', \{ method: 'POST', body: \{ avatar: draft, titleId: loadout\.titleId, cardId: loadout\.cardId, outlineId: loadout\.outlineId \} \}\)/);
+  assert.match(sheet, /if \(!await save\(\)\) \{ if \(kind === 'Seal'\) draft\[field\] = prior; else loadout\[field\] = prior; \}/);
+  assert.match(sheet, /let kind = 'Seal'/);
+});
+
+test('locked items remain disabled and the latest selection receives the check and live strip', () => {
+  assert.match(sheet, /\$\{owned\(id\) \? '' : 'disabled'\}/);
+  assert.match(sheet, /customize-check/);
+  assert.match(sheet, /customize-strip/);
+  assert.match(sheet, /syncDrawInk\(loadout\)/);
+});
