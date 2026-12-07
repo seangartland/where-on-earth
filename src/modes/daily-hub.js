@@ -1,8 +1,11 @@
 import { DAILY_HUB_FLAGSHIP } from '../core/config.js';
 import { formatDailyDate, localDateKey } from '../core/format.js';
-import { readJSON } from '../core/storage.js';
+import { readJSON, writeJSON } from '../core/storage.js';
 import { STREAK_KEY } from '../core/config.js';
-import { fetchSketchSession, readSketchLastSave, sketchState, openDailySketch } from './daily-draw.js';
+import { fetchSketchSession, readLocalDailyDrawSession, readSketchLastSave, sketchState, openDailySketch } from './daily-draw.js';
+
+const FLAGSHIP_CACHE_KEY = 'where-on-earth-daily-flagship-v1';
+const FLAGSHIP_CACHE_MS = 24 * 60 * 60 * 1000;
 
 export function pinState(daily, today = localDateKey()) {
   if (daily?.complete && daily.date === today) {
@@ -23,6 +26,17 @@ export async function fetchFlagship() {
   } catch {
     return DAILY_HUB_FLAGSHIP;
   }
+}
+
+function cachedFlagship(today, now = Date.now()) {
+  const cached = readJSON(FLAGSHIP_CACHE_KEY);
+  return cached?.date === today && now - Number(cached.savedAt) < FLAGSHIP_CACHE_MS && ['pin', 'sketch'].includes(cached.flagship)
+    ? cached.flagship
+    : null;
+}
+
+function saveFlagship(today, flagship) {
+  writeJSON(FLAGSHIP_CACHE_KEY, { date: today, flagship, savedAt: Date.now() });
 }
 
 export function dailyHubModel({ pin, sketch, streak, flagship = DAILY_HUB_FLAGSHIP }) {
@@ -82,13 +96,7 @@ export function createDailyHub({ state, startPin, reviewPin }) {
     }
   }
 
-  async function render() {
-    const today = localDateKey();
-    let sketch = { kind: 'new', rounds: 0, total: 0 };
-    try { sketch = sketchState(await fetchSketchSession(today), readSketchLastSave(today)); } catch { /* Local Sketch records remain available offline. */ }
-    const flagship = await fetchFlagship();
-    const model = dailyHubModel({ pin: pinState(state.daily, today), sketch, streak: readJSON(STREAK_KEY), flagship });
-    date.textContent = formatDailyDate(today);
+  function renderCards(model) {
     streak.classList.toggle('is-kept', model.kept);
     streak.querySelector('b').textContent = model.streak ? `${model.streak} day streak` : 'Start a streak';
     streak.querySelector('span').textContent = model.kept ? '✓ Kept for today' : 'Complete either game today';
@@ -102,6 +110,18 @@ export function createDailyHub({ state, startPin, reviewPin }) {
       });
       return card;
     }));
+  }
+
+  function render() {
+    const today = localDateKey();
+    const localSketch = sketchState(readLocalDailyDrawSession(today), readSketchLastSave(today));
+    const local = () => dailyHubModel({ pin: pinState(state.daily, today), sketch: localSketch, streak: readJSON(STREAK_KEY), flagship: cachedFlagship(today) || DAILY_HUB_FLAGSHIP });
+    date.textContent = formatDailyDate(today);
+    renderCards(local());
+    Promise.all([fetchSketchSession(today), fetchFlagship()]).then(([session, flagship]) => {
+      saveFlagship(today, flagship);
+      renderCards(dailyHubModel({ pin: pinState(state.daily, today), sketch: sketchState(session, readSketchLastSave(today)), streak: readJSON(STREAK_KEY), flagship }));
+    }).catch(() => renderCards(local()));
   }
 
   return { screen, render, openSketch };

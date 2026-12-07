@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
   sketchState, fetchSketchSession, openDailySketch, drawRoundPoints, dailyDrawNeedsSync,
-  syncDailySketchOnOpen, resetDailySketchIfRequested, saveLocalSession,
+  syncDailySketchOnOpen, resetDailySketchIfRequested, saveLocalSession, readLocalDailyDrawSession,
 } from '../src/modes/daily-draw.js';
 
 const dateAt = (offset) => new Date(Date.UTC(2026, 9, 1 + offset)).toISOString().slice(0, 10);
@@ -133,6 +133,14 @@ test('saving a stale session keeps the fuller local session for the date', () =>
   const stored = JSON.parse(globalThis.localStorage.value)['2026-12-06'];
   assert.equal(stored.rounds.length, 1);
   assert.equal(stored.completedAt, 'done');
+});
+
+test('the hub can read today\'s local Sketch session without an account request', () => {
+  globalThis.localStorage = {
+    value: JSON.stringify({ '2026-12-06': { date: '2026-12-06', rounds: [{ slot: 0 }], total: 700 } }),
+    getItem() { return this.value; }, setItem(_, value) { this.value = value; },
+  };
+  assert.deepEqual(readLocalDailyDrawSession('2026-12-06'), { date: '2026-12-06', rounds: [{ slot: 0 }], total: 700 });
 });
 
 test('reset-today removes only today\'s stored Sketch session', () => {

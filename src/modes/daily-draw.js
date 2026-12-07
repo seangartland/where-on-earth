@@ -160,6 +160,10 @@ function localSessions() {
 
 function localSession(date) { return localSessions()[date] || null; }
 
+// The hub can describe today's Sketch entirely from this device before any
+// account request settles. The remote read below merges into this record.
+export function readLocalDailyDrawSession(date) { return localSession(date); }
+
 export function resetDailySketchIfRequested(date, search = globalThis.location?.search || '') {
   if (new URLSearchParams(search).get('reset-today') !== '1') return false;
   try {
