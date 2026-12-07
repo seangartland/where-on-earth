@@ -68,3 +68,45 @@ selection, or friends SQL behavior changes.
 - Root suite: `node --test test/*.test.mjs` has 70 passing tests and the three
   pre-existing Image Mirror failures caused by the unavailable `sharp`
   package in this clone: transcode, upload, and verify-image.
+
+## Addendum: local persistence, friends, and reset hook
+
+### Local reset audit
+
+- Guilty: `saveLocalSession` formerly read the whole sessions map and replaced
+  the entry for its date. Two open surfaces could therefore let a stale empty
+  session overwrite a newer session with rounds or completion data.
+- Fixed: every local write now merges the stored session with the candidate
+  before replacing that date's entry. Rounds are unioned by slot and completed
+  state is retained, so a fuller local session cannot be replaced by an
+  emptier one.
+- Cleared: the server-read merge already unions rounds and preserves local
+  completion. Its subsequent local write is now protected by the same
+  fuller-session merge, so a stale surface cannot win after a read either.
+- Cleared: a local-storage exception still leaves the active in-memory session
+  usable. Storage can be unavailable, but its silent catch cannot overwrite a
+  valid stored session.
+
+### Friends read
+
+`GET /v1/daily/draw/friends` now starts from every confirmed friendship and
+left-joins that friend's completed Sketch session for the requested date. A
+completed friend includes total and round totals with `played: true`; a friend
+without a completed session returns `played: false`, zero total, and no rounds.
+The result UI retains these unplayed friends and offers an invite only when
+the returned friends list is actually empty.
+
+### Reset hook
+
+Opening Sketch with `reset-today=1` removes only that local date from
+`where-on-earth-daily-draw-v1` before session lookup. Other Sketch dates and
+all Pin, streak, and Passport storage are untouched. The parameter is removed
+from the current URL after it is consumed, so a normal reload resumes the new
+session.
+
+### Addendum verification
+
+- Targeted client tests for session re-sync, device-only status, local
+  overwrite protection, reset-today, and friends state pass.
+- Targeted worker friends tests pass, including completed, unplayed, and
+  zero-friend cases.

@@ -342,11 +342,11 @@ const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.rounds, s.total,
   l.avatar_json,
   (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = f.friend_id) AS achievement_ids
 FROM friendships f
-JOIN daily_draw_sessions s ON s.account_id = f.friend_id AND s.local_date = ? AND s.completed_at IS NOT NULL
+LEFT JOIN daily_draw_sessions s ON s.account_id = f.friend_id AND s.local_date = ? AND s.completed_at IS NOT NULL
 JOIN profiles p ON p.account_id = f.friend_id
 LEFT JOIN profile_loadouts l ON l.account_id = f.friend_id
 WHERE f.account_id = ?
-ORDER BY s.total DESC, s.completed_at, f.friend_id`;
+ORDER BY s.completed_at IS NULL, s.total DESC, s.completed_at, f.friend_id`;
 
 async function getDailyDrawFriends(request, env, id) {
   const date = new URL(request.url).searchParams.get('date');
@@ -355,13 +355,14 @@ async function getDailyDrawFriends(request, env, id) {
   const friends = (rows.results || []).map((row) => {
     const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
     const seal = normalizeSeal(row.avatar_json, achievements);
-    const rounds = JSON.parse(row.rounds).map((round) => ({ slot: round.slot, total: round.total }));
+    const rounds = row.rounds ? JSON.parse(row.rounds).map((round) => ({ slot: round.slot, total: round.total })) : [];
     return {
       friendId: row.friend_id,
       displayName: row.display_name,
       seal: { disc: seal.disc, initials: seal.initials },
+      played: Boolean(row.completed_at),
       completedAt: row.completed_at,
-      total: row.total,
+      total: row.total || 0,
       rounds,
     };
   });

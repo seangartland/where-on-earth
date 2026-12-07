@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
   sketchState, fetchSketchSession, openDailySketch, drawRoundPoints, dailyDrawNeedsSync,
-  syncDailySketchOnOpen,
+  syncDailySketchOnOpen, resetDailySketchIfRequested, saveLocalSession,
 } from '../src/modes/daily-draw.js';
 
 const dateAt = (offset) => new Date(Date.UTC(2026, 9, 1 + offset)).toISOString().slice(0, 10);
@@ -122,4 +122,25 @@ test('opening Sketch does not post an in-sync session', async () => {
 test('Sketch device-only state appears while pending and clears after sync', () => {
   assert.deepEqual(sketchState({ rounds: [], syncPending: true }), { kind: 'new', rounds: 0, total: 0, deviceOnly: true });
   assert.deepEqual(sketchState({ rounds: [] }), { kind: 'new', rounds: 0, total: 0 });
+});
+
+test('saving a stale session keeps the fuller local session for the date', () => {
+  globalThis.localStorage = {
+    value: JSON.stringify({ '2026-12-06': { date: '2026-12-06', targetIds: ['a'], rounds: [{ slot: 0, total: 900 }], completedAt: 'done', total: 900 } }),
+    getItem() { return this.value; }, setItem(_, value) { this.value = value; },
+  };
+  saveLocalSession({ date: '2026-12-06', targetIds: ['a'], rounds: [] });
+  const stored = JSON.parse(globalThis.localStorage.value)['2026-12-06'];
+  assert.equal(stored.rounds.length, 1);
+  assert.equal(stored.completedAt, 'done');
+});
+
+test('reset-today removes only today\'s stored Sketch session', () => {
+  globalThis.localStorage = {
+    value: JSON.stringify({ '2026-12-06': { date: '2026-12-06' }, '2026-12-05': { date: '2026-12-05' } }),
+    getItem() { return this.value; }, setItem(_, value) { this.value = value; },
+  };
+  assert.equal(resetDailySketchIfRequested('2026-12-06', '?reset-today=1'), true);
+  assert.deepEqual(JSON.parse(globalThis.localStorage.value), { '2026-12-05': { date: '2026-12-05' } });
+  assert.equal(resetDailySketchIfRequested('2026-12-05', ''), false);
 });

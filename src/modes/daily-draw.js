@@ -137,6 +137,21 @@ function localSessions() {
 
 function localSession(date) { return localSessions()[date] || null; }
 
+export function resetDailySketchIfRequested(date, search = globalThis.location?.search || '') {
+  if (new URLSearchParams(search).get('reset-today') !== '1') return false;
+  try {
+    const sessions = localSessions();
+    delete sessions[date];
+    localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
+  } catch { /* Local storage is optional, like Pin's storage wrapper. */ }
+  if (search === (globalThis.location?.search || '')) {
+    const url = new URL(globalThis.location.href);
+    url.searchParams.delete('reset-today');
+    globalThis.history?.replaceState?.(globalThis.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+  return true;
+}
+
 function recentServedIds(date) {
   const end = new Date(`${date}T12:00:00`);
   const sessions = localSessions();
@@ -149,12 +164,18 @@ function recentServedIds(date) {
   return ids;
 }
 
-function saveLocalSession(session) {
+export function saveLocalSession(session) {
   if (!session?.date) return session;
   try {
     const sessions = localSessions();
-    sessions[session.date] = session;
+    // Another surface can save while this one is open. Keep every persisted
+    // round from that newer record instead of replacing it with this stale one.
+    const saved = mergeSessions(sessions[session.date], session);
+    if (session.syncPending) saved.syncPending = true;
+    else delete saved.syncPending;
+    sessions[session.date] = saved;
     localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
+    return saved;
   } catch { /* local storage is optional, like Pin's storage wrapper. */ }
   return session;
 }
@@ -254,6 +275,7 @@ export async function fetchDailyDrawFriends(date) {
 // Called by the Daily hub after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {
+  resetDailySketchIfRequested(date);
   let stored = await getDailyDrawSession(date);
   let ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets, DRAW_SEED_VERSION, recentServedIds(date));
   // Only an unfinished session heals. A completed day stands as played,

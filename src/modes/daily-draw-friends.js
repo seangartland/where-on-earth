@@ -31,6 +31,8 @@ export function drawFriendStripState(friends, slot) {
   return rows.length ? { kind: 'chips', rows } : { kind: 'empty', rows: [] };
 }
 
+export function shouldInviteDrawFriends(friends = []) { return !friends.length; }
+
 export function createDrawFriendSelection() {
   let selectedFriendId = null;
   return {
@@ -63,7 +65,7 @@ function button(row, selected, onClick, loading = false) {
   chip.append(
     Object.assign(document.createElement('span'), { className: 'draw-friend-seal', textContent: initial(row) }),
     Object.assign(document.createElement('span'), { className: 'draw-friend-name', textContent: row.you ? 'You' : (row.displayName || row.name || 'Friend') }),
-    Object.assign(document.createElement('b'), { textContent: loading ? 'Loading…' : number(row.score).toLocaleString() }),
+    Object.assign(document.createElement('b'), { textContent: loading ? 'Loading…' : row.played === false ? 'Not played' : number(row.score).toLocaleString() }),
   );
   chip.addEventListener('click', onClick);
   return chip;
@@ -88,9 +90,11 @@ export function mountDrawFriendChips({ host, date, slot, ownRound, friends = [],
     strip.replaceChildren();
     if (!rows.length) {
       strip.append(Object.assign(document.createElement('p'), { className: 'draw-friends-empty', textContent: 'No friends have played this round yet' }));
-      const invite = Object.assign(document.createElement('button'), { type: 'button', className: 'text-button draw-friends-invite', textContent: 'Invite friends' });
-      invite.addEventListener('click', () => onInvite?.());
-      strip.append(invite);
+      if (shouldInviteDrawFriends(friends)) {
+        const invite = Object.assign(document.createElement('button'), { type: 'button', className: 'text-button draw-friends-invite', textContent: 'Invite friends' });
+        invite.addEventListener('click', () => onInvite?.());
+        strip.append(invite);
+      }
       return;
     }
     const title = Object.assign(document.createElement('p'), { className: 'draw-friends-title', textContent: 'Friends this round · tap to compare' });
@@ -140,6 +144,7 @@ export function mountDrawFriendSummary({ host, ownSession, friends = [], loadFri
     const chips = Object.assign(document.createElement('div'), { className: 'draw-friend-chips', role: 'group' });
     chips.append(button(own, !selection.selectedFriendId, () => { selection.select(null); renderSession?.(ownSession); render(); }));
     for (const friend of sorted) chips.append(button({ ...friend, score: friend.total }, selection.selectedFriendId === friend.friendId, async () => {
+      if (friend.played === false) return;
       const selected = selection.select(friend.friendId);
       if (!selected) { renderSession?.(ownSession); render(); return; }
       loadingId = friend.friendId; render();
