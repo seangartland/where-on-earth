@@ -1,0 +1,17 @@
+{
+  "errors": [],
+  "before": {
+    "panelTop": 54,
+    "panelBottom": 686,
+    "headingTop": 85,
+    "gridTop": 235
+  },
+  "after": {
+    "panelTop": 54,
+    "panelBottom": 686,
+    "headingTop": 85,
+    "gridTop": 235
+  },
+  "layoutStable": true,
+  "customizer": 1
+}

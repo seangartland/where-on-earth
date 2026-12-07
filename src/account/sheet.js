@@ -522,6 +522,13 @@ function renderCustomizer(profile) {
   }; redraw();
 }
 
+function renderCustomizerLoading() {
+  const panel = sheet.querySelector('.account-panel');
+  panel.dataset.view = 'customize';
+  panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer customizer-loading" aria-live="polite"><h2>Customize</h2><div class="customize-strip" aria-hidden="true"><i></i><span><b></b><small></small></span><i></i></div><div class="customize-kind-tabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="customize-grid" aria-hidden="true">${'<i></i>'.repeat(9)}</div><p>Loading customization…</p></section>`;
+  panel.querySelector('.account-customize-back').addEventListener('click', closeAccountSheet);
+}
+
 function bind(values) {
   sheet.querySelector('.account-close')?.addEventListener('click', closeAccountSheet);
   sheet.querySelector('.account-done')?.addEventListener('click', closeAccountSheet);
@@ -721,7 +728,9 @@ export function titleNameFor(loadout) { return identityName('Titles', loadout?.t
 export async function openCustomizerSheet(trigger) {
   returnFocus = trigger || document.activeElement;
   ensureSheet();
+  document.getElementById('game').appendChild(sheet);
   sheet.hidden = false;
+  renderCustomizerLoading();
   try { renderCustomizer(await friendApi('/v1/progression')); } catch (error) { status(error.message || 'Could not load profile', true); }
 }
 
