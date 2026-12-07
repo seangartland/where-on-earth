@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { state } from '../core/state.js';
 import { polygonArea } from './draw-geometry.js';
-import { repairLargestFace, resampleStroke } from './draw-stroke.js';
+import { finalSegmentDistanceToStart, repairLargestFace, resampleStroke } from './draw-stroke.js';
 import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
@@ -9,7 +9,7 @@ import { drawInkColor } from './draw-ink.js';
 
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
-const SNAP_PX = 24;
+const SNAP_PX = 30;
 const MIN_AREA_KM2 = 1000;
 let ui;
 let pointerId = null;
@@ -46,13 +46,24 @@ function setMoveLabel(text, accessibleLabel) {
 function renderPath(points = screenPoints, close = false) {
   const ink = drawInkColor();
   ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 2px color-mix(in srgb, ${ink} 50%, transparent))`;
-  ui.closePath.style.stroke = ink;
-  ui.start.style.stroke = ink;
-  if (!points.length) { ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); return; }
+  if (!points.length) {
+    ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); ui.closeFg.setAttribute('d', '');
+    return;
+  }
   ui.path.setAttribute('d', `M${points.map((p) => `${p[0]},${p[1]}`).join(' L')}${close ? ' Z' : ''}`);
-  ui.closePath.setAttribute('d', !close && points.length >= 3 ? `M${points.at(-1)[0]},${points.at(-1)[1]} L${points[0][0]},${points[0][1]}` : '');
+  const closeD = !close && points.length >= 3 ? `M${points.at(-1)[0]},${points.at(-1)[1]} L${points[0][0]},${points[0][1]}` : '';
+  ui.closePath.setAttribute('d', closeD); ui.closeFg.setAttribute('d', closeD);
   ui.start.setAttribute('cx', points[0][0]); ui.start.setAttribute('cy', points[0][1]);
   ui.start.hidden = false;
+  // While the player is drawing, the start marker tells them whether lifting
+  // now closes the loop; a completed or reviewed shape stays a static dot.
+  const open = inProgress && !close;
+  const inRange = open && points.length >= 3 && finalSegmentDistanceToStart(points) <= SNAP_PX;
+  ui.start.classList.toggle('open', open);
+  ui.start.classList.toggle('in-range', inRange);
+  ui.start.setAttribute('r', inRange ? 9 : 6);
+  ui.start.style.fill = inRange ? ink : '#fff';
+  ui.start.style.stroke = inRange ? '#fff' : ink;
 }
 
 function localHit(event) {
@@ -76,9 +87,10 @@ function accept(event) {
 function finishStroke() {
   state.drawStrokeActive = false;
   pointerId = null;
-  const closesLoop = screenPoints.length >= 3 && Math.hypot(screenPoints.at(-1)[0] - screenPoints[0][0], screenPoints.at(-1)[1] - screenPoints[0][1]) <= SNAP_PX;
+  const closesLoop = screenPoints.length >= 3 && finalSegmentDistanceToStart(screenPoints) <= SNAP_PX;
   if (!closesLoop) {
-    setMessage('Keep drawing and close the loop at the start point.');
+    const nearMiss = screenPoints.length >= 3 && finalSegmentDistanceToStart(screenPoints) <= SNAP_PX * 2;
+    setMessage(nearMiss ? 'So close: join the line back to the glowing start dot to close the loop.' : 'Keep drawing and close the loop at the start point.');
     renderPath(); syncButtons();
     return;
   }
@@ -153,7 +165,7 @@ export function initDrawInteraction() {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), round: document.getElementById('draw-round'),
     draw: document.getElementById('draw-start'), controls: document.getElementById('draw-controls'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
-    message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), start: document.getElementById('draw-start-point'),
+    message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), closeFg: document.getElementById('draw-close-fg'), start: document.getElementById('draw-start-point'),
   };
   ui.draw.addEventListener('click', () => { state.drawInk = true; lockViewInput(); ui.draw.hidden = true; setControlsVisible(true); setMessage('Draw one closed loop.'); });
   ui.move.addEventListener('click', () => {
@@ -161,7 +173,7 @@ export function initDrawInteraction() {
     if (state.drawInk) {
       lockViewInput(); setMoveLabel('Move', 'Move globe');
     } else {
-      setMoveLabel('Resume', 'Resume drawing');
+      setMoveLabel('Draw', 'Draw');
     }
     setControlsVisible(true);
     setMessage(state.drawInk ? 'Draw one closed loop.' : 'Drag to spin · Pinch to zoom');

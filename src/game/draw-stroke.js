@@ -23,6 +23,20 @@ export function resampleStroke(vectors, spacingKm = 25) {
   return out;
 }
 
+// Distance from `start` to the closest point of the stroke's final segment,
+// not just the final sampled point: a fast lift can sample its last point
+// past the snap zone even though the segment swept through it.
+export function finalSegmentDistanceToStart(points) {
+  if (points.length < 2) return Infinity;
+  const start = points[0];
+  const a = points[points.length - 2];
+  const b = points[points.length - 1];
+  const abx = b[0] - a[0]; const aby = b[1] - a[1];
+  const lenSq = abx * abx + aby * aby;
+  const t = lenSq ? Math.max(0, Math.min(1, ((start[0] - a[0]) * abx + (start[1] - a[1]) * aby) / lenSq)) : 0;
+  return Math.hypot(a[0] + t * abx - start[0], a[1] + t * aby - start[1]);
+}
+
 function orientation(a, b, c) { return Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); }
 function intersects(a, b, c, d) { return orientation(a, b, c) !== orientation(a, b, d) && orientation(c, d, a) !== orientation(c, d, b); }
 

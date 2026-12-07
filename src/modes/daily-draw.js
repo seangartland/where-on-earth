@@ -278,7 +278,6 @@ export async function openDailySketch({ date, targets }) {
       awardSketchPostcards(results, date);
       window.dispatchEvent(new CustomEvent('sketch-progression-award', { detail: { date } }));
     },
-    onQuit: async () => { await saveDailyDrawSession(session); },
     shareText: (results) => sketchShareText({ date, rounds: [...results].sort((a, b) => a.slot - b.slot), total: results.reduce((sum, result) => sum + result.score.total, 0) }),
     date,
     friendRoundSummaries: async () => loadFriends(),

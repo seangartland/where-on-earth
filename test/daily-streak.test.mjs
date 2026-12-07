@@ -23,7 +23,7 @@ test('Pin and Sketch completion share one once-per-day streak update', () => {
 
 test('only Sketch completion invokes the shared streak update', () => {
   const draw = readFileSync(new URL('../src/modes/daily-draw.js', import.meta.url), 'utf8');
-  const onResults = draw.slice(draw.indexOf('onResults: async'), draw.indexOf('onQuit:', draw.indexOf('onResults: async')));
+  const onResults = draw.slice(draw.indexOf('onResults: async'), draw.indexOf('shareText:', draw.indexOf('onResults: async')));
   assert.match(onResults, /finishStreakForDate\(date\)/);
   assert.doesNotMatch(draw.slice(0, draw.indexOf('onResults: async')), /finishStreakForDate\(/);
 });

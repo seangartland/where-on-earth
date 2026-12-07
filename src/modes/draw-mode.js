@@ -183,7 +183,6 @@ function showResults() {
   ui.resultList.innerHTML = orderedResults().map(({ target, score }) => `<li><span>${target.name}</span><strong>${score.total}</strong></li>`).join('');
   ui.share.hidden = !dailySession;
   ui.again.hidden = Boolean(dailySession);
-  ui.quit.hidden = true;
   ui.results.hidden = false;
   if (dailySession && !dailySession.completionNotified) {
     dailySession.completionNotified = true;
@@ -212,7 +211,6 @@ export function startDrawMode(poolSource = activePoolSource) {
   dailySession = null;
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
   totalsFriendsWidget?.destroy(); totalsFriendsWidget = null;
-  ui?.quit && (ui.quit.hidden = true);
   ui?.again && (ui.again.hidden = false);
   pool = pools.get(poolSource) || [];
   if (pool.length < 5) return;
@@ -238,7 +236,7 @@ export function initDrawMode(main) {
     entry: document.getElementById('draw-hub-entry'), smallEntry: document.getElementById('draw-small-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
     score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), next: document.getElementById('draw-next'),
     results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'), resultLabel: document.getElementById('draw-result-label'),
-    resultBest: document.getElementById('draw-result-best'), resultXp: document.getElementById('draw-result-xp'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'), quit: document.getElementById('draw-quit'),
+    resultBest: document.getElementById('draw-result-best'), resultXp: document.getElementById('draw-result-xp'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'),
     revealFriends: document.getElementById('draw-reveal-friends'), resultFriends: document.getElementById('draw-result-friends'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
@@ -249,11 +247,6 @@ export function initDrawMode(main) {
   });
   ui.share.addEventListener('click', () => {
     if (dailySession?.shareText) shareResult(dailySession.shareText(results), ui.share);
-  });
-  ui.quit.addEventListener('click', async () => {
-    if (!dailySession) return;
-    await dailySession.onQuit?.(results);
-    document.querySelector('#draw-ui .home-nav')?.click();
   });
   ui.explainerStart.addEventListener('click', beginDrawSession);
   ui.explainerClose.addEventListener('click', dismissDrawExplainer);
@@ -290,7 +283,6 @@ export function startDailyDrawSession(targets, hooks = {}) {
   results = hooks.results || [];
   round = 0;
   ui.explainer.hidden = true;
-  ui.quit.hidden = false;
   ui.again.hidden = true;
   nextRound();
   return true;
