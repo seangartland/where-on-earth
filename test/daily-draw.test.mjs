@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
-  sketchState, fetchSketchSession, openDailySketch, drawRoundPoints,
+  sketchState, fetchSketchSession, openDailySketch, drawRoundPoints, dailyDrawNeedsSync,
+  syncDailySketchOnOpen,
 } from '../src/modes/daily-draw.js';
 
 const dateAt = (offset) => new Date(Date.UTC(2026, 9, 1 + offset)).toISOString().slice(0, 10);
@@ -95,4 +96,30 @@ test('a stored session heals when a target leaves the pool, keeping its other sl
   assert.ok(shrunk.some((target) => target.id === healed.ids[2]));
   assert.equal(new Set(healed.ids).size, 5);
   assert.equal(healSessionTargetIds(stored, pool, date), null);
+});
+
+test('opening Sketch re-syncs a local session ahead of the server exactly once', async () => {
+  const local = { date: '2026-12-06', rounds: [{ slot: 0, points: [], location: 400, shape: 300, size: 200, total: 900 }] };
+  const remote = { date: local.date, rounds: [] };
+  assert.equal(dailyDrawNeedsSync(local, remote), true);
+  let saves = 0;
+  const synced = await syncDailySketchOnOpen({ ...local, syncPending: true }, dailyDrawNeedsSync(local, remote), async (session) => {
+    saves += 1;
+    return { ...session, syncPending: undefined };
+  });
+  assert.equal(saves, 1);
+  assert.equal(synced.rounds.length, 1);
+});
+
+test('opening Sketch does not post an in-sync session', async () => {
+  const session = { date: '2026-12-06', rounds: [{ slot: 0, points: [], location: 400, shape: 300, size: 200, total: 900 }] };
+  assert.equal(dailyDrawNeedsSync(session, session), false);
+  let saves = 0;
+  await syncDailySketchOnOpen(session, dailyDrawNeedsSync(session, session), async () => { saves += 1; });
+  assert.equal(saves, 0);
+});
+
+test('Sketch device-only state appears while pending and clears after sync', () => {
+  assert.deepEqual(sketchState({ rounds: [], syncPending: true }), { kind: 'new', rounds: 0, total: 0, deviceOnly: true });
+  assert.deepEqual(sketchState({ rounds: [] }), { kind: 'new', rounds: 0, total: 0 });
 });

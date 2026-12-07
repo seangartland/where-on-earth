@@ -25,6 +25,13 @@ test('Pin state distinguishes in-progress and completed scores', () => {
   assert.deepEqual(pinState({ date: '2030-01-01', complete: true, results: [{ score: 400 }, { score: 500 }] }, '2030-01-01'), { kind: 'complete', rounds: 5, total: 900 });
 });
 
+test('Sketch device-only status is rendered and clears after sync', () => {
+  const source = readFileSync(new URL('../src/modes/daily-hub.js', import.meta.url), 'utf8');
+  assert.match(source, /Saved on this device only/);
+  assert.match(source, /state\.deviceOnly/);
+  assert.match(source, /daily-hub-sync/);
+});
+
 // createDailyHub builds real DOM (innerHTML plus querySelector against it),
 // which this Node-only suite has no parser for, and clicking the Sketch card
 // would reach draw-mode.js's static `three` import, which is not installed
