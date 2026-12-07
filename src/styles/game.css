@@ -1603,23 +1603,25 @@ body.game-passport #hud { opacity: 0; }
 .pp-paper .traveler-stats { border-color: rgba(30,78,156,.2); }
 .pp-paper .traveler-friends { margin-bottom: 22px; }
 
-/* Achievements page and modal (approved mockup, MOCKUP-ACHIEVEMENTS.html,
-   Sean 2026-12-06): the rest of the site runs dark, so the badges, the page
-   header and the modal carry the navy-and-gold identity even though the
-   page keeps the Passport's cream paper like its sibling pages. */
+/* Passport achievement seals use category-specific stamp rings with a navy
+   monogram and gold ladder chip on the Passport's cream paper. */
 .pp-ach-count { margin: 0 0 14px; color: rgba(34,53,92,.72); font-size: 13px; font-weight: 700; }
 .pp-ach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 8px; padding: 2px 1px 20px; margin: 0; list-style: none; }
 .pp-ach-badge { min-width: 0; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pp-ach-name { display: block; margin: 7px auto 0; max-width: 102px; color: #22355c; font-size: 11px; font-weight: 800; line-height: 1.15; }
 .pp-ach-badge.locked .pp-ach-name { color: #8d97a8; }
 .pp-ach-badge.secret .pp-ach-name { color: #8d97a8; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
-.pp-ach-medal { width: 72px; height: 72px; margin: 0 auto; display: grid; place-items: center; color: #d79e31; filter: drop-shadow(0 3px 0 rgba(40,53,60,.15)); }
+.pp-ach-medal { width: 72px; height: 72px; margin: 0 auto; display: grid; place-items: center; color: #4c7081; filter: drop-shadow(0 3px 0 rgba(40,53,60,.15)); }
 .pp-ach-badge.locked .pp-ach-medal, .pp-ach-medal.locked { color: #aeb3b6; filter: none; }
 .pp-ach-medal svg { width: 100%; height: 100%; overflow: visible; }
-.pp-ach-fill { fill: currentColor; }
-.pp-ach-deep { fill: #102a43; }
-.pp-ach-badge.locked .pp-ach-deep, .pp-ach-medal.locked .pp-ach-deep { fill: #727a7d; }
-.pp-ach-dot { fill: #faf3e1; opacity: .92; }
+.pp-ach-seal-precision { color: #a94d43; } .pp-ach-seal-breadth { color: #537752; } .pp-ach-seal-seasonal { color: #8b6450; }
+.pp-ach-seal-outer, .pp-ach-seal-middle, .pp-ach-seal-inner { fill: #fff9e9; stroke: currentColor; }
+.pp-ach-seal-outer { stroke-width: 2.4; } .pp-ach-seal-middle { stroke-width: 1.25; } .pp-ach-seal-inner { fill: none; stroke-width: 1.25; stroke-dasharray: 2 2; }
+.pp-ach-seal-seasonal .pp-ach-seal-outer { stroke-dasharray: 4 1.8; } .pp-ach-seal-breadth .pp-ach-seal-middle { stroke-dasharray: 1.5 1.5; }
+.pp-ach-stampword { fill: currentColor; font-size: 6.5px; font-weight: 900; letter-spacing: .12em; }
+.pp-ach-monogram { fill: #102a43; font-family: Arial, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: .02em; }
+.pp-ach-tier circle { fill: #d79e31; stroke: #fff9e9; stroke-width: 2px; } .pp-ach-tier text { fill: #fff; font-family: Georgia, serif; font-size: 9px; font-weight: 900; }
+.pp-ach-badge.locked .pp-ach-seal { color: #9da3a4; } .pp-ach-badge.locked .pp-ach-seal-outer, .pp-ach-badge.locked .pp-ach-seal-middle { fill: #eeeeea; } .pp-ach-badge.locked .pp-ach-monogram { fill: #727a7d; } .pp-ach-badge.locked .pp-ach-tier circle { fill: #999; }
 .ach-modal-screen { z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); background: linear-gradient(145deg, #54798a, #25485d); }
 .ach-modal-scrim { position: absolute; inset: 0; }
 .ach-modal { position: relative; z-index: 1; width: 100%; max-width: 360px; box-sizing: border-box; padding: 20px 24px 26px; border: 1px solid #bba77f; border-radius: 18px; background: radial-gradient(circle at 50% 5%, #fffdf6, transparent 35%), #faf3e1; box-shadow: 0 15px 28px rgba(12,38,49,.3); color: #102a43; text-align: center; }

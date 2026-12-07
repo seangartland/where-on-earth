@@ -78,21 +78,21 @@ test('a definition with no progress target never shows a progress line', () => {
 });
 
 test('achievementBadgeSvg renders the blank silhouette for a secret, unearned badge with no glyph detail', () => {
-  const svg = achievementBadgeSvg('precision', 'perfect-itinerary', false);
-  assert.doesNotMatch(svg, /<path/); // every real icon glyph is drawn with a <path>; the blank silhouette is circles only
-  assert.match(svg, /<svg viewBox="0 0 76 76"/);
+  const svg = achievementBadgeSvg('precision', 'PI', '5K', false, true);
+  assert.doesNotMatch(svg, /pp-ach-monogram|pp-ach-tier/);
+  assert.match(svg, /viewBox="0 0 76 76"/);
 });
 
 test('achievementBadgeSvg renders the category frame and an icon for a secret badge once earned', () => {
-  const svg = achievementBadgeSvg('precision', 'perfect-itinerary', true);
-  assert.match(svg, /pp-ach-fill/);
-  assert.match(svg, /<path/);
+  const svg = achievementBadgeSvg('precision', 'PI', '5K', true, false);
+  assert.match(svg, /pp-ach-monogram/);
+  assert.match(svg, /pp-ach-tier/);
 });
 
-test('achievementBadgeSvg renders a category frame and icon for every ordinary achievement, earned or not', () => {
+test('achievementBadgeSvg renders the same seal template for every ordinary achievement state', () => {
   for (const earned of [true, false]) {
-    const svg = achievementBadgeSvg('consistency', 'first-departure', earned);
-    assert.match(svg, /pp-ach-fill/);
-    assert.match(svg, /pp-ach-deep/);
+    const svg = achievementBadgeSvg('consistency', 'FD', 1, earned, false);
+    assert.match(svg, /pp-ach-seal-consistency/);
+    assert.match(svg, />FD</);
   }
 });

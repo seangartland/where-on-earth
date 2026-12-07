@@ -754,7 +754,7 @@ async function renderPassportFriends() {
 // grid built straight from profile.achievementDefinitions and the earned
 // set. perfect-itinerary and around-the-world are secret while unearned
 // (achievement-badges.mjs's isSecretHidden); every other badge always shows
-// its real name and category frame. Tapping any badge opens the modal.
+// its real name and Passport seal. Tapping any badge opens the modal.
 // ---------------------------------------------------------------------------
 
 function renderAchievementsPage(definitions, earned) {
@@ -766,7 +766,7 @@ function renderAchievementsPage(definitions, earned) {
     const name = hidden ? 'Secret' : def.name;
     const label = hidden ? 'Secret achievement, not yet earned' : `${def.name}, ${got ? 'earned' : 'not yet earned'}`;
     const classes = ['pp-ach-badge', got ? '' : 'locked', hidden ? 'secret' : ''].filter(Boolean).join(' ');
-    return `<article class="${classes}" data-ach-id="${ppEsc(def.id)}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${ppEsc(label)}"><div class="pp-ach-medal">${achievementBadgeSvg(def.category, def.id, Boolean(got))}</div><span class="pp-ach-name">${ppEsc(name)}</span></article>`;
+    return `<article class="${classes}" data-ach-id="${ppEsc(def.id)}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${ppEsc(label)}"><div class="pp-ach-medal">${achievementBadgeSvg(def.category, def.monogram, def.tierValue, Boolean(got), hidden)}</div><span class="pp-ach-name">${ppEsc(name)}</span></article>`;
   }).join('');
 }
 
@@ -779,7 +779,7 @@ async function openAchievementModal(id) {
   if (!def) return;
   const got = achievementsState.earned.get(id);
   const view = achievementModalViewModel(def, got);
-  amEls.medal.innerHTML = achievementBadgeSvg(def.category, id, Boolean(got));
+  amEls.medal.innerHTML = achievementBadgeSvg(def.category, def.monogram, def.tierValue, Boolean(got), view.secret);
   amEls.medal.classList.toggle('locked', !got);
   amEls.card.classList.toggle('is-secret', view.secret);
   amEls.eyebrow.textContent = view.eyebrow;

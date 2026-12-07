@@ -45,6 +45,16 @@ export const ACHIEVEMENTS = Object.freeze([
   ['christmas-2026-sleigh-captain', 'seasonal', 'Christmas 2026: Sleigh Captain', 'Complete a Daily December 20–26', 'title:sleigh-captain', () => false],
 ]);
 
+// Passport seal content, kept alongside the live achievement definitions.
+// A future achievement needs one entry here, not a renderer change.
+export const ACHIEVEMENT_SEALS = Object.freeze({
+  'first-departure': ['FD', 1], 'return-ticket': ['RT', 3], 'one-week-abroad': ['WA', 7], 'regular-route': ['RR', 25], 'no-fixed-address': ['NA', 30], 'seasoned-traveler': ['ST', 100],
+  postmarked: ['PM', 1], 'right-on-the-map': ['RM', 1], 'sharp-eye': ['SE', 10], 'five-star-landing': ['FS', 5], 'perfect-itinerary': ['PI', '5K'], 'high-flyer': ['HF', 10],
+  'new-stamp': ['NS', 5], 'border-crosser': ['BC', 25], worldly: ['WY', 50], 'continental-breakfast': ['CB', 3], 'around-the-world': ['AW', null], 'frequent-flyer': ['FF', 10],
+  'plus-one': ['PO', 1], 'travel-agent': ['TA', 3], 'tour-guide': ['TG', 5],
+  'holiday-santa': ['HH', null], 'holiday-antlers': ['HA', null], 'thanksgiving-2026-harvest': ['TH', null], 'thanksgiving-2026-grateful-traveler': ['GT', null], 'christmas-2026-winter-post': ['WP', null], 'christmas-2026-sleigh-captain': ['SC', null],
+});
+
 export function xpForCompletion(total, rounds) {
   const postcards = rounds.filter((r) => isPostcard(r.distance_km)).length;
   const bullseyes = rounds.filter((r) => isBullseye(r.distance_km, r.score)).length;
@@ -184,5 +194,5 @@ export async function progressionProfile(env, accountId) {
   const community = await communityPercentages(env);
   const avatar = normalizeSeal(loadout?.avatar_json, new Set(achievements.map(({ achievement_id }) => achievement_id)), level);
   const xpIntoLevel = xp - xpAtLevel(level); const levelSpan = 100 + 20 * (level - 1);
-  return { displayName: account?.display_name || 'Traveler', level, totalXp: xp, xpIntoLevel, levelSpan, xpToNext: levelSpan - xpIntoLevel, stats: { dailies: summary.dailies, averageScore: summary.dailies ? Math.round(summary.totalScore / summary.dailies) : 0, bestScore: summary.bestScore, bullseyes: summary.bullseyes, postcards: summary.postcards, bestStreak: summary.bestStreak, countries: summary.countries, referrals: summary.referrals }, loadout: { titleId: loadout?.title_id || 'traveler', cardId: normalizeBannerId(loadout?.card_id), outlineId: normalizeOutlineId(loadout?.outline_id), avatar, levelTwoTitle: loadout?.level_two_title || null }, achievements: achievements.map((row) => ({ id: row.achievement_id, earnedAt: row.earned_at })), achievementDefinitions: ACHIEVEMENTS.map(([id, category, name, condition, reward]) => ({ id, category, name, condition, reward, progress: achievementProgress(id, summary), ...(community.get(id) ? { communityPercentage: community.get(id) } : {}) })), progressionStartsAt: 'first canonical Daily' };
+  return { displayName: account?.display_name || 'Traveler', level, totalXp: xp, xpIntoLevel, levelSpan, xpToNext: levelSpan - xpIntoLevel, stats: { dailies: summary.dailies, averageScore: summary.dailies ? Math.round(summary.totalScore / summary.dailies) : 0, bestScore: summary.bestScore, bullseyes: summary.bullseyes, postcards: summary.postcards, bestStreak: summary.bestStreak, countries: summary.countries, referrals: summary.referrals }, loadout: { titleId: loadout?.title_id || 'traveler', cardId: normalizeBannerId(loadout?.card_id), outlineId: normalizeOutlineId(loadout?.outline_id), avatar, levelTwoTitle: loadout?.level_two_title || null }, achievements: achievements.map((row) => ({ id: row.achievement_id, earnedAt: row.earned_at })), achievementDefinitions: ACHIEVEMENTS.map(([id, category, name, condition, reward]) => { const [monogram, tierValue] = ACHIEVEMENT_SEALS[id]; return { id, category, name, condition, reward, monogram, tierValue, progress: achievementProgress(id, summary), ...(community.get(id) ? { communityPercentage: community.get(id) } : {}) }; }), progressionStartsAt: 'first canonical Daily' };
 }
