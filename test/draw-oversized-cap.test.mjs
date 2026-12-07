@@ -29,14 +29,12 @@ test('a synthetic under-cap target is not excluded by the oversized area cap', (
   assert.equal(result.eligible, true);
 });
 
-test('the Soviet Union and the Mongol Empire are ineligible in the regenerated pool', () => {
+test('the Soviet Union and the Mongol Empire are absent after quarantine', () => {
   const pool = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url)));
   const targetIds = new Set(pool.targets.map((target) => target.id));
+  const rejectedIds = new Set(pool.rejected.map((record) => record.id));
   for (const id of ['extent:soviet-union', 'extent:mongol-empire']) {
-    assert.equal(targetIds.has(id), false, `${id} should not be eligible`);
-    const rejected = pool.rejected.find((record) => record.id === id);
-    assert.ok(rejected, `${id} should be present in rejected`);
-    assert.equal(rejected.areaKm2 > OVERSIZED_AREA_CAP, true);
-    assert.match(rejected.exclusion, /oversized-target cap/);
+    assert.equal(targetIds.has(id), false, `${id} should not be a target`);
+    assert.equal(rejectedIds.has(id), false, `${id} should not be rejected`);
   }
 });

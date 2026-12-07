@@ -167,7 +167,8 @@ const rejected = records.filter((record) => !record.eligible);
 const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
 const previousTargets = previous?.targets || [];
 const extents2Ids = new Set(Object.keys(extents).slice(153).map((id) => `extent:${id}`));
-const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((target) => !extents2Ids.has(target.id)).every((target) => {
+const sourceIds = new Set(sourceRecords.map((record) => record.id));
+const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((target) => sourceIds.has(target.id) && !extents2Ids.has(target.id)).every((target) => {
   const next = targets.find((candidate) => candidate.id === target.id);
   return next && EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
     ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
