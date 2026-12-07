@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.location = { search: '' };
-const { createDrawFriendSelection, drawFriendRows, drawFriendStripState, shouldInviteDrawFriends } = await import('../src/modes/daily-draw-friends.js');
+const { createDrawFriendSelection, drawFriendRows, drawFriendStripState, drawFriendSummaryRows, drawFriendSummaryState, shouldInviteDrawFriends } = await import('../src/modes/daily-draw-friends.js');
 
 test('Sketch friend chips sort score descending, then completion time stably', () => {
   const friends = [
@@ -30,8 +30,18 @@ test('Sketch friend strip has the quiet empty state when no friend completed the
   assert.equal(drawFriendStripState([{ friendId: 'partial', rounds: [{ slot: 1, total: 800 }] }], 0).kind, 'empty');
 });
 
-test('Sketch friends retain an unplayed friend so the invite state is only for zero friends', () => {
-  const friends = [{ friendId: 'ana', displayName: 'Ana', played: false, rounds: [] }];
+test('Sketch results list shows only friends who played', () => {
+  const friends = [
+    { friendId: 'ana', displayName: 'Ana', played: true, total: 4200, rounds: [] },
+    { friendId: 'ben', displayName: 'Ben', played: false, total: 0, rounds: [] },
+  ];
+  assert.deepEqual(drawFriendSummaryRows(friends).map((friend) => friend.friendId), ['ana']);
+});
+
+test('Sketch results list shows the empty line when no friend played', () => {
+  const friends = [{ friendId: 'ben', displayName: 'Ben', played: false, total: 0, rounds: [] }];
+  assert.deepEqual(drawFriendSummaryRows(friends), []);
+  assert.deepEqual(drawFriendSummaryState(friends), { kind: 'empty', rows: [] });
   assert.deepEqual(drawFriendStripState(friends, 0), { kind: 'empty', rows: [] });
   assert.equal(shouldInviteDrawFriends(friends), false);
   assert.equal(shouldInviteDrawFriends([]), true);
