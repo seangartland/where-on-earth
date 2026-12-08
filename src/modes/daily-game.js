@@ -12,7 +12,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { dailyIds, isLandmark, isPlayableLocation, resolvePinnedIds } from '../daily.js';
-import { ACCOUNTS_ENABLED, DEG, GAME_KEY, STREAK_KEY, EARN_NAMES, RECAP_FRIEND_PINS_KEY } from '../core/config.js';
+import { ACCOUNTS_ENABLED, DEG, GAME_KEY, EARN_NAMES, RECAP_FRIEND_PINS_KEY } from '../core/config.js';
 import { cachedFriendPins } from '../account/friends.js';
 import { clamp, damp } from '../core/math.js';
 import { state } from '../core/state.js';
@@ -33,7 +33,7 @@ import { endless } from './endless.js';
 import { isSignedIn } from '../account/session.js';
 import { bannerId } from '../account/banners.js';
 import { createDailyHub } from './daily-hub.js';
-import { finishStreakForDate } from './daily-streak.js';
+import { finishStreakForDate, streakText } from './daily-streak.js';
 
 let applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin;
 let makeBadgeTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
@@ -81,11 +81,7 @@ export function loadDaily() {
   saveDaily();
 }
 
-export function streakText() {
-  const streak = readJSON(STREAK_KEY);
-  const count = streak && Number(streak.count) ? streak.count : 0;
-  return count ? `${count} day streak` : '';
-}
+export { streakText };
 
 export function finishStreak() {
   return finishStreakForDate(state.daily.date);

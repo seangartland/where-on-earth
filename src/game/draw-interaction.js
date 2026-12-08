@@ -23,6 +23,7 @@ let onSubmit = null;
 // A stored or friend drawing shown on the reveal. The frame loop re-projects
 // it like the live stroke, so it follows the camera and is not overwritten.
 let storedVectors = null;
+let storedInk = null; // a friend's chip color on the results screen, else the player's ink
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
@@ -47,7 +48,7 @@ function setMoveLabel(text, accessibleLabel) {
 }
 
 function renderPath(points = screenPoints, close = false) {
-  const ink = drawInkColor();
+  const ink = (storedVectors && storedInk) || drawInkColor();
   ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 2px color-mix(in srgb, ${ink} 50%, transparent))`;
   if (!points.length) {
     ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); ui.closeFg.setAttribute('d', '');
@@ -120,7 +121,7 @@ function syncButtons() {
 }
 
 function clear() {
-  storedVectors = null; completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
+  storedVectors = null; storedInk = null; completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
   state.drawInk = false;
   setMoveLabel('Draw', 'Draw');
@@ -139,7 +140,7 @@ function projectStored() {
 }
 
 export function refreshDrawPreview() {
-  if (storedVectors && state.gameMode === 'draw-reveal') {
+  if (storedVectors && ['draw-reveal', 'draw-results'].includes(state.gameMode)) {
     const points = projectStored();
     renderPath(points, points.length > 2);
     return;
@@ -157,21 +158,24 @@ export function refreshDrawPreview() {
 // Results and friend chips use the same SVG ink overlay as a live drawing.
 // Stored vectors are globe-local; refreshDrawPreview re-projects them every
 // frame, so the path stays on the shape while the reveal camera moves.
-export function renderStoredDrawPath(vectors = []) {
+// `ink` paints a friend's drawing in their chip color; omitted, the
+// player's own ink.
+export function renderStoredDrawPath(vectors = [], ink = null) {
   if (!ui) return;
   storedVectors = vectors.length ? vectors : null;
-  ui.path.classList.add('submitted'); ui.path.style.fill = `${drawInkColor()}47`;
+  storedInk = ink;
+  ui.path.classList.add('submitted'); ui.path.style.fill = `${ink || drawInkColor()}47`;
   if (!storedVectors) { renderPath([]); return; }
   const points = projectStored();
   renderPath(points, points.length > 2);
 }
 
-// The post-game round viewer shows a stored round on the reveal screen: the
-// round header stays, the drawing controls and guidance line do not.
-export function beginDrawReview({ clue, round }) {
-  state.gameMode = 'draw-reveal'; state.drawInk = false; state.drawStrokeActive = false;
+// The results screen shows stored rounds on the globe: only the ink overlay,
+// with its own header standing in for the round header and controls.
+export function beginDrawResults() {
+  state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = null; history = []; clear();
-  ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
+  ui.root.classList.add('is-results');
   ui.root.hidden = false; ui.controls.hidden = true; ui.message.hidden = true;
 }
 
@@ -179,11 +183,12 @@ export function beginDrawInteraction({ clue, round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
+  ui.root.classList.remove('is-results');
   ui.root.hidden = false; setControlsVisible(true);
 }
 
 export function endDrawInteraction() {
-  storedVectors = null; ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
+  storedVectors = null; storedInk = null; ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
 }
 
 export function initDrawInteraction() {

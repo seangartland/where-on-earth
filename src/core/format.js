@@ -37,6 +37,11 @@ export function formatDailyDate(dateKey) {
   });
 }
 
+// The compact form for a header eyebrow: "Tue, Dec 8".
+export function formatShortDailyDate(dateKey) {
+  return new Date(`${dateKey}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
 export const COUNTRY_FLAGS = {
   Scotland: '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}',
   England: '\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}',
