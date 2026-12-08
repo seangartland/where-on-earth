@@ -946,7 +946,7 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    slice instead of reading as one continuous image across the pair. */
 .home-panels #pack-button .panel-slice, .home-panels #survival-hub-button .panel-slice { left: 0; width: 100%; object-position: 50% 40%; }
 .home-panels .panel-packobj { height: 84px; top: 6px; }
-.home-panels > .passport { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; justify-content: space-between; width: 155px; margin: 0; }
+.home-panels > .passport { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; width: 155px; height: 220px; margin: 0; }
 
 /* Short screens (Sean, 2026-12-06): the hero and the stack give back height
    so the title keeps its top padding at 700px tall. */
@@ -974,7 +974,7 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    target. The card has no fixed height (Sean, 2026-12-06 correction): it
    grows with its content, and the content is now just the cover and the
    level block, so the min-height floor is gone. */
-.start-screen .passport { min-height: 0; padding: 16px 16px 18px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
+.start-screen .passport { min-height: 0; padding: 12px 12px 14px; border-radius: 20px; text-align: center; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12); }
 .start-screen .passport::before { position: absolute; inset: 6px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; content: ''; pointer-events: none; }
 /* Passport gap (Sean, 2026-12-06): the gutter above the Passport joins the
    10px rhythm used elsewhere in the card stack. The default home now seats
@@ -982,20 +982,30 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    the vertical row rules above); this direct-child rule only still reaches
    the recs variant, where the card remains a block below the grid. */
 .start-screen > .passport { margin-top: 10px; }
-.passport-cover { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #e7bf72; }
-.passport-seal { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
-.passport-emblem { display: block; width: 34px; height: 34px; stroke: currentColor; stroke-width: 1.4; filter: drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
-.passport-wordmark { padding-left: .34em; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.passport-cover { display: flex; justify-content: center; color: #e7bf72; }
+.passport-seal { display: flex; align-items: center; justify-content: center; width: 68px; height: 68px; }
+.passport-emblem { display: block; width: 60px; height: 60px; stroke: currentColor; stroke-width: 1.4; filter: drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
+.passport-wordmark { margin-top: auto; padding-left: .34em; color: #e7bf72; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
 /* Level block (Sean, 2026-12-06): replaces the counts line on the home
    card's cover. LEVEL reads in the same spaced gold capitals as the
    wordmark above it; the bar is thin so the block adds only a few px
    over the old counts line's height. */
-.start-screen .passport-level-block { position: relative; margin: 8px 0 0; padding: 0 24px; color: #e7bf72; }
+.start-screen .passport-level-block { position: relative; margin: 8px 0 0; padding: 0 10px; color: #e7bf72; }
 .start-screen .passport-level-head { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: var(--fs-small); font-weight: 700; letter-spacing: .34em; line-height: 1; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
 .start-screen .passport-level-track { display: block; margin: 4px 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
 .start-screen .passport-level-fill { display: block; height: 100%; border-radius: 2px; background: #e7bf72; }
 .start-screen .passport-level-xp { margin: 4px 0 0; color: rgba(214,226,250,.72); font-size: var(--fs-small); font-weight: 600; line-height: 1; }
-.start-screen .passport-chevron { position: absolute; top: 50%; right: 18px; color: rgba(231,191,114,.72); font-size: 22px; font-weight: 600; line-height: 1; transform: translateY(-50%); }
+.start-screen .passport-chevron { position: absolute; right: 10px; bottom: 11px; color: rgba(231,191,114,.72); font-size: 18px; font-weight: 600; line-height: 1; }
+
+/* Clear glass is the production home treatment. All four tiles let the live
+   globe show through without a backdrop blur. */
+.home-panels > button, .home-panels > .passport { border: 1px solid rgba(224,243,255,.46); background-color: rgba(5,19,48,.38); box-shadow: 0 10px 26px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.30); }
+.home-panels #play-button { background-image: linear-gradient(135deg, rgba(110,70,20,.22), rgba(4,19,50,.36)); }
+.home-panels #pack-button { background-image: linear-gradient(135deg, rgba(27,74,143,.24), rgba(4,19,50,.36)); }
+.home-panels #survival-hub-button { background-image: linear-gradient(135deg, rgba(84,107,132,.20), rgba(4,19,50,.36)); }
+.start-screen .passport { background: linear-gradient(155deg, rgba(30,66,133,.47), rgba(8,25,64,.48)); }
+.home-panels .panel-slice { opacity: .10; mix-blend-mode: screen; }
+.home-panels .panel-info, .passport-wordmark, .passport-level-block { text-shadow: 0 2px 5px rgba(0,0,0,.94); }
 
 /* The player's name, level and XP head the home as a compact text block, no
    seal medallion (Sean, 2026-12-06 correction; the seal moved onto the

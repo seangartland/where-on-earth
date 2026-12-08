@@ -71,8 +71,9 @@ test('home card marks its passport and profile tap targets with one chevron each
   const markup = source.match(/passportBox\.innerHTML = `([\s\S]*?)`;/)?.[1];
   assert.ok(markup, 'passport home markup found');
   assert.doesNotMatch(markup, /Passport ›|Profile ›|passport-cue/);
-  assert.ok(markup.indexOf('passport-chevron') > markup.indexOf('passport-cover'));
-  assert.match(markup, /class="passport-wordmark">Passport</);
+  assert.ok(markup.indexOf('passport-level-block') > markup.indexOf('passport-cover'));
+  assert.ok(markup.indexOf('passport-wordmark') > markup.indexOf('passport-level-block'));
+  assert.match(markup, /class="passport-wordmark"[^>]*>Passport</);
   assert.doesNotMatch(markup, /data-passport="xp"/);
   // Stamp row removed from the home card (Sean, 2026-12-06): the cover and
   // level block are the whole card now.
@@ -92,5 +93,5 @@ test('home passport cover replaces its fallback globe with the player seal', () 
   const markup = source.match(/passportBox\.innerHTML = `([\s\S]*?)`;/)?.[1];
   assert.match(markup, /class="passport-seal" data-passport="cover-seal"/);
   assert.match(source, /passportEls\.coverSeal\.replaceChildren\(renderAvatar\(profile\.loadout\?\.avatar, PASSPORT_COVER_SEAL_SIZE/);
-  assert.match(source, /PASSPORT_COVER_SEAL_SIZE = 40/);
+  assert.match(source, /PASSPORT_COVER_SEAL_SIZE = 68/);
 });
