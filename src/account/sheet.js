@@ -455,12 +455,12 @@ export async function openTravelerProfile(friendId = '') {
   } catch (error) { status(error.message || 'Could not load profile', true); }
 }
 export const IDENTITY_CATALOG = {
-  Seal: [
-    ['disc:navy', 'Navy disc', 'Available now'], ['disc:burgundy', 'Burgundy disc', 'Available now'], ['disc:forest', 'Forest disc', 'Available now'], ['disc:charcoal', 'Charcoal disc', 'Available now'],
-    ['motif:globe', 'Globe motif', 'Available now'], ['motif:plane', 'Plane motif', 'Earn Frequent Flyer'], ['motif:compass', 'Compass motif', 'Earn Border Crosser'], ['motif:camera', 'Camera motif', 'Earn Postmarked'], ['motif:mountain', 'Mountain motif', 'Earn Around the World'], ['motif:star', 'Star motif', 'Earn New Stamp'],
-    ['ring:level', 'Level ring', 'Available now'], ['ring:bronze', 'Bronze ring', 'Available now'], ['ring:silver', 'Silver ring', 'Reach Level 5'], ['ring:gold', 'Gold ring', 'Reach Level 10'],
-    ['topper:none', 'No topper', 'Available now'], ['topper:santa-hat', 'Santa hat', 'Complete a Holiday Daily'], ['topper:antlers', 'Antlers', 'Complete a Holiday Daily'],
-  ],
+  Seal: {
+    Disc: [['disc:navy', 'Navy disc', 'Available now'], ['disc:burgundy', 'Burgundy disc', 'Available now'], ['disc:forest', 'Forest disc', 'Available now'], ['disc:charcoal', 'Charcoal disc', 'Available now']],
+    Motif: [['motif:globe', 'Globe motif', 'Available now'], ['motif:plane', 'Plane motif', 'Earn Frequent Flyer'], ['motif:compass', 'Compass motif', 'Earn Border Crosser'], ['motif:camera', 'Camera motif', 'Earn Postmarked'], ['motif:mountain', 'Mountain motif', 'Earn Around the World'], ['motif:star', 'Star motif', 'Earn New Stamp']],
+    Ring: [['ring:level', 'Level ring', 'Available now'], ['ring:bronze', 'Bronze ring', 'Available now'], ['ring:silver', 'Silver ring', 'Reach Level 5'], ['ring:gold', 'Gold ring', 'Reach Level 10']],
+    Topper: [['topper:none', 'No topper', 'Available now'], ['topper:santa-hat', 'Santa hat', 'Complete a Holiday Daily'], ['topper:antlers', 'Antlers', 'Complete a Holiday Daily']],
+  },
   Titles: [['traveler', 'Traveler', 'Available now'], ['window-seat', 'Window Seat', 'Choose at Level 2; both at Level 5'], ['aisle-seat', 'Aisle Seat', 'Choose at Level 2; both at Level 5'], ['day-tripper', 'Day Tripper', 'Earn First Departure'], ['weekender', 'Weekender', 'Earn One Week Abroad'], ['globetrotter', 'Globetrotter', 'Earn No Fixed Address'], ['postmarked', 'Postmarked', 'Earn Postmarked'], ['sharp-eye', 'Sharp Eye', 'Earn Sharp Eye'], ['dead-reckoner', 'Dead Reckoner', 'Earn Perfect Itinerary'], ['border-crosser', 'Border Crosser', 'Earn Border Crosser'], ['early-explorer', 'Early Explorer', 'Earn Continental Breakfast'], ['frequent-flyer', 'Frequent Flyer', 'Earn Frequent Flyer'], ['grateful-traveler', 'Grateful Traveler', 'Earn Thanksgiving 2026'], ['sleigh-captain', 'Sleigh Captain', 'Earn Christmas 2026']],
   Outline: [['ink-pink', 'Pink', 'Available now'], ['ink-orange', 'Orange', 'Available now'], ['ink-gold', 'Gold', 'Available now'], ['ink-blue', 'Blue', 'Reach Level 5'], ['ink-violet', 'Violet', 'Reach Level 10'], ['ink-lime', 'Lime', 'Earn Sharp Eye'], ['ink-red', 'Red', 'Earn Around the World']],
   Banners: [['true-navy', 'True Navy', 'Available now'], ['open-field', 'Open Field', 'Available now'], ['low-tide', 'Low Tide', 'Available now'], ['return-ticket', 'Return Ticket', 'Earn Return Ticket'], ['regular-route', 'Regular Route', 'Earn Regular Route'], ['seasoned-traveler', 'Seasoned Traveler', 'Earn Seasoned Traveler'], ['right-on-the-map', 'Right on the Map', 'Earn Right on the Map'], ['five-star-landing', 'Five-Star Landing', 'Earn Five-Star Landing'], ['high-flyer', 'High-Flyer', 'Earn High-Flyer'], ['worldly', 'Worldly', 'Earn Worldly'], ['around-the-world', 'Around the World', 'Earn Around the World'], ['harvest', 'Harvest', 'Earn Thanksgiving 2026'], ['winter-post', 'Winter Post', 'Earn Christmas 2026']],
@@ -489,9 +489,10 @@ function renderCustomizer(profile) {
   const preview = (id, name) => {
     if (kind === 'Banners') return `<i class="banner-swatch" data-card="${id}" aria-hidden="true"></i>`;
     if (kind === 'Outline') return `<i class="outline-swatch" aria-hidden="true" style="--outline-ink:${DRAW_INKS.find(([inkId]) => inkId === id)?.[2]}"></i>`;
-    if (kind === 'Seal') return `<i class="customize-seal-swatch" aria-hidden="true">${escapeHtml(name.slice(0, 1))}</i>`;
+    if (kind === 'Seal') return `<i class="customize-seal-preview" data-seal-preview="${id}" aria-hidden="true"></i>`;
     return `<i class="identity-preview-title" aria-hidden="true">${escapeHtml(name)}</i>`;
   };
+  const sealPreviewLoadout = (part, value) => ({ ...draft, [part]: part === 'topper' && value === 'none' ? null : value });
   const save = async () => {
     try {
       await friendApi('/v1/progression/loadout', { method: 'POST', body: { avatar: draft, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId } });
@@ -500,13 +501,21 @@ function renderCustomizer(profile) {
       return true;
     } catch (error) { status(error.code === 'UNOWNED_COSMETIC' ? 'That item is not unlocked.' : 'Could not save customization.', true); return false; }
   };
+  const tileHtml = ([id, name, condition]) => `<button type="button" data-identity="${id}" class="${isEquipped(id) ? 'selected' : ''}" ${owned(id) ? '' : 'disabled'}>${preview(id, name)}<span>${escapeHtml(name)}</span><small>${escapeHtml(condition)}</small>${isEquipped(id) ? '<b class="customize-check" aria-label="Equipped">✓</b>' : ''}</button>`;
+  const gridHtml = (choices, extraClass = '') => `<div class="customize-grid${extraClass ? ` ${extraClass}` : ''}">${choices.map(tileHtml).join('')}</div>`;
   const redraw = () => {
-    const choices = IDENTITY_CATALOG[kind] || [];
     panel.dataset.view = 'customize';
     const currentTitle = identityName('Titles', loadout.titleId || 'traveler');
     const strip = kind === 'Outline' ? `<i class="outline-swatch customize-strip-ink" style="--outline-ink:${DRAW_INKS.find(([id]) => id === loadout.outlineId)?.[2]}"></i>` : `<div class="customize-strip-seal"></div><span><strong>${escapeHtml(profile.displayName || 'Traveler')}</strong><small>${escapeHtml(currentTitle)}</small></span><i class="banner-swatch customize-strip-banner" data-card="${loadout.cardId || 'true-navy'}"></i>`;
-    panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer"><h2>Customize</h2><div class="customize-strip">${strip}</div><div class="customize-kind-tabs">${['Seal', 'Titles', 'Banners', 'Outline'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item === 'Outline' ? 'Ink' : item}</button>`).join('')}</div><div class="customize-grid">${choices.map(([id, name, condition]) => `<button type="button" data-identity="${id}" class="${isEquipped(id) ? 'selected' : ''}" ${owned(id) ? '' : 'disabled'}>${preview(id, name)}<span>${escapeHtml(name)}</span><small>${escapeHtml(condition)}</small>${isEquipped(id) ? '<b class="customize-check" aria-label="Equipped">✓</b>' : ''}</button>`).join('')}</div></section>`;
+    const body = kind === 'Seal'
+      ? `<div class="customize-sections customize-scroll">${Object.entries(IDENTITY_CATALOG.Seal).map(([section, items]) => `<section class="customize-section"><h3 class="customize-section-head">${section}</h3>${gridHtml(items)}</section>`).join('')}</div>`
+      : gridHtml(IDENTITY_CATALOG[kind] || [], 'customize-scroll');
+    panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer"><h2>Customize</h2><div class="customize-strip">${strip}</div><div class="customize-kind-tabs">${['Seal', 'Titles', 'Banners', 'Outline'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item === 'Outline' ? 'Ink' : item}</button>`).join('')}</div>${body}</section>`;
     panel.querySelector('.customize-strip-seal')?.append(renderAvatar(draft, 40, { compact: true, name: profile.displayName, level: profile.level }));
+    panel.querySelectorAll('[data-seal-preview]').forEach((el) => {
+      const [part, value] = el.dataset.sealPreview.split(':');
+      el.append(renderAvatar(sealPreviewLoadout(part, value), 46, { name: profile.displayName, level: profile.level }));
+    });
     panel.querySelector('.account-customize-back').addEventListener('click', closeAccountSheet);
     panel.querySelectorAll('.customize-kind-tabs button').forEach((button) => button.addEventListener('click', () => { kind = button.dataset.kind; redraw(); }));
     panel.querySelectorAll('[data-identity]').forEach((button) => button.addEventListener('click', async () => {
@@ -525,7 +534,8 @@ function renderCustomizer(profile) {
 function renderCustomizerLoading() {
   const panel = sheet.querySelector('.account-panel');
   panel.dataset.view = 'customize';
-  panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer customizer-loading" aria-live="polite"><h2>Customize</h2><div class="customize-strip" aria-hidden="true"><i></i><span><b></b><small></small></span><i></i></div><div class="customize-kind-tabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="customize-grid" aria-hidden="true">${'<i></i>'.repeat(9)}</div><p>Loading customization…</p></section>`;
+  const sections = Object.entries(IDENTITY_CATALOG.Seal).map(([section, items]) => `<section class="customize-section"><h3 class="customize-section-head">${section}</h3><div class="customize-grid" aria-hidden="true">${'<i></i>'.repeat(items.length)}</div></section>`).join('');
+  panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer customizer-loading" aria-live="polite"><h2>Customize</h2><div class="customize-strip" aria-hidden="true"><i></i><span><b></b><small></small></span><i></i></div><div class="customize-kind-tabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="customize-sections customize-scroll" aria-hidden="true">${sections}</div><p>Loading customization…</p></section>`;
   panel.querySelector('.account-customize-back').addEventListener('click', closeAccountSheet);
 }
 
