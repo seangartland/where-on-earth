@@ -18,7 +18,11 @@ const PREVIOUS_MIN_AREA = 25000;
 // name. This supersedes the editorial Russia/Antarctica exclusion below as the
 // governing mechanism; that exclusion stays only so the record remains absent or
 // ineligible even if this cap ever moves.
-const OVERSIZED_AREA_CAP = 17100000;
+// The upper bound is this span gate, not an area cap (Sean, 2026-12-08):
+// a target ships if it fits inside one globe view at full zoom-out,
+// measured as its bounding cap. Russia measures 38.9 degrees of cap
+// radius, well inside the gate, so the old 17,100,000 km2 Russia
+// standard and the Russia/Antarctica editorial exclusion are retired.
 const MAX_CAP = 80;
 const MIN_MAIN_PART_SHARE = 0.85;
 const EXISTING_FIELDS = ['id', 'name', 'areaKm2', 'centroid', 'silhouette', 'boundingCap'];
@@ -136,9 +140,6 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
   const totalArea = measured.reduce((sum, component) => sum + component.area, 0);
   const mainPartShare = area / totalArea;
   const reduction = measured.length > 1 ? `largest of ${measured.length} components; holes filled` : 'single outer component; holes filled';
-  if (record.name === 'Russia' || record.name === 'Antarctica') {
-    return { ...record, eligible: false, exclusion: 'editorial oversized-target exclusion', reduction };
-  }
   // The existing pool predates the main-part gate. Keep its 238 members
   // byte-for-byte equivalent while applying the gate to every newly opened
   // 5,000–25,000 km2 candidate, regardless of source class.
@@ -146,7 +147,6 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
     return { ...record, eligible: false, exclusion: `main component share ${(mainPartShare * 100).toFixed(1)}% is below ${(MIN_MAIN_PART_SHARE * 100).toFixed(0)}%`, areaKm2: area, mainPartShare, reduction };
   }
   if (area < minArea) return { ...record, eligible: false, exclusion: `drawable area below ${minArea.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
-  if (area > OVERSIZED_AREA_CAP) return { ...record, eligible: false, exclusion: `drawable area exceeds the oversized-target cap of ${OVERSIZED_AREA_CAP.toLocaleString('en-US')} km2 (the Russia standard)`, areaKm2: area, reduction };
   if (area >= MAX_AREA) return { ...record, eligible: false, exclusion: `drawable area is at or above ${MAX_AREA.toLocaleString('en-US')} km2`, areaKm2: area, reduction };
   const centroid = sphericalCentroid(ring);
   const cap = boundingCap(ring, centroid);
@@ -158,7 +158,7 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
   };
 }
 
-export { process, OVERSIZED_AREA_CAP };
+export { process };
 
 const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords(), ...provinceRecords()];
 const records = sourceRecords.map((record) => {
