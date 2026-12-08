@@ -5,7 +5,7 @@ export function deriveDailyAggregate(rounds) {
   return {
     complete: valid.length === 5 && new Set(valid.map((round) => round.slot)).size === 5,
     totalScore: valid.reduce((total, round) => total + round.score, 0),
-    bullseyeCount: valid.filter((round) => isBullseye(round.distance_km, round.score)).length,
+    bullseyeCount: valid.filter((round) => isBullseye(round.distance_km)).length,
     distinctCountries: new Set(valid.map((round) => round.country)).size,
   };
 }

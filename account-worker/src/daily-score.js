@@ -21,5 +21,11 @@ export function scoreGuess(guess, answer) {
   return { distance, score: scoreForDistance(distance) };
 }
 
-export const isBullseye = (distance, score) => distance < 25 && score === 1000;
-export const isPostcard = (distance) => distance < 150;
+// Distance-only, matching the player's visible award (no score condition).
+// Verified in the save path: canonical_daily_rounds.distance_km is the
+// server's own exact recomputed distance (submitGuess in friends.js calls
+// scoreGuess(input.guess, answer) and stores canonical.distance), not the
+// client's rounded display value, so the helpers round internally to match
+// what the player sees.
+export const isBullseye = (distance) => Math.round(distance) <= 25;
+export const isPostcard = (distance) => Math.round(distance) <= 150;

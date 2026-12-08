@@ -70,16 +70,19 @@ export const RESET_DAILY = new URLSearchParams(location.search).get('reset') ===
 // approved extent set visible without changing pools or earning routes.
 export const EXTENT_POSTCARDS_ENABLED = new URLSearchParams(location.search).get('extent-postcards') === '1';
 
-// Flyover accuracy tiers (exact, unrounded km).
+// Flyover accuracy tiers. The award follows the number the player sees: the
+// reveal displays Math.round(km) (src/game/round.js), so flyoverTier
+// classifies on that same rounded value, not the exact distance.
 export const PINPOINT_KM = 5;
 export const BULLSEYE_KM = 25;
 export const NEAR_KM = 150;
 export const BLOWOUT_KM = 8000;
 
 export function flyoverTier(km) {
-  if (km < PINPOINT_KM) return 'pinpoint';
-  if (km < BULLSEYE_KM) return 'bullseye';
-  if (km < NEAR_KM) return 'near';
+  const shown = Math.round(km);
+  if (shown <= PINPOINT_KM) return 'pinpoint';
+  if (shown <= BULLSEYE_KM) return 'bullseye';
+  if (shown <= NEAR_KM) return 'near';
   if (km > BLOWOUT_KM) return 'blowout';
   return 'normal';
 }

@@ -57,7 +57,7 @@ export const ACHIEVEMENT_SEALS = Object.freeze({
 
 export function xpForCompletion(total, rounds) {
   const postcards = rounds.filter((r) => isPostcard(r.distance_km)).length;
-  const bullseyes = rounds.filter((r) => isBullseye(r.distance_km, r.score)).length;
+  const bullseyes = rounds.filter((r) => isBullseye(r.distance_km)).length;
   const base = 100; const score = Math.min(50, Math.floor(total / 100));
   const postcardXp = Math.min(25, postcards * 5); const bullseyeXp = Math.min(15, bullseyes * 3);
   return { base, score, postcards: postcardXp, bullseyes: bullseyeXp, total: base + score + postcardXp + bullseyeXp };
@@ -137,7 +137,7 @@ async function stats(env, accountId) {
   const countries = new Set(rounds.map((r) => r.country)); const continents = new Set(rounds.map((r) => r.continent));
   const represented = (await env.DB.prepare('SELECT COUNT(DISTINCT continent) AS n FROM daily_locations').first())?.n || 0;
   const referrals = Number((await env.DB.prepare(`SELECT COUNT(*) AS n FROM referral_credits WHERE inviter_id = ? AND status = 'paid'`).bind(accountId).first())?.n || 0);
-  return { dailies: completions.length, totalScore: completions.reduce((n, r) => n + r.total_score, 0), bestScore: Math.max(0, ...completions.map((r) => r.total_score)), bestStreak, bullseyes: rounds.filter((r) => isBullseye(r.distance_km, r.score)).length, postcards: rounds.filter((r) => isPostcard(r.distance_km)).length, countries: countries.size, continents: continents.size, representedContinents: Number(represented), fiveStar: [...byDate.values()].filter((rs) => rs.length === 5 && rs.every((r) => isPostcard(r.distance_km))).length, perfect: completions.filter((r) => r.total_score === 5000).length, highFlyers: completions.filter((r) => r.total_score >= 4500).length, multiCountryDailies: [...byDate.values()].filter((rs) => new Set(rs.map((r) => r.country)).size >= 3).length, referrals };
+  return { dailies: completions.length, totalScore: completions.reduce((n, r) => n + r.total_score, 0), bestScore: Math.max(0, ...completions.map((r) => r.total_score)), bestStreak, bullseyes: rounds.filter((r) => isBullseye(r.distance_km)).length, postcards: rounds.filter((r) => isPostcard(r.distance_km)).length, countries: countries.size, continents: continents.size, representedContinents: Number(represented), fiveStar: [...byDate.values()].filter((rs) => rs.length === 5 && rs.every((r) => isPostcard(r.distance_km))).length, perfect: completions.filter((r) => r.total_score === 5000).length, highFlyers: completions.filter((r) => r.total_score >= 4500).length, multiCountryDailies: [...byDate.values()].filter((rs) => new Set(rs.map((r) => r.country)).size >= 3).length, referrals };
 }
 export async function processCompletion(env, accountId, date, now = Date.now()) {
   const completion = await env.DB.prepare('SELECT total_score FROM canonical_daily_completions WHERE account_id = ? AND daily_date = ?').bind(accountId, date).first();
