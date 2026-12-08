@@ -113,7 +113,7 @@ function renderTotalsSummary(sessionLike) {
 // card alike. `entry` is a results entry: the own chip shows its stored
 // points, a friend chip fetches and swaps theirs in. On the results card
 // the chips are ranked and inked, and the card names whose drawing it is.
-function mountRoundFriends(entry, onResults = false) {
+function mountRoundFriends(entry, resultsCard = false) {
   roundFriendsWidget?.destroy();
   roundFriendsWidget = null;
   if (!dailySession) return;
@@ -123,16 +123,16 @@ function mountRoundFriends(entry, onResults = false) {
     if (!isShowingRound(slot)) return; // the player moved on before friends arrived
     roundFriendsWidget?.destroy();
     roundFriendsWidget = mountDrawFriendChips({
-      host: onResults ? ui.resultRoundFriends : ui.revealFriends,
+      host: resultsCard ? ui.resultRoundFriends : ui.revealFriends,
       date: dailySession.date,
       slot,
       targetId: entry.target?.id,
       ownRound,
       friends: friends || [],
       renderDrawing: (points, _round, ink) => renderRoundDrawing(entry.target, points, ink),
-      renderScores: onResults ? (score, who) => renderResultCard(entry, score, who) : (score) => renderRoundScores(score),
+      renderScores: resultsCard ? (score, who) => renderResultCard(entry, score, who) : (score) => renderRoundScores(score),
       onInvite: dailySession.onInvite,
-      ...(onResults && { ranked: true, ownInk: drawInkColor(), inkFor, sheetHost: ui.results, targetName: entry.target?.name }),
+      ...(resultsCard && { ranked: true, ownInk: drawInkColor(), inkFor, sheetHost: ui.results, targetName: entry.target?.name }),
     });
   }).catch(() => {});
 }
