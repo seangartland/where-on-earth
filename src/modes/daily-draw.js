@@ -315,6 +315,9 @@ export async function fetchDailyDrawFriends(date) {
 export async function openDailySketch({ date, targets }) {
   resetDailySketchIfRequested(date);
   let stored = await getDailyDrawSession(date);
+  // A completed day opened again is a review, not a finish: onResults below
+  // must not re-save, re-award a postcard, or re-advance the streak.
+  const alreadyComplete = Boolean(stored?.completedAt || stored?.completed_at || stored?.complete);
   let ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets, DRAW_SEED_VERSION, recentServedIds(date));
   // Only an unfinished session heals. A completed day stands as played,
   // even if one of its targets later leaves the pool.
@@ -352,6 +355,7 @@ export async function openDailySketch({ date, targets }) {
       session = await saveDailyDrawSession(session);
     },
     onResults: async (results) => {
+      if (alreadyComplete) return; // Reviewing a finished day must not refire completion.
       const total = results.reduce((sum, result) => sum + result.score.total, 0);
       session = { ...session, complete: true, completedAt: new Date().toISOString(), total };
       session = await saveDailyDrawSession(session);

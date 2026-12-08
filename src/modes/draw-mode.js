@@ -20,6 +20,7 @@ const POOL_SOURCES = {
 let host;
 let pool = [];
 const pools = new Map();
+const poolLoads = new Map();
 let activePoolSource = 'main';
 let session = [];
 let results = [];
@@ -225,9 +226,14 @@ export function startDrawMode(poolSource = activePoolSource) {
 }
 
 // The Daily hub reads the loaded main pool to build openDailySketch's
-// targets; it does not fetch assets/draw-targets.json a second time.
-export function getDrawPool(source = 'main') {
-  return pools.get(source) || [];
+// targets; it does not fetch assets/draw-targets.json a second time. The
+// hub can call this before the pool's own fetch (kicked off at boot) has
+// resolved, so it awaits that same in-flight load instead of reading an
+// empty snapshot: that race, not a data defect, was the Sketch Review bug
+// where tapping Review bounced straight back to the Daily hub.
+export async function getDrawPool(source = 'main') {
+  if (pools.has(source)) return pools.get(source);
+  return (await poolLoads.get(source)) || [];
 }
 
 export function initDrawMode(main) {
@@ -265,12 +271,13 @@ export function initDrawMode(main) {
   });
   Object.entries(POOL_SOURCES).forEach(([source, url]) => {
     const entry = source === 'main' ? ui.entry : ui.smallEntry;
-    fetch(url).then((response) => response.json()).then((data) => {
+    poolLoads.set(source, fetch(url).then((response) => response.json()).then((data) => {
       const targets = data.targets || [];
       pools.set(source, targets);
       if (source === 'main') pool = targets;
       entry.disabled = targets.length < 5;
-    }).catch(() => {});
+      return targets;
+    }).catch(() => []));
   });
 }
 

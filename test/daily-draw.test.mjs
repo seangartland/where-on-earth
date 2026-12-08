@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import {
   dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
   sketchState, fetchSketchSession, openDailySketch, drawRoundPoints, dailyDrawNeedsSync,
   syncDailySketchOnOpen, resetDailySketchIfRequested, saveLocalSession, readLocalDailyDrawSession,
 } from '../src/modes/daily-draw.js';
+
+// core/config.js reads the page URL at import time; openDailySketch reaches
+// it through a dynamic import once a session read needs account/api.js.
+globalThis.location ??= new URL('https://where-on.earth/');
 
 const dateAt = (offset) => new Date(Date.UTC(2026, 9, 1 + offset)).toISOString().slice(0, 10);
 const pool = Array.from({ length: 220 }, (_, index) => ({
@@ -151,4 +156,42 @@ test('reset-today removes only today\'s stored Sketch session', () => {
   assert.equal(resetDailySketchIfRequested('2026-12-06', '?reset-today=1'), true);
   assert.deepEqual(JSON.parse(globalThis.localStorage.value), { '2026-12-05': { date: '2026-12-05' } });
   assert.equal(resetDailySketchIfRequested('2026-12-05', ''), false);
+});
+
+// Regression for the Review bounce (BRIEF-SKETCH-REVIEW.md): Sean's
+// production server row stores each round as exactly {slot, points,
+// location, shape, size, total}, with completedAt a raw epoch-ms integer
+// (never an ISO string), and no nested score object. openDailySketch must
+// resolve the full session through to the draw-mode hand-off without
+// throwing on that shape. draw-mode.js itself cannot load under node (it
+// imports three, resolvable only via the browser import map), so the one
+// acceptable rejection here is that hand-off, exactly like
+// daily-draw-save-e2e.test.mjs's openUntilDrawMode; any other error means
+// the production row shape broke openDailySketch again.
+test('a completed Sketch day in the production row shape reaches the draw-mode hand-off without throwing', async () => {
+  const date = '2026-12-06';
+  const ids = dailyDrawIds(date, pool, DRAW_SEED_VERSION);
+  const points = [[2.12, 48.85], [2.5, 48.9], [2.2, 49.1], [2.12, 48.85]];
+  const session = {
+    date, seedVersion: 1, targetIds: ids,
+    rounds: ids.map((_, slot) => ({ slot, points, location: 300, shape: 300, size: 200, total: 800 })),
+    startedAt: Date.now() - 600000,
+    completedAt: Date.now(),
+    total: 4000,
+  };
+  globalThis.localStorage = {
+    value: JSON.stringify({ [date]: session }),
+    getItem() { return this.value; }, setItem(_, value) { this.value = value; },
+  };
+  try {
+    await openDailySketch({ date, targets: pool });
+  } catch (error) {
+    assert.match(error.message, /Cannot find package 'three'/, `unexpected throw before the draw-mode hand-off: ${error.message}`);
+  }
+});
+
+test('reviewing an already-complete Sketch day is guarded against refiring completion', () => {
+  const source = readFileSync(new URL('../src/modes/daily-draw.js', import.meta.url), 'utf8');
+  assert.match(source, /const alreadyComplete = Boolean\(stored\?\.completedAt \|\| stored\?\.completed_at \|\| stored\?\.complete\);/);
+  assert.match(source, /onResults: async \(results\) => \{\s*\n\s*if \(alreadyComplete\) return;/);
 });
