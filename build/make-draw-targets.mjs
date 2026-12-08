@@ -8,7 +8,7 @@ const provinces = JSON.parse(fs.readFileSync(new URL('../assets/ca-provinces.top
 const OUT = new URL(globalThis.process.env.DRAW_TARGETS_OUTPUT || '../assets/draw-targets.json', import.meta.url);
 const SMALL_OUT = new URL('../assets/draw-targets-small.json', import.meta.url);
 const REPORT = new URL(globalThis.process.env.DRAW_TARGETS_REPORT || '../REPORT-POOL2.md', import.meta.url);
-const MIN_AREA = Number(globalThis.process.env.DRAW_TARGETS_MIN_AREA || 5000);
+const MIN_AREA = Number(globalThis.process.env.DRAW_TARGETS_MIN_AREA || 1000);
 const MAX_AREA = Number(globalThis.process.env.DRAW_TARGETS_MAX_AREA || Infinity);
 const EXTENTS_ONLY = globalThis.process.env.DRAW_TARGETS_EXTENTS_ONLY === '1';
 const SKIP_EXISTING_CHECK = globalThis.process.env.DRAW_TARGETS_SKIP_EXISTING_CHECK === '1';
@@ -161,7 +161,21 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
 export { process, OVERSIZED_AREA_CAP };
 
 const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords(), ...provinceRecords()];
-const records = sourceRecords.map((record) => process(record));
+const records = sourceRecords.map((record) => {
+  const processed = process(record);
+  // Sean's 2026-12-05 obscurity cuts stay out of every Draw pool, not
+  // just the small one, now that the main floor is also 1,000 km2.
+  if (SMALL_POOL_EXCLUDED_IDS.has(processed.id)) {
+    return { ...processed, eligible: false, exclusion: 'editorial small-pool exclusion' };
+  }
+  // The Mauritius extent and the Mauritius country target are the same
+  // island with two slightly different outlines; the country target is
+  // the canonical one, so the extent stays out of the pool.
+  if (processed.id === 'extent:mauritius') {
+    return { ...processed, eligible: false, exclusion: 'duplicates country:Mauritius' };
+  }
+  return processed;
+});
 const targets = records.filter((record) => record.eligible);
 const rejected = records.filter((record) => !record.eligible);
 const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
