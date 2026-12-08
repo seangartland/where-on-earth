@@ -1,0 +1,67 @@
+[console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
+[console.error] An unknown error occurred when fetching the script.
+Seeded 2026-12-08: Italy 904, Japan 475, Madagascar 833, Iceland 767, Peru 829 = 3808; friend Maya 4106
+Sketch card action: Play
+Tappable result rows: [
+  '0:Italy904',
+  '1:Japan475',
+  '2:Madagascar833',
+  '3:Iceland767',
+  '4:Peru829'
+]
+Viewer slot 0 camera settled: {"arrived":true,"settledAfterMs":45360} {"mode":"draw-reveal","revealView":{"yaw":-1.7950910929822714,"pitch":0.5734562021914389},"yaw":-1.7950679069774924,"targetDist":3.036561265356688,"truthCentroidOnScreen":[192,305]}
+Viewer (own drawing): {"name":"Italy","score":"904","components":["Location372","Shape301","Size231"],"back":"Back to results","chips":["YYou904","MMaya849"],"controlsHidden":true} path points: 41
+Friend chip: {"score":"849","selected":"MMaya849"} path differs from own: true | path follows a camera nudge: true | path not reverted to own: true
+Own chip again restores own score: 904
+Back at results: {"resultsVisible":true,"revealHidden":true,"drawUiHidden":true,"pathEmpty":true,"score":"3,808","rows":5}
+Viewer slot 1 camera settled: {"arrived":true,"settledAfterMs":39593} {"mode":"draw-reveal","revealView":{"yaw":-3.9641593311147605,"pitch":0.4535763146959676},"yaw":-3.9641403111066094,"targetDist":2.9868263301814184,"truthCentroidOnScreen":[195,306]}
+Results friend totals chip: {"score":"4,106","rows":["Italy849","Japan782","Madagascar905","Iceland810","Peru760"],"tappable":0}
+Own totals restored, tappable rows: 5
+[console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
+[console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
+[console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
+Gallery tiles (rendered px): [
+ {
+  "label": "Your drawing and the outline of Italy",
+  "truth": "36x37",
+  "ink": "38x38",
+  "panel": false
+ },
+ {
+  "label": "The outline of Japan, and your drawing, which landed about 12,591 km away",
+  "truth": "20x19",
+  "ink": "16x15",
+  "panel": true
+ },
+ {
+  "label": "Your drawing and the outline of Madagascar",
+  "truth": "19x38",
+  "ink": "16x32",
+  "panel": false
+ },
+ {
+  "label": "Your drawing and the outline of Iceland",
+  "truth": "42x28",
+  "ink": "54x36",
+  "panel": false
+ },
+ {
+  "label": "Your drawing and the outline of Peru",
+  "truth": "24x35",
+  "ink": "22x35",
+  "panel": false
+ }
+]
+
+API POSTs during the signed-in review flow: 0
+API GETs: /v1/daily/flagship, /v1/daily/draw/session, /v1/daily/draw/friends, /v1/daily/draw/friend-round, /v1/progression, /v1/daily/draw/sessions, /v1/friends
+[console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
+[console.error] An unknown error occurred when fetching the script.
+[console.error] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+Sketch card action: Review
+Viewer slot 2 camera settled: {"arrived":true,"settledAfterMs":58532} {"mode":"draw-reveal","revealView":{"yaw":-2.3968334809381333,"pitch":-0.5078857531285994},"yaw":-2.3968132190116838,"targetDist":3.3555279917138296,"truthCentroidOnScreen":[195,306]}
+Signed-out local viewer: {"name":"Madagascar","score":"833","friends":"No friends have played this round yetInvite friends","pathPoints":42}
+Signed-out back at results: true
+
+TOTAL API POSTs across both review flows: 0
+Wrote screenshots to /home/hatch/workspace/map-game/woe-results-viewer-build/shots-results-viewer/

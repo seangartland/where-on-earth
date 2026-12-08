@@ -1,5 +1,5 @@
 import { state } from '../core/state.js';
-import { beginDrawInteraction, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
+import { beginDrawInteraction, beginDrawReview, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
 import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector } from '../game/draw-geometry.js';
@@ -29,6 +29,7 @@ let ui;
 let dailySession = null;
 let roundFriendsWidget = null;
 let totalsFriendsWidget = null;
+let viewingSlot = null; // the results-screen round viewer's slot, or null
 
 function orderedResults() { return [...results].sort((a, b) => Number(a.slot) - Number(b.slot)); }
 
@@ -82,31 +83,46 @@ function renderRoundDrawing(targetRef, points) {
   showTruth(targetRef, () => {});
 }
 
+// One results row. The player's own Daily rows are buttons that open the
+// round viewer; practice rows and a friend's swapped-in rows stay plain.
+function resultRow(entry, index, tappable) {
+  const slot = Number(entry?.slot ?? index);
+  const name = entry?.target?.name || session[slot]?.name || `Round ${slot + 1}`;
+  const total = Number(entry?.total ?? entry?.score?.total ?? entry) || 0;
+  return tappable
+    ? `<li><button type="button" class="draw-result-round" data-slot="${slot}"><span>${name}</span><strong>${total}</strong></button></li>`
+    : `<li><span>${name}</span><strong>${total}</strong></li>`;
+}
+
+function renderResultRows(entries, tappable) {
+  ui.resultList.innerHTML = entries.map((entry, index) => resultRow(entry, index, tappable)).join('');
+}
+
 function renderTotalsSummary(sessionLike) {
   if (!sessionLike) return;
   ui.resultScore.textContent = Number(sessionLike.total || 0).toLocaleString();
   const rounds = Array.isArray(sessionLike.rounds) ? sessionLike.rounds : [];
-  if (rounds.length) {
-    ui.resultList.innerHTML = rounds
-      .map((entry, index) => `<li><span>${entry?.target?.name || `Round ${Number(entry?.slot ?? index) + 1}`}</span><strong>${Number(entry?.total ?? entry?.score?.total ?? entry) || 0}</strong></li>`)
-      .join('');
-  }
+  if (rounds.length) renderResultRows(rounds, Boolean(dailySession && sessionLike.own));
 }
 
-function mountRoundFriends(targetRef, score, stroke) {
+// Friend chips for one played round, on the live reveal and in the
+// post-game round viewer alike. `entry` is a results entry: the own chip
+// shows its stored points, a friend chip fetches and swaps theirs in.
+function mountRoundFriends(entry) {
   roundFriendsWidget?.destroy();
   roundFriendsWidget = null;
   if (!dailySession) return;
-  const slot = results.length - 1;
-  const ownRound = { ...score, points: stroke.vectors.map(globeVectorToLonLat) };
+  const slot = Number(entry.slot);
+  const ownRound = { ...entry.score, points: entry.points || [] };
   Promise.resolve(dailySession.friendRoundSummaries?.(slot)).then((friends) => {
+    if (!isShowingRound(slot)) return; // the player moved on before friends arrived
     roundFriendsWidget = mountDrawFriendChips({
       host: ui.revealFriends,
       date: dailySession.date,
       slot,
       ownRound,
       friends: friends || [],
-      renderDrawing: (points) => renderRoundDrawing(targetRef, points),
+      renderDrawing: (points) => renderRoundDrawing(entry.target, points),
       renderScores: renderRoundScores,
       onInvite: dailySession.onInvite,
     });
@@ -117,7 +133,7 @@ function mountTotalsFriends(total) {
   totalsFriendsWidget?.destroy();
   totalsFriendsWidget = null;
   if (!dailySession) return;
-  const ownSession = { total, rounds: orderedResults().map(({ target, score, slot }) => ({ target, slot, total: score.total })) };
+  const ownSession = { own: true, total, rounds: orderedResults().map(({ target, score, slot }) => ({ target, slot, total: score.total })) };
   Promise.resolve(dailySession.friendDaySummaries?.()).then((friends) => {
     totalsFriendsWidget = mountDrawFriendSummary({
       host: ui.resultFriends,
@@ -154,7 +170,8 @@ function reveal(target, stroke) {
     frame: (onArrival) => frameDrawingReveal(target, stroke.vectors, onArrival),
     showTruth: (onComplete) => showTruth(target, onComplete),
     showScore: (score) => {
-    results.push({ target, score, slot: round - 1 });
+    const entry = { target, score, slot: round - 1, points: stroke.vectors.map(globeVectorToLonLat) };
+    results.push(entry);
     if (dailySession) dailySession.onRound?.({
       target,
       score,
@@ -164,7 +181,7 @@ function reveal(target, stroke) {
     else saveAttempt(target, stroke, score);
     renderRoundScores(score);
     ui.reveal.classList.remove('waiting'); ui.next.textContent = round === session.length ? 'See results' : 'Next round';
-    mountRoundFriends(target, score, stroke);
+    mountRoundFriends(entry);
     },
   });
 }
@@ -181,7 +198,7 @@ function showResults() {
   const award = dailySession && sketchProgressionAwardFor(dailySession.date);
   ui.resultXp.hidden = !award;
   if (award) ui.resultXp.textContent = `+${award.total} XP`;
-  ui.resultList.innerHTML = orderedResults().map(({ target, score }) => `<li><span>${target.name}</span><strong>${score.total}</strong></li>`).join('');
+  renderResultRows(orderedResults(), Boolean(dailySession));
   ui.share.hidden = !dailySession;
   ui.again.hidden = Boolean(dailySession);
   ui.results.hidden = false;
@@ -190,6 +207,35 @@ function showResults() {
     Promise.resolve(dailySession.onResults?.(results)).catch(() => {});
   }
   mountTotalsFriends(total);
+}
+
+function isShowingRound(slot) {
+  return !ui.reveal.hidden && (viewingSlot === null ? Number(round) - 1 === slot : viewingSlot === slot);
+}
+
+// The post-game round viewer reuses the reveal screen for one stored round.
+// It only paints: no onRound, no onResults, no save, streak, XP or postcard.
+function openRoundViewer(slot) {
+  const entry = results.find((result) => Number(result.slot) === slot);
+  if (!dailySession || !entry) return;
+  viewingSlot = slot;
+  ui.results.hidden = true;
+  beginDrawReview({ clue: entry.target.name, round: slot + 1 });
+  ui.reveal.hidden = false; ui.reveal.classList.remove('waiting');
+  ui.revealName.textContent = entry.target.name;
+  ui.next.textContent = 'Back to results';
+  renderRoundScores(entry.score);
+  renderRoundDrawing(entry.target, entry.points);
+  mountRoundFriends(entry);
+}
+
+function closeRoundViewer() {
+  viewingSlot = null;
+  roundFriendsWidget?.destroy(); roundFriendsWidget = null;
+  endDrawInteraction(); host.clearReveal();
+  ui.reveal.hidden = true;
+  state.gameMode = 'draw-results';
+  ui.results.hidden = false;
 }
 
 function markDrawExplainerSeen() {
@@ -209,7 +255,7 @@ function dismissDrawExplainer() {
 }
 
 export function startDrawMode(poolSource = activePoolSource) {
-  dailySession = null;
+  dailySession = null; viewingSlot = null;
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
   totalsFriendsWidget?.destroy(); totalsFriendsWidget = null;
   ui?.again && (ui.again.hidden = false);
@@ -248,7 +294,12 @@ export function initDrawMode(main) {
   };
   ui.entry.addEventListener('click', () => startDrawMode('main'));
   ui.smallEntry.addEventListener('click', () => startDrawMode('small'));
-  ui.next.addEventListener('click', nextRound); ui.again.addEventListener('click', () => {
+  ui.next.addEventListener('click', () => (viewingSlot === null ? nextRound() : closeRoundViewer()));
+  ui.resultList.addEventListener('click', (event) => {
+    const row = event.target.closest('.draw-result-round');
+    if (row) openRoundViewer(Number(row.dataset.slot));
+  });
+  ui.again.addEventListener('click', () => {
     if (!dailySession) startDrawMode();
   });
   ui.share.addEventListener('click', () => {
@@ -286,6 +337,7 @@ export function initDrawMode(main) {
 export function startDailyDrawSession(targets, hooks = {}) {
   if (!Array.isArray(targets) || targets.length !== 5) return false;
   dailySession = hooks;
+  viewingSlot = null;
   session = targets;
   results = hooks.results || [];
   round = 0;

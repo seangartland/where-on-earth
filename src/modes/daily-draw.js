@@ -347,7 +347,9 @@ export async function openDailySketch({ date, targets }) {
   const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
   const { startDailyDrawSession } = await import('./draw-mode.js');
   return startDailyDrawSession(selected, {
-    results: (session.rounds || []).sort((a, b) => Number(a.slot) - Number(b.slot)).map((round) => ({ target: selected[round.slot], score: round.score || round, slot: round.slot })),
+    // Each entry carries its stored points so the results screen's round
+    // viewer can redraw the round, signed in or local-only alike.
+    results: (session.rounds || []).sort((a, b) => Number(a.slot) - Number(b.slot)).map((round) => ({ target: selected[round.slot], score: round.score || round, slot: round.slot, points: round.points || [] })),
     onRound: async ({ target, score, drawing, round }) => {
       const slot = round - 1;
       const record = { slot, points: normalizeDrawing(drawing), ...drawRoundPoints(score) };

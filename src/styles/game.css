@@ -123,6 +123,11 @@ body {
 #draw-results { z-index: var(--z-screen); }
 #draw-result-list { margin: 16px 0; padding: 0; list-style: none; }
 #draw-result-list li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(var(--rgb-line),.15); }
+#draw-result-list li:has(> .draw-result-round) { padding: 0; }
+.draw-result-round { display: flex; flex: 1; align-items: center; gap: 8px; min-height: 44px; padding: 8px 2px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.draw-result-round span { flex: 1; }
+.draw-result-round::after { content: '›'; color: rgba(var(--rgb-muted),.6); font-size: 18px; line-height: 1; }
+.draw-result-round:active { background: rgba(var(--rgb-line),.08); }
 .draw-explainer { position: fixed; z-index: var(--z-modal); inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); }
 .draw-explainer[hidden] { display: none; }
 .draw-explainer__scrim { position: absolute; inset: 0; border: 0; background: rgba(2,4,9,.66); }
@@ -1528,6 +1533,8 @@ body.game-stats #hud { opacity: 0; }
 .sketch-gallery-drawing { display: block; width: 100%; aspect-ratio: 10 / 7; border-radius: 6px; background: #111a30; }
 .sketch-gallery-truth { fill: rgba(103,232,255,.12); stroke: #67e8ff; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .sketch-gallery-ink { fill: none; stroke: #f3a6dc; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* A drawing that landed far from (or at a very different scale to) its target sits in its own dashed panel beside the truth. */
+.sketch-gallery-apart { fill: rgba(243,166,220,.08); stroke: #f3a6dc; stroke-width: 1; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
 .sketch-gallery-empty { margin: 0; color: rgba(var(--rgb-muted),.65); font-size: var(--fs-small); }
 .sketch-gallery-link { padding: 0; border: 0; background: transparent; color: #9ceefb; font: inherit; text-decoration: underline; cursor: pointer; }
 .pp-pack-section { margin-top: 8px; border: 1px solid rgba(var(--rgb-line),.12); border-radius: 12px; overflow: hidden; background: rgba(var(--rgb-line),.025); }

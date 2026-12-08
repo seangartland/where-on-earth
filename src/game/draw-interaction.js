@@ -20,6 +20,9 @@ let history = [];
 let inProgress = false;
 let segmentStarts = [];
 let onSubmit = null;
+// A stored or friend drawing shown on the reveal. The frame loop re-projects
+// it like the live stroke, so it follows the camera and is not overwritten.
+let storedVectors = null;
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
@@ -117,7 +120,7 @@ function syncButtons() {
 }
 
 function clear() {
-  completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
+  storedVectors = null; completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
   state.drawInk = false;
   setMoveLabel('Draw', 'Draw');
@@ -128,7 +131,19 @@ function clear() {
   syncButtons();
 }
 
+function projectStored() {
+  return storedVectors.map((vector) => {
+    const point = projectToScreen(vector?.isVector3 ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
+    return [point.x, point.y];
+  });
+}
+
 export function refreshDrawPreview() {
+  if (storedVectors && state.gameMode === 'draw-reveal') {
+    const points = projectStored();
+    renderPath(points, points.length > 2);
+    return;
+  }
   if ((!completed && !inProgress) || state.drawInk || !['draw', 'draw-reveal'].includes(state.gameMode)) return;
   const vectors = inProgress ? rawVectors : completed.vectors;
   screenPoints = vectors.map((vector) => {
@@ -140,14 +155,24 @@ export function refreshDrawPreview() {
 }
 
 // Results and friend chips use the same SVG ink overlay as a live drawing.
-// Stored vectors are globe-local, so projection stays correct after framing.
+// Stored vectors are globe-local; refreshDrawPreview re-projects them every
+// frame, so the path stays on the shape while the reveal camera moves.
 export function renderStoredDrawPath(vectors = []) {
   if (!ui) return;
-  const points = vectors.map((vector) => {
-    const point = projectToScreen(vector?.isVector3 ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
-    return [point.x, point.y];
-  });
+  storedVectors = vectors.length ? vectors : null;
+  ui.path.classList.add('submitted'); ui.path.style.fill = `${drawInkColor()}47`;
+  if (!storedVectors) { renderPath([]); return; }
+  const points = projectStored();
   renderPath(points, points.length > 2);
+}
+
+// The post-game round viewer shows a stored round on the reveal screen: the
+// round header stays, the drawing controls and guidance line do not.
+export function beginDrawReview({ clue, round }) {
+  state.gameMode = 'draw-reveal'; state.drawInk = false; state.drawStrokeActive = false;
+  onSubmit = null; history = []; clear();
+  ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
+  ui.root.hidden = false; ui.controls.hidden = true; ui.message.hidden = true;
 }
 
 export function beginDrawInteraction({ clue, round, submit }) {
@@ -158,7 +183,7 @@ export function beginDrawInteraction({ clue, round, submit }) {
 }
 
 export function endDrawInteraction() {
-  ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
+  storedVectors = null; ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
 }
 
 export function initDrawInteraction() {
