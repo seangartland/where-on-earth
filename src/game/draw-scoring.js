@@ -23,6 +23,29 @@ export function totalDrawScore(size, shape, proximity) {
   return Math.round(1000 * (0.25 * size + 0.35 * shape + 0.40 * proximity));
 }
 
+// Rounds stored before 2026-12-08 hold each component already scaled to
+// its weighted share (Location out of 400, Shape out of 350, Size out of
+// 250) with the total as their plain sum. Detect that shape and unscale
+// for display, so a stored round reads on the same 0 to 1000 component
+// scale as the live reveal. Raw rounds (total is the weighted mean) pass
+// through untouched.
+export function displayRoundComponents(round) {
+  const location = Number(round?.location) || 0;
+  const shape = Number(round?.shape) || 0;
+  const size = Number(round?.size) || 0;
+  const total = Number(round?.total) || 0;
+  const weighted = Math.round(0.40 * location + 0.35 * shape + 0.25 * size);
+  if (total === location + shape + size && Math.abs(total - weighted) > 2) {
+    return {
+      location: Math.min(1000, Math.round(location / 0.40)),
+      shape: Math.min(1000, Math.round(shape / 0.35)),
+      size: Math.min(1000, Math.round(size / 0.25)),
+      total,
+    };
+  }
+  return { location, shape, size, total };
+}
+
 export function drawScoreBand(score) {
   if (score >= 900) return 'Masterful';
   if (score >= 750) return 'Strong';
