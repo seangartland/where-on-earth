@@ -7,7 +7,9 @@ const asset = (name) => JSON.parse(readFileSync(new URL(`../assets/${name}`, imp
 test('small Draw pool is extent-only and keeps the main pool untouched', () => {
   const main = asset('draw-targets.json');
   const small = asset('draw-targets-small.json');
-  assert.equal(main.rules.minAreaKm2, 5000);
+  // Sean's 2026-12-08 bounds ruling: the main pool floor is 1,000 km2,
+  // so the small pool's targets are all main-pool targets now too.
+  assert.equal(main.rules.minAreaKm2, 1000);
   assert.equal(small.rules.minAreaKm2, 1000);
   assert.ok(small.targets.length >= 5);
   assert.ok(small.targets.every((target) => target.source === 'extent' && target.areaKm2 >= 1000 && target.areaKm2 < 5000));
@@ -25,6 +27,12 @@ test('small Draw pool is extent-only and keeps the main pool untouched', () => {
   assert.equal(small.targets.length, 27);
   assert.ok(excluded.every((id) => !ids.has(id)));
   assert.ok(['extent:socotra', 'extent:shetland', 'extent:reunion'].every((id) => ids.has(id)));
+  const mainIds = new Set(main.targets.map((target) => target.id));
+  // Every small-pool target folded into the main pool except the
+  // Mauritius extent, which duplicates the country:Mauritius target.
+  assert.ok(small.targets.every((target) => target.id === 'extent:mauritius' || mainIds.has(target.id)), 'small-pool targets are in the main pool');
+  assert.ok(!mainIds.has('extent:mauritius') && mainIds.has('country:Mauritius'), 'Mauritius appears once, as the country');
+  assert.ok(excluded.every((id) => !mainIds.has(id)), 'the obscurity cuts stay out of the main pool too');
 });
 
 test('Draw mode parameterizes its existing flow by pool source', () => {
