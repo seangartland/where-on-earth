@@ -1801,7 +1801,7 @@
   "lng": -5.353,
   "difficulty": 9,
   "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Rock_of_Gibraltar_South_View.jpg/1280px-Rock_of_Gibraltar_South_View.jpg",
-  "country": "United Kingdom",
+  "country": "Gibraltar",
   "continent": "Europe",
   "sets": [],
   "difficultyWhy": "p.69·fb1846·K0·iso58 → 123.0 → 9",
@@ -6884,7 +6884,7 @@
   "lng": -59.22,
   "difficulty": 1,
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Westpoint_Island%2C_West_Falklands_%2831207610104%29.jpg/1280px-Westpoint_Island%2C_West_Falklands_%2831207610104%29.jpg",
-  "country": "United Kingdom",
+  "country": "Falkland Islands",
   "continent": "South America",
   "sets": [],
   "difficultyWhy": "p.99·fb94·K0·iso1887 → 3.2 → 1",
@@ -7132,7 +7132,7 @@
   "lng": -149.466667,
   "difficulty": 2,
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Tahiti%2C_Pont_sur_la_Vait%C5%AB%C3%B2ru_-_Flickr_-_pom%27..jpg/1280px-Tahiti%2C_Pont_sur_la_Vait%C5%AB%C3%B2ru_-_Flickr_-_pom%27..jpg",
-  "country": "France",
+  "country": "French Polynesia",
   "continent": "Oceania",
   "sets": [
    "Pacific Islands"
@@ -7529,7 +7529,7 @@
   "lng": -151.736,
   "difficulty": 4,
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Borabora.jpg/1280px-Borabora.jpg",
-  "country": "France",
+  "country": "French Polynesia",
   "continent": "Oceania",
   "sets": [
    "Pacific Islands"

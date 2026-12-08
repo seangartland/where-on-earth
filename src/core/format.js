@@ -47,6 +47,8 @@ export const COUNTRY_FLAGS = {
   Comoros: '🇰🇲', Niue: '🇳🇺', 'Cape Verde': '🇨🇻', Latvia: '🇱🇻',
   'Vatican City': '🇻🇦', Lesotho: '🇱🇸', Brunei: '🇧🇳',
   Greenland: '🇬🇱',
+  'Puerto Rico': '🇵🇷', 'French Polynesia': '🇵🇫', 'New Caledonia': '🇳🇨',
+  Gibraltar: '🇬🇮', 'Falkland Islands': '🇫🇰',
 };
 
 export function flagForLocation(item) {
