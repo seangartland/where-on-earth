@@ -86,24 +86,65 @@ function initial(friend) {
   return (friend?.seal?.initials || friend?.displayName || friend?.name || '?').trim().slice(0, 1).toUpperCase() || '?';
 }
 
-function button(row, selected, onClick, loading = false) {
+// A chip's ink (results screen only) rings its seal and, when selected,
+// its border: the same color the swapped-in drawing is painted in.
+function button(row, selected, onClick, loading = false, ink = null) {
   const chip = Object.assign(document.createElement('button'), {
-    type: 'button', className: `draw-friend-chip${selected ? ' is-selected' : ''}${loading ? ' is-loading' : ''}`,
+    type: 'button', className: `draw-friend-chip${ink ? ' has-ink' : ''}${selected ? ' is-selected' : ''}${loading ? ' is-loading' : ''}`,
   });
+  if (ink) chip.setAttribute('style', `--ink:${ink}`);
   chip.setAttribute('aria-pressed', String(selected));
   chip.disabled = loading;
   chip.append(
     Object.assign(document.createElement('span'), { className: 'draw-friend-seal', textContent: initial(row) }),
-    Object.assign(document.createElement('span'), { className: 'draw-friend-name', textContent: row.you ? 'You' : (row.displayName || row.name || 'Friend') }),
+    Object.assign(document.createElement('span'), { className: 'draw-friend-name', textContent: chipName(row) }),
     Object.assign(document.createElement('b'), { textContent: loading ? 'Loading…' : row.played === false ? 'Not played' : number(row.score).toLocaleString() }),
   );
   chip.addEventListener('click', onClick);
   return chip;
 }
 
+function chipName(row) { return row.you ? 'You' : (row.displayName || row.name || 'Friend'); }
+
+// The results screen ranks the player's own chip in place among the
+// friends by this round's score (MOCKUP-RESULTS.html), You first on a tie.
+export function rankedRoundChips(rows, own) {
+  const ranked = [...rows];
+  const at = ranked.findIndex((row) => number(row.score) <= number(own.score));
+  ranked.splice(at < 0 ? ranked.length : at, 0, own);
+  return ranked;
+}
+
+// Six chips inline, counting You; past that, a "+N more" chip opens the
+// full list. You always stays inline, in rank order at the end if it
+// ranks below the window.
+export const RESULT_CHIPS_INLINE = 6;
+
+export function chipStripLayout(ranked, inline = RESULT_CHIPS_INLINE) {
+  if (ranked.length <= inline) return { inline: ranked, more: [] };
+  let shown = ranked.slice(0, inline);
+  const you = ranked.find((row) => row.you);
+  if (you && !shown.includes(you)) shown = [...ranked.slice(0, inline - 1), you];
+  return { inline: shown, more: ranked.filter((row) => !shown.includes(row)) };
+}
+
+// One stable color per friend for a results session, from the ink palette
+// minus the player's own ink, assigned in the order friends first appear.
+export function createDrawInkAssigner(ownInk, palette) {
+  const colors = palette.filter((color) => color.toLowerCase() !== String(ownInk).toLowerCase());
+  const assigned = new Map();
+  return (friendId) => {
+    if (!assigned.has(friendId)) assigned.set(friendId, colors[assigned.size % colors.length]);
+    return assigned.get(friendId);
+  };
+}
+
 // Mount underneath Lane 3's globe/card. `ownRound` is the local round record;
 // `friends` is its completed-friend summary. No request happens at mount.
-export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderScores, onInvite, fetchRound = fetchDrawFriendRound }) {
+// The live reveal mounts it plain (own chip first). The results screen
+// passes `ranked` with inks: You ranked in place, each chip in its color,
+// and a "+N more" sheet (appended to `sheetHost`) past six chips.
+export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, inkFor = null, sheetHost = null, targetName = '' }) {
   const selection = createDrawFriendSelection();
   const strip = document.createElement('section');
   strip.className = 'draw-friends';
@@ -111,11 +152,84 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   let rows = drawFriendRows(friends, slot, targetId);
   const own = { you: true, score: number(ownRound?.total), displayName: 'You', seal: { initials: 'Y' } };
   let loadingId = null;
+  let sheet = null;
+  const inkOf = (row) => (!ranked ? null : row.you ? ownInk : inkFor?.(row.friendId) || null);
+  const who = (row) => ({ name: chipName(row), ink: inkOf(row) });
 
   const showOwn = () => {
-    renderDrawing?.(ownRound?.points || [], ownRound);
-    renderScores?.(ownRound);
+    renderDrawing?.(ownRound?.points || [], ownRound, inkOf(own));
+    renderScores?.(ownRound, who(own));
   };
+  const pickOwn = () => { selection.select(null); showOwn(); render(); };
+  const pick = async (row) => {
+    const selected = selection.select(row.friendId);
+    if (!selected) { showOwn(); render(); return; }
+    loadingId = row.friendId;
+    render();
+    try {
+      const response = await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId);
+      if (selection.selectedFriendId !== row.friendId) return;
+      if (!friendRoundMatchesTarget(response, targetId)) {
+        // A different target at this slot: not comparable, so the
+        // player's own drawing stays and the chip leaves the strip.
+        rows = rows.filter((item) => item.friendId !== row.friendId);
+        throw new Error('Friend round is a different target');
+      }
+      const round = response?.round || response;
+      if (!round) throw new Error('Friend round unavailable');
+      renderDrawing?.(round?.points || [], round, inkOf(row));
+      renderScores?.(round, who(row));
+    } catch {
+      selection.reset();
+      showOwn();
+    } finally {
+      loadingId = null;
+      render();
+    }
+  };
+  const isOn = (row) => (row.you ? !selection.selectedFriendId : selection.selectedFriendId === row.friendId);
+  const chipFor = (row) => button(row, isOn(row), () => (row.you ? pickOwn() : pick(row)), !row.you && loadingId === row.friendId, inkOf(row));
+
+  const closeSheet = () => { sheet?.remove(); sheet = null; };
+  const openSheet = (list) => {
+    closeSheet();
+    sheet = document.createElement('div');
+    sheet.className = 'draw-sheet-layer';
+    const scrim = Object.assign(document.createElement('button'), { type: 'button', className: 'draw-sheet-scrim' });
+    scrim.setAttribute('aria-label', 'Close');
+    scrim.addEventListener('click', closeSheet);
+    const panel = Object.assign(document.createElement('section'), { className: 'draw-sheet glass' });
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', `Everyone who drew ${targetName || 'this round'}`);
+    const close = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-close draw-sheet-close', textContent: '×' });
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', closeSheet);
+    const title = Object.assign(document.createElement('p'), { className: 'draw-sheet-title', textContent: `${targetName ? `${targetName} · ` : ''}everyone who drew it today (${list.length})` });
+    const items = Object.assign(document.createElement('ol'), { className: 'draw-sheet-list' });
+    list.forEach((row, index) => {
+      const item = Object.assign(document.createElement('button'), { type: 'button', className: `draw-sheet-row${isOn(row) ? ' is-on' : ''}` });
+      const ink = inkOf(row);
+      if (ink) item.setAttribute('style', `--ink:${ink}`);
+      item.append(
+        Object.assign(document.createElement('span'), { className: 'draw-sheet-rank', textContent: String(index + 1) }),
+        Object.assign(document.createElement('span'), { className: 'draw-friend-seal', textContent: initial(row) }),
+        Object.assign(document.createElement('span'), { className: 'draw-sheet-name', textContent: chipName(row) }),
+        Object.assign(document.createElement('b'), { textContent: number(row.score).toLocaleString() }),
+      );
+      item.addEventListener('click', () => {
+        closeSheet();
+        if (isOn(row)) return; // already shown: picking it again only closes
+        if (row.you) pickOwn(); else pick(row);
+      });
+      const entry = document.createElement('li');
+      entry.append(item);
+      items.append(entry);
+    });
+    panel.append(close, title, items);
+    sheet.append(scrim, panel);
+    sheetHost?.append(sheet);
+  };
+
   const render = () => {
     strip.replaceChildren();
     if (!rows.length) {
@@ -129,41 +243,31 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
     }
     const title = Object.assign(document.createElement('p'), { className: 'draw-friends-title', textContent: 'Friends this round · tap to compare' });
     const chips = Object.assign(document.createElement('div'), { className: 'draw-friend-chips', role: 'group' });
-    chips.append(button(own, !selection.selectedFriendId, () => { selection.select(null); showOwn(); render(); }));
-    for (const row of rows) {
-      chips.append(button(row, selection.selectedFriendId === row.friendId, async () => {
-        const selected = selection.select(row.friendId);
-        if (!selected) { showOwn(); render(); return; }
-        loadingId = row.friendId;
-        render();
-        try {
-          const response = await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId);
-          if (selection.selectedFriendId !== row.friendId) return;
-          if (!friendRoundMatchesTarget(response, targetId)) {
-            // A different target at this slot: not comparable, so the
-            // player's own drawing stays and the chip leaves the strip.
-            rows = rows.filter((item) => item.friendId !== row.friendId);
-            throw new Error('Friend round is a different target');
-          }
-          const round = response?.round || response;
-          if (!round) throw new Error('Friend round unavailable');
-          renderDrawing?.(round?.points || [], round);
-          renderScores?.(round);
-        } catch {
-          selection.reset();
-          showOwn();
-        } finally {
-          loadingId = null;
-          render();
-        }
-      }, loadingId === row.friendId));
+    if (!ranked) {
+      chips.append(chipFor(own));
+      for (const row of rows) chips.append(chipFor(row));
+    } else {
+      const everyone = rankedRoundChips(rows, own);
+      const layout = chipStripLayout(everyone);
+      for (const row of layout.inline) chips.append(chipFor(row));
+      if (layout.more.length) {
+        const hidden = layout.more.find((row) => isOn(row) || loadingId === row.friendId);
+        const more = Object.assign(document.createElement('button'), {
+          type: 'button',
+          className: `draw-friend-chip draw-friend-more${hidden ? ' has-ink is-selected' : ''}`,
+          textContent: `+${layout.more.length} more`,
+        });
+        if (hidden && inkOf(hidden)) more.setAttribute('style', `--ink:${inkOf(hidden)}`);
+        more.addEventListener('click', () => openSheet(everyone));
+        chips.append(more);
+      }
     }
     strip.append(title, chips);
   };
 
   render();
   host.append(strip);
-  return { element: strip, selection, destroy: () => strip.remove() };
+  return { element: strip, selection, destroy: () => { closeSheet(); strip.remove(); } };
 }
 
 // Summary chips reuse the same selection semantics. Lane 3 supplies a

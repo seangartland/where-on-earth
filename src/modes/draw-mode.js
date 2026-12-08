@@ -1,14 +1,16 @@
 import { state } from '../core/state.js';
-import { beginDrawInteraction, beginDrawReview, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
+import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
 import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector } from '../game/draw-geometry.js';
 import { solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
-import { drawInkColor } from '../game/draw-ink.js';
+import { DRAW_INKS, drawInkColor } from '../game/draw-ink.js';
+import { formatShortDailyDate } from '../core/format.js';
 import { shareResult } from '../game/share.js';
-import { mountDrawFriendChips, mountDrawFriendSummary } from './daily-draw-friends.js';
+import { createDrawInkAssigner, mountDrawFriendChips, mountDrawFriendSummary } from './daily-draw-friends.js';
+import { streakText } from './daily-streak.js';
 import { sketchProgressionAwardFor } from './sketch-awards.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
@@ -29,7 +31,8 @@ let ui;
 let dailySession = null;
 let roundFriendsWidget = null;
 let totalsFriendsWidget = null;
-let viewingSlot = null; // the results-screen round viewer's slot, or null
+let resultsSlot = null; // the round the results screen shows, or null off it
+let inkFor = null; // friend chip and drawing colors for one results session
 
 function orderedResults() { return [...results].sort((a, b) => Number(a.slot) - Number(b.slot)); }
 
@@ -45,7 +48,7 @@ function bestScore() {
 }
 
 function nextRound() {
-  host.clearReveal(); ui.reveal.hidden = true; ui.results.hidden = true;
+  host.clearReveal(); ui.reveal.hidden = true; ui.results.hidden = true; resultsSlot = null;
   while (results.some((result) => Number(result.slot) === round)) round++;
   if (round >= session.length) { showResults(); return; }
   const target = session[round]; round++;
@@ -60,56 +63,57 @@ function componentLine(label, value, copy) {
 // `score` is either a live score (has .displayed/.raw/.shape, from
 // scoreDrawing) or a flat stored round (has plain .location/.shape/.size,
 // from the worker). Only the live shape carries the raw distance/area
-// figures the captions need; a stored round shows the bare numbers.
-function renderRoundScores(score) {
+// figures the Location and Size captions need; a stored round's Shape is
+// itself the similarity (724 reads 72%), so only that caption survives.
+// `card` is the reveal card or the results card.
+function renderRoundScores(score, card = { components: ui.components, score: ui.score }) {
   if (score?.displayed) {
     const sizeDifference = Math.round(Math.abs(score.raw.drawAreaKm2 - score.raw.targetAreaKm2) / score.raw.targetAreaKm2 * 100);
     const sizeFact = sizeDifference === 0 ? 'Same size' : `${sizeDifference}% ${score.raw.drawAreaKm2 > score.raw.targetAreaKm2 ? 'larger' : 'smaller'}`;
-    ui.components.innerHTML = componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km off center`)
+    card.components.innerHTML = componentLine('Location', score.displayed.location, `${Math.round(score.raw.distanceKm).toLocaleString()} km off center`)
       + componentLine('Shape', score.displayed.shape, `${Math.round(score.shape * 100)}% similarity`)
       + componentLine('Size', score.displayed.size, sizeFact);
   } else {
     const shown = displayRoundComponents(score);
-    ui.components.innerHTML = componentLine('Location', shown.location, '')
-      + componentLine('Shape', shown.shape, '')
+    card.components.innerHTML = componentLine('Location', shown.location, '')
+      + componentLine('Shape', shown.shape, `${Math.round(shown.shape / 10)}% similarity`)
       + componentLine('Size', shown.size, '');
   }
-  ui.score.textContent = Number(score?.total) || 0;
+  card.score.textContent = Number(score?.total) || 0;
 }
 
-function renderRoundDrawing(targetRef, points) {
+function renderRoundDrawing(targetRef, points, ink = null) {
   const vectors = (points || []).map(lonLatToGlobeVector);
   if (vectors.length) frameDrawingReveal(targetRef, vectors);
-  renderStoredDrawPath(vectors);
+  renderStoredDrawPath(vectors, ink);
   showTruth(targetRef, () => {});
 }
 
-// One results row. The player's own Daily rows are buttons that open the
-// round viewer; practice rows and a friend's swapped-in rows stay plain.
-function resultRow(entry, index, tappable) {
+// One row of the All rounds sheet: the player's round, or a friend's when
+// the sheet's totals chips swap their day in.
+function resultRow(entry, index) {
   const slot = Number(entry?.slot ?? index);
   const name = entry?.target?.name || session[slot]?.name || `Round ${slot + 1}`;
   const total = Number(entry?.total ?? entry?.score?.total ?? entry) || 0;
-  return tappable
-    ? `<li><button type="button" class="draw-result-round" data-slot="${slot}"><span>${name}</span><strong>${total}</strong></button></li>`
-    : `<li><span>${name}</span><strong>${total}</strong></li>`;
+  return `<li><span>${name}</span><strong>${total}</strong></li>`;
 }
 
-function renderResultRows(entries, tappable) {
-  ui.resultList.innerHTML = entries.map((entry, index) => resultRow(entry, index, tappable)).join('');
+function renderResultRows(entries) {
+  ui.resultList.innerHTML = entries.map((entry, index) => resultRow(entry, index)).join('');
 }
 
 function renderTotalsSummary(sessionLike) {
   if (!sessionLike) return;
-  ui.resultScore.textContent = Number(sessionLike.total || 0).toLocaleString();
+  ui.roundsTotal.textContent = Number(sessionLike.total || 0).toLocaleString();
   const rounds = Array.isArray(sessionLike.rounds) ? sessionLike.rounds : [];
-  if (rounds.length) renderResultRows(rounds, Boolean(dailySession && sessionLike.own));
+  if (rounds.length) renderResultRows(rounds);
 }
 
-// Friend chips for one played round, on the live reveal and in the
-// post-game round viewer alike. `entry` is a results entry: the own chip
-// shows its stored points, a friend chip fetches and swaps theirs in.
-function mountRoundFriends(entry) {
+// Friend chips for one played round, on the live reveal and on the results
+// card alike. `entry` is a results entry: the own chip shows its stored
+// points, a friend chip fetches and swaps theirs in. On the results card
+// the chips are ranked and inked, and the card names whose drawing it is.
+function mountRoundFriends(entry, resultsCard = false) {
   roundFriendsWidget?.destroy();
   roundFriendsWidget = null;
   if (!dailySession) return;
@@ -117,16 +121,18 @@ function mountRoundFriends(entry) {
   const ownRound = { ...entry.score, points: entry.points || [] };
   Promise.resolve(dailySession.friendRoundSummaries?.(slot)).then((friends) => {
     if (!isShowingRound(slot)) return; // the player moved on before friends arrived
+    roundFriendsWidget?.destroy();
     roundFriendsWidget = mountDrawFriendChips({
-      host: ui.revealFriends,
+      host: resultsCard ? ui.resultRoundFriends : ui.revealFriends,
       date: dailySession.date,
       slot,
       targetId: entry.target?.id,
       ownRound,
       friends: friends || [],
-      renderDrawing: (points) => renderRoundDrawing(entry.target, points),
-      renderScores: renderRoundScores,
+      renderDrawing: (points, _round, ink) => renderRoundDrawing(entry.target, points, ink),
+      renderScores: resultsCard ? (score, who) => renderResultCard(entry, score, who) : (score) => renderRoundScores(score),
       onInvite: dailySession.onInvite,
+      ...(resultsCard && { ranked: true, ownInk: drawInkColor(), inkFor, sheetHost: ui.results, targetName: entry.target?.name }),
     });
   }).catch(() => {});
 }
@@ -135,8 +141,9 @@ function mountTotalsFriends(total) {
   totalsFriendsWidget?.destroy();
   totalsFriendsWidget = null;
   if (!dailySession) return;
-  const ownSession = { own: true, total, rounds: orderedResults().map(({ target, score, slot }) => ({ target, slot, total: score.total })) };
+  const ownSession = { total, rounds: orderedResults().map(({ target, score, slot }) => ({ target, slot, total: score.total })) };
   Promise.resolve(dailySession.friendDaySummaries?.()).then((friends) => {
+    totalsFriendsWidget?.destroy();
     totalsFriendsWidget = mountDrawFriendSummary({
       host: ui.resultFriends,
       ownSession,
@@ -188,6 +195,10 @@ function reveal(target, stroke) {
   });
 }
 
+// The results screen is the globe screen (MOCKUP-RESULTS.html): a header
+// with the day total, a round selector, and one card for the selected round,
+// whose globe shows its truth outline and exactly one drawing. Reached at
+// the end of a day and from the Daily hub Review alike.
 function showResults() {
   endDrawInteraction(); host.clearReveal(); host.hideScreens(); state.gameMode = 'draw-results';
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
@@ -195,49 +206,62 @@ function showResults() {
   const prior = bestScore(); const best = Math.max(prior, total);
   if (!dailySession) host.safeSetItem(BEST_KEY, String(best));
   ui.resultScore.textContent = total.toLocaleString();
-  ui.resultLabel.textContent = dailySession ? 'Sketch complete' : 'Practice complete';
-  ui.resultBest.textContent = dailySession ? '5 rounds · 5,000 possible' : `Best ${best.toLocaleString()}`;
+  ui.resultLabel.textContent = dailySession ? `Daily Draw · ${formatShortDailyDate(dailySession.date)}` : 'Practice';
+  ui.resultBest.textContent = dailySession ? streakText() : `Best ${best.toLocaleString()}`;
   const award = dailySession && sketchProgressionAwardFor(dailySession.date);
   ui.resultXp.hidden = !award;
   if (award) ui.resultXp.textContent = `+${award.total} XP`;
-  renderResultRows(orderedResults(), Boolean(dailySession));
+  ui.roundsTotal.textContent = total.toLocaleString();
+  renderResultRows(orderedResults());
+  ui.roundsSheet.hidden = true;
   ui.share.hidden = !dailySession;
   ui.again.hidden = Boolean(dailySession);
+  ui.resultRoundFriends.hidden = !dailySession;
+  inkFor = createDrawInkAssigner(drawInkColor(), DRAW_INKS.map(([, , color]) => color));
   ui.results.hidden = false;
+  beginDrawResults();
   if (dailySession && !dailySession.completionNotified) {
     dailySession.completionNotified = true;
     Promise.resolve(dailySession.onResults?.(results)).catch(() => {});
   }
   mountTotalsFriends(total);
+  // Open on the last round played: the newest entry after a live day, the
+  // highest slot for a stored day (its entries arrive in slot order).
+  showResultRound(Number(results.at(-1)?.slot ?? 0));
 }
 
 function isShowingRound(slot) {
-  return !ui.reveal.hidden && (viewingSlot === null ? Number(round) - 1 === slot : viewingSlot === slot);
+  if (resultsSlot !== null) return !ui.results.hidden && resultsSlot === slot;
+  return !ui.reveal.hidden && Number(round) - 1 === slot;
 }
 
-// The post-game round viewer reuses the reveal screen for one stored round.
-// It only paints: no onRound, no onResults, no save, streak, XP or postcard.
-function openRoundViewer(slot) {
+function renderResultPills() {
+  ui.resultRounds.innerHTML = session.map((_, slot) => {
+    const entry = results.find((result) => Number(result.slot) === slot);
+    const on = slot === resultsSlot;
+    return `<button type="button" class="review-pill${on ? ' is-on' : ''}" data-slot="${slot}" aria-pressed="${on}"${entry ? '' : ' disabled'}>${slot + 1}<b>${entry ? Number(entry.score.total) || 0 : '–'}</b></button>`;
+  }).join('');
+}
+
+// The results card for the round on screen: whose drawing is shown, their
+// total, and their three components.
+function renderResultCard(entry, score, who = null) {
+  ui.resultName.textContent = entry.target.name;
+  ui.resultWhoName.textContent = who?.name || 'You';
+  renderRoundScores(score, { components: ui.resultComponents, score: ui.resultWhoScore });
+}
+
+// Switching rounds only paints: no onRound, no onResults, no save, streak,
+// XP or postcard. The player's own drawing comes back in their own ink.
+function showResultRound(slot) {
   const entry = results.find((result) => Number(result.slot) === slot);
-  if (!dailySession || !entry) return;
-  viewingSlot = slot;
-  ui.results.hidden = true;
-  beginDrawReview({ clue: entry.target.name, round: slot + 1 });
-  ui.reveal.hidden = false; ui.reveal.classList.remove('waiting');
-  ui.revealName.textContent = entry.target.name;
-  ui.next.textContent = 'Back to results';
-  renderRoundScores(entry.score);
-  renderRoundDrawing(entry.target, entry.points);
-  mountRoundFriends(entry);
-}
-
-function closeRoundViewer() {
-  viewingSlot = null;
-  roundFriendsWidget?.destroy(); roundFriendsWidget = null;
-  endDrawInteraction(); host.clearReveal();
-  ui.reveal.hidden = true;
-  state.gameMode = 'draw-results';
-  ui.results.hidden = false;
+  if (!entry) return;
+  resultsSlot = slot;
+  renderResultPills();
+  host.clearReveal();
+  renderResultCard(entry, entry.score);
+  renderRoundDrawing(entry.target, entry.points, drawInkColor());
+  mountRoundFriends(entry, true);
 }
 
 function markDrawExplainerSeen() {
@@ -257,7 +281,7 @@ function dismissDrawExplainer() {
 }
 
 export function startDrawMode(poolSource = activePoolSource) {
-  dailySession = null; viewingSlot = null;
+  dailySession = null; resultsSlot = null;
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
   totalsFriendsWidget?.destroy(); totalsFriendsWidget = null;
   ui?.again && (ui.again.hidden = false);
@@ -292,14 +316,23 @@ export function initDrawMode(main) {
     results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'), resultLabel: document.getElementById('draw-result-label'),
     resultBest: document.getElementById('draw-result-best'), resultXp: document.getElementById('draw-result-xp'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'),
     revealFriends: document.getElementById('draw-reveal-friends'), resultFriends: document.getElementById('draw-result-friends'),
+    resultRounds: document.getElementById('draw-result-rounds'), resultName: document.getElementById('draw-result-name'), resultWhoName: document.getElementById('draw-result-who-name'), resultWhoScore: document.getElementById('draw-result-who-score'),
+    resultComponents: document.getElementById('draw-result-components'), resultRoundFriends: document.getElementById('draw-result-round-friends'),
+    allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
   ui.entry.addEventListener('click', () => startDrawMode('main'));
   ui.smallEntry.addEventListener('click', () => startDrawMode('small'));
-  ui.next.addEventListener('click', () => (viewingSlot === null ? nextRound() : closeRoundViewer()));
-  ui.resultList.addEventListener('click', (event) => {
-    const row = event.target.closest('.draw-result-round');
-    if (row) openRoundViewer(Number(row.dataset.slot));
+  ui.next.addEventListener('click', nextRound);
+  ui.resultRounds.addEventListener('click', (event) => {
+    const pill = event.target.closest('[data-slot]');
+    if (pill && Number(pill.dataset.slot) !== resultsSlot) showResultRound(Number(pill.dataset.slot));
+  });
+  // All rounds is a sheet over the same screen: closing it leaves the
+  // selected round, globe, and chips exactly as they were.
+  ui.allRounds.addEventListener('click', () => { ui.roundsSheet.hidden = false; });
+  ui.roundsSheet.addEventListener('click', (event) => {
+    if (event.target.closest('[data-sheet-close]')) ui.roundsSheet.hidden = true;
   });
   ui.again.addEventListener('click', () => {
     if (!dailySession) startDrawMode();
@@ -311,6 +344,8 @@ export function initDrawMode(main) {
   ui.explainerClose.addEventListener('click', dismissDrawExplainer);
   ui.explainerScrim.addEventListener('click', dismissDrawExplainer);
   window.addEventListener('sketch-progression-award', () => {
+    // Completion advanced the streak just before this event.
+    if (dailySession && !ui.results.hidden) ui.resultBest.textContent = streakText();
     const award = dailySession && sketchProgressionAwardFor(dailySession.date);
     if (!award || ui.results.hidden) return;
     ui.resultXp.hidden = false;
@@ -339,7 +374,7 @@ export function initDrawMode(main) {
 export function startDailyDrawSession(targets, hooks = {}) {
   if (!Array.isArray(targets) || targets.length !== 5) return false;
   dailySession = hooks;
-  viewingSlot = null;
+  resultsSlot = null;
   session = targets;
   results = hooks.results || [];
   round = 0;

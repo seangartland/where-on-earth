@@ -16,3 +16,11 @@ export function finishStreakForDate(date) {
   writeJSON(STREAK_KEY, { last: date, count });
   return count;
 }
+
+// The streak line shared by the home screen, the Pin Daily, and the Sketch
+// results header.
+export function streakText() {
+  const streak = readJSON(STREAK_KEY);
+  const count = streak && Number(streak.count) ? streak.count : 0;
+  return count ? `${count} day streak` : '';
+}

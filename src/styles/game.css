@@ -121,13 +121,58 @@ body {
 .draw-components small { color: var(--ink-dim); font-size: 10px; line-height: 1.2; }
 .draw-reveal.waiting #draw-next { visibility: hidden; }
 #draw-results { z-index: var(--z-screen); }
-#draw-result-list { margin: 16px 0; padding: 0; list-style: none; }
+#draw-result-list { margin: 12px 0 0; padding: 0; list-style: none; }
 #draw-result-list li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(var(--rgb-line),.15); }
-#draw-result-list li:has(> .draw-result-round) { padding: 0; }
-.draw-result-round { display: flex; flex: 1; align-items: center; gap: 8px; min-height: 44px; padding: 8px 2px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
-.draw-result-round span { flex: 1; }
-.draw-result-round::after { content: '›'; color: rgba(var(--rgb-muted),.6); font-size: 18px; line-height: 1; }
-.draw-result-round:active { background: rgba(var(--rgb-line),.08); }
+/* Sketch results (MOCKUP-RESULTS.html): the globe stays live and draggable
+   under a header, a round selector, and one fixed-height card. */
+.draw-results-screen { pointer-events: none; }
+.draw-results-screen > * { pointer-events: auto; }
+.draw-ui.is-results .draw-header, .draw-ui.is-results > .icon-close, .draw-ui.is-results .draw-message { display: none; }
+.draw-results-head { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 12px 52px 12px 16px; border-radius: 18px; }
+.draw-results-head .eyebrow { grid-column: 1 / -1; margin: 0; }
+.draw-results-head .result-score { display: flex; align-items: baseline; gap: 5px; margin: 0; }
+.draw-results-meta { display: grid; justify-items: end; gap: 6px; }
+.draw-results-meta .streak { min-height: 0; margin: 0; }
+.draw-results-meta .traveler-xp { width: fit-content; margin: 0; padding: 5px 10px; border: 1px solid rgba(var(--rgb-gold),.32); border-radius: 999px; background: rgba(var(--rgb-gold),.08); color: var(--gold); font-size: var(--fs-caption); font-weight: 800; }
+.draw-results-meta .traveler-xp[hidden] { display: none; }
+.draw-results-head .icon-close { position: absolute; top: 6px; right: 6px; }
+.draw-result-rounds { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 128px); left: 14px; right: 14px; display: flex; gap: 6px; }
+.draw-result-rounds .review-pill { display: grid; flex: 1; place-items: center; min-width: 0; min-height: 40px; padding: 0 6px; background: rgba(5,12,29,.78); font-size: var(--fs-caption); line-height: 1.05; }
+.draw-result-rounds .review-pill b { color: var(--gold); font-size: var(--fs-body); }
+.draw-result-rounds .review-pill.is-on { border-color: var(--gold); background: rgba(var(--rgb-gold),.18); color: #fff; }
+.draw-result-card { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: 14px; padding: 12px; border-radius: 18px; }
+.draw-result-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.draw-result-title h2 { overflow: hidden; margin: 0; color: var(--ink-hi); font-size: 18px; white-space: nowrap; text-overflow: ellipsis; }
+.draw-result-who { flex: none; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-small); font-weight: 700; }
+.draw-result-who b { margin-left: 4px; color: var(--gold); font-size: 22px; }
+.draw-result-card .draw-components small { min-height: 12px; }
+.draw-result-friends { height: 66px; overflow: hidden; }
+.draw-result-friends[hidden] { display: none; }
+.draw-result-friends .draw-friends { margin-top: 0; }
+.draw-result-actions { display: flex; gap: 8px; margin-top: 10px; }
+.draw-result-actions .primary { flex: 1; min-width: 0; min-height: 48px; }
+.draw-result-actions .primary[hidden] { display: none; }
+.draw-result-actions .review-pill { min-height: 48px; }
+/* A friend's chip and drawing share one ink; selected, the chip wears it. */
+.draw-friend-chip.has-ink .draw-friend-seal { box-shadow: 0 0 0 2px var(--ink); }
+.draw-friend-chip.has-ink.is-selected { border: 2px solid var(--ink); background: color-mix(in srgb, var(--ink) 22%, rgba(5,12,29,.6)); color: #fff; }
+.draw-friend-chip.has-ink.is-selected b { color: #fff; }
+.draw-friend-chip.draw-friend-more { padding: 0 12px; color: rgba(var(--rgb-muted),.9); }
+/* Sheets over the results screen: All rounds, and everyone behind +N more. */
+.draw-sheet-layer { position: absolute; z-index: 2; inset: 0; }
+.draw-sheet-layer[hidden] { display: none; }
+.draw-sheet-scrim { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: rgba(0,0,0,.45); }
+.draw-sheet { position: absolute; right: 0; bottom: 0; left: 0; box-sizing: border-box; max-height: 78%; overflow: auto; padding: 14px 16px calc(env(safe-area-inset-bottom, 0px) + 22px); border-radius: 22px 22px 0 0; }
+.draw-sheet .icon-close { position: absolute; top: 4px; right: 4px; }
+.draw-sheet-title { margin: 6px 44px 8px 0; color: rgba(var(--rgb-mist),.58); font-size: var(--fs-caption); font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.draw-sheet .result-score { display: flex; align-items: baseline; gap: 5px; margin: 0 0 10px; }
+.draw-sheet-list { margin: 0; padding: 0; list-style: none; }
+.draw-sheet-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 0 8px; border: 0; border-bottom: 1px solid rgba(173,216,255,.08); border-radius: 0; background: none; color: rgba(225,240,255,.92); font: inherit; font-size: var(--fs-base); text-align: left; }
+.draw-sheet-row .draw-friend-seal { box-shadow: 0 0 0 2px var(--ink, transparent); }
+.draw-sheet-rank { width: 20px; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-small); font-weight: 750; text-align: right; }
+.draw-sheet-name { flex: 1; font-weight: 600; }
+.draw-sheet-row b { color: var(--gold); font-weight: 800; }
+.draw-sheet-row.is-on { border-radius: 10px; background: rgba(var(--rgb-gold),.12); }
 .draw-explainer { position: fixed; z-index: var(--z-modal); inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); }
 .draw-explainer[hidden] { display: none; }
 .draw-explainer__scrim { position: absolute; inset: 0; border: 0; background: rgba(2,4,9,.66); }
