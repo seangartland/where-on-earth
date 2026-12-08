@@ -1,0 +1,296 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "errors": [],
+    "before": {
+      "panelTop": 54,
+      "panelBottom": 830,
+      "headingTop": 85,
+      "gridTop": 258
+    },
+    "after": {
+      "panelTop": 54,
+      "panelBottom": 830,
+      "headingTop": 85,
+      "gridTop": 258
+    },
+    "layoutStable": true,
+    "gridCount": 4,
+    "sections": [
+      {
+        "heading": "Disc",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "disc:navy",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "disc:burgundy",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#7a2230"
+          },
+          {
+            "id": "disc:forest",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1f4d3a"
+          },
+          {
+            "id": "disc:charcoal",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#2b2f36"
+          }
+        ]
+      },
+      {
+        "heading": "Motif",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "motif:globe",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:plane",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:compass",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:camera",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:mountain",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:star",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          }
+        ]
+      },
+      {
+        "heading": "Ring",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "ring:level",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "ring:bronze",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "ring:silver",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "ring:gold",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          }
+        ]
+      },
+      {
+        "heading": "Topper",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "topper:none",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "topper:santa-hat",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#fff7e8"
+          },
+          {
+            "id": "topper:antlers",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 700,
+    "errors": [],
+    "before": {
+      "panelTop": 54,
+      "panelBottom": 686,
+      "headingTop": 85,
+      "gridTop": 258
+    },
+    "after": {
+      "panelTop": 54,
+      "panelBottom": 686,
+      "headingTop": 85,
+      "gridTop": 258
+    },
+    "layoutStable": true,
+    "gridCount": 4,
+    "sections": [
+      {
+        "heading": "Disc",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "disc:navy",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "disc:burgundy",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#7a2230"
+          },
+          {
+            "id": "disc:forest",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1f4d3a"
+          },
+          {
+            "id": "disc:charcoal",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#2b2f36"
+          }
+        ]
+      },
+      {
+        "heading": "Motif",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "motif:globe",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:plane",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:compass",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:camera",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:mountain",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "motif:star",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          }
+        ]
+      },
+      {
+        "heading": "Ring",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "ring:level",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "ring:bronze",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "ring:silver",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "ring:gold",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          }
+        ]
+      },
+      {
+        "heading": "Topper",
+        "selectedCount": 1,
+        "tiles": [
+          {
+            "id": "topper:none",
+            "selected": true,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          },
+          {
+            "id": "topper:santa-hat",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#fff7e8"
+          },
+          {
+            "id": "topper:antlers",
+            "selected": false,
+            "hasSvgPreview": true,
+            "discFill": "#1e4e9c"
+          }
+        ]
+      }
+    ]
+  }
+]
