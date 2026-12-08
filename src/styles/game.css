@@ -934,27 +934,28 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    0.70 width to height). A grid, not flex, so Packs and Practice keep
    their plain button-cell placement while the Passport gets its own
    column and a two-row span. */
-.home-panels { display: grid; grid-template-columns: 1fr auto; }
+.home-panels { --passport-tile-height: 220px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto repeat(2, calc((var(--passport-tile-height) - var(--pg)) / 2)); }
 .home-panels #play-button { grid-column: 1 / -1; height: 158px; }
 .home-panels #play-button .panel-slice { left: 0; width: 100%; object-position: 50% 42%; }
 .home-panels #play-button .mode-name { font-size: 23px; }
 .home-panels #play-button .mode-desc { min-height: 0; }
-.home-panels #pack-button { grid-column: 1; grid-row: 2; height: 105px; }
-.home-panels #survival-hub-button { grid-column: 1; grid-row: 3; height: 105px; }
+.home-panels #pack-button { grid-column: 1; grid-row: 2; height: auto; }
+.home-panels #survival-hub-button { grid-column: 1; grid-row: 3; height: auto; }
 /* Stacking breaks the old side-by-side slice offset math (it assumed two
    columns sharing one row), so each panel now crops its own simple cover
    slice instead of reading as one continuous image across the pair. */
 .home-panels #pack-button .panel-slice, .home-panels #survival-hub-button .panel-slice { left: 0; width: 100%; object-position: 50% 40%; }
-.home-panels .panel-packobj { height: 84px; top: 6px; }
-.home-panels > .passport { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; width: 155px; height: 220px; margin: 0; }
+.home-panels .panel-packobj { display: none; }
+.home-panels #pack-button .panel-info, .home-panels #survival-hub-button .panel-info { gap: 2px; padding: 16px 12px 13px; }
+.home-panels #pack-button .mode-name, .home-panels #survival-hub-button .mode-name { font-size: var(--fs-base); }
+.home-panels #pack-button .mode-desc, .home-panels #survival-hub-button .mode-desc { min-height: 0; line-height: 1.2; }
+.home-panels > .passport { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; justify-content: space-between; width: 155px; height: var(--passport-tile-height); margin: 0; }
 
 /* Short screens (Sean, 2026-12-06): the hero and the stack give back height
    so the title keeps its top padding at 700px tall. */
 @media (max-height: 720px) {
   .start-screen .home-panels { margin-top: 16px; }
   .home-panels #play-button { height: 140px; }
-  .home-panels #pack-button, .home-panels #survival-hub-button { height: 92px; }
-  .home-panels .panel-packobj { height: 72px; }
 }
 
 /* The fold (Sean, 2026-12-06): the traveler identity lives at the top of the
@@ -995,7 +996,9 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .start-screen .passport-level-track { display: block; margin: 4px 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
 .start-screen .passport-level-fill { display: block; height: 100%; border-radius: 2px; background: #e7bf72; }
 .start-screen .passport-level-xp { margin: 4px 0 0; color: rgba(214,226,250,.72); font-size: var(--fs-small); font-weight: 600; line-height: 1; }
-.start-screen .passport-chevron { position: absolute; right: 10px; bottom: 11px; color: rgba(231,191,114,.72); font-size: 18px; font-weight: 600; line-height: 1; }
+.home-panels > .passport .passport-level-block { margin-top: 0; }
+.home-panels > .passport .passport-wordmark { margin-top: 0; }
+.start-screen .home-panels > .passport { padding: 20px 12px; }
 
 /* Clear glass is the production home treatment. All four tiles let the live
    globe show through without a backdrop blur. */

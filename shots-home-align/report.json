@@ -1,0 +1,306 @@
+[
+  {
+    "height": 844,
+    "name": "home-align-390x844.png",
+    "boxes": {
+      "pack": {
+        "top": 459.859375,
+        "right": 197,
+        "bottom": 564.859375,
+        "left": 28,
+        "width": 169,
+        "height": 105
+      },
+      "practice": {
+        "top": 574.859375,
+        "right": 197,
+        "bottom": 679.859375,
+        "left": 28,
+        "width": 169,
+        "height": 105
+      },
+      "passport": {
+        "top": 459.859375,
+        "right": 362,
+        "bottom": 679.859375,
+        "left": 207,
+        "width": 155,
+        "height": 220
+      },
+      "hero": {
+        "top": 291.859375,
+        "right": 362,
+        "bottom": 449.859375,
+        "left": 28,
+        "width": 334,
+        "height": 158
+      },
+      "seal": {
+        "top": 480.859375,
+        "right": 318.5,
+        "bottom": 548.859375,
+        "left": 250.5,
+        "width": 68,
+        "height": 68
+      },
+      "level": {
+        "top": 580.859375,
+        "right": 349,
+        "bottom": 614.859375,
+        "left": 220,
+        "width": 129,
+        "height": 34
+      },
+      "wordmark": {
+        "top": 646.859375,
+        "right": 349,
+        "bottom": 658.859375,
+        "left": 220,
+        "width": 129,
+        "height": 12
+      }
+    },
+    "deltas": {
+      "top": 0,
+      "bottom": 0,
+      "height": 0
+    },
+    "gaps": {
+      "packPractice": 10,
+      "heroToRow": 10,
+      "columns": 10
+    },
+    "passportGaps": {
+      "topToSeal": 21,
+      "sealToLevel": 32,
+      "levelToWordmark": 32,
+      "wordmarkToBottom": 21
+    },
+    "chevronPresent": false,
+    "passportText": "\n  \n  LEVEL \n  Passport",
+    "clipping": {
+      "pack": {
+        "info": {
+          "top": 41.359375,
+          "bottom": 1,
+          "left": 1,
+          "right": 1,
+          "scrollW": 167,
+          "clientW": 167,
+          "scrollH": 63,
+          "clientH": 63
+        },
+        "name": {
+          "top": 57.359375,
+          "bottom": 30.390625,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 18,
+          "clientH": 17
+        },
+        "desc": {
+          "top": 76.609375,
+          "bottom": 14,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 15,
+          "clientH": 14
+        },
+        "btnScrollH": 103,
+        "btnClientH": 103
+      },
+      "practice": {
+        "info": {
+          "top": 41.359375,
+          "bottom": 1,
+          "left": 1,
+          "right": 1,
+          "scrollW": 167,
+          "clientW": 167,
+          "scrollH": 63,
+          "clientH": 63
+        },
+        "name": {
+          "top": 57.359375,
+          "bottom": 30.390625,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 18,
+          "clientH": 17
+        },
+        "desc": {
+          "top": 76.609375,
+          "bottom": 14,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 15,
+          "clientH": 14
+        },
+        "btnScrollH": 103,
+        "btnClientH": 103
+      }
+    },
+    "scrolls": false,
+    "errors": []
+  },
+  {
+    "height": 700,
+    "name": "home-align-390x700.png",
+    "boxes": {
+      "pack": {
+        "top": 376.859375,
+        "right": 197,
+        "bottom": 481.859375,
+        "left": 28,
+        "width": 169,
+        "height": 105
+      },
+      "practice": {
+        "top": 491.859375,
+        "right": 197,
+        "bottom": 596.859375,
+        "left": 28,
+        "width": 169,
+        "height": 105
+      },
+      "passport": {
+        "top": 376.859375,
+        "right": 362,
+        "bottom": 596.859375,
+        "left": 207,
+        "width": 155,
+        "height": 220
+      },
+      "hero": {
+        "top": 226.859375,
+        "right": 362,
+        "bottom": 366.859375,
+        "left": 28,
+        "width": 334,
+        "height": 140
+      },
+      "seal": {
+        "top": 397.859375,
+        "right": 318.5,
+        "bottom": 465.859375,
+        "left": 250.5,
+        "width": 68,
+        "height": 68
+      },
+      "level": {
+        "top": 497.859375,
+        "right": 349,
+        "bottom": 531.859375,
+        "left": 220,
+        "width": 129,
+        "height": 34
+      },
+      "wordmark": {
+        "top": 563.859375,
+        "right": 349,
+        "bottom": 575.859375,
+        "left": 220,
+        "width": 129,
+        "height": 12
+      }
+    },
+    "deltas": {
+      "top": 0,
+      "bottom": 0,
+      "height": 0
+    },
+    "gaps": {
+      "packPractice": 10,
+      "heroToRow": 10,
+      "columns": 10
+    },
+    "passportGaps": {
+      "topToSeal": 21,
+      "sealToLevel": 32,
+      "levelToWordmark": 32,
+      "wordmarkToBottom": 21
+    },
+    "chevronPresent": false,
+    "passportText": "\n  \n  LEVEL \n  Passport",
+    "clipping": {
+      "pack": {
+        "info": {
+          "top": 41.359375,
+          "bottom": 1,
+          "left": 1,
+          "right": 1,
+          "scrollW": 167,
+          "clientW": 167,
+          "scrollH": 63,
+          "clientH": 63
+        },
+        "name": {
+          "top": 57.359375,
+          "bottom": 30.390625,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 18,
+          "clientH": 17
+        },
+        "desc": {
+          "top": 76.609375,
+          "bottom": 14,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 15,
+          "clientH": 14
+        },
+        "btnScrollH": 103,
+        "btnClientH": 103
+      },
+      "practice": {
+        "info": {
+          "top": 41.359375,
+          "bottom": 1,
+          "left": 1,
+          "right": 1,
+          "scrollW": 167,
+          "clientW": 167,
+          "scrollH": 63,
+          "clientH": 63
+        },
+        "name": {
+          "top": 57.359375,
+          "bottom": 30.390625,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 18,
+          "clientH": 17
+        },
+        "desc": {
+          "top": 76.609375,
+          "bottom": 14,
+          "left": 13,
+          "right": 13,
+          "scrollW": 143,
+          "clientW": 143,
+          "scrollH": 15,
+          "clientH": 14
+        },
+        "btnScrollH": 103,
+        "btnClientH": 103
+      }
+    },
+    "scrolls": false,
+    "errors": []
+  }
+]
