@@ -54,6 +54,12 @@ test('no id repeats in any 30-day window over three years', () => {
   }
 });
 
+test('locations in Greenland\'s bounding box are not labeled Denmark', () => {
+  const inGreenland = locations.filter((item) => item.lat >= 57 && item.lat <= 84 && item.lng >= -60 && item.lng <= -20);
+  assert.ok(inGreenland.length > 0, 'expected at least one Greenland location to check');
+  for (const item of inGreenland) assert.notEqual(item.country, 'Denmark', `${item.id} sits in Greenland but is labeled Denmark`);
+});
+
 test('usable pins are unchanged and one unusable slot alone is repaired', () => {
   const pinned = pins['2026-10-25'];
   assert.strictEqual(resolvePinnedIds('2026-10-25', pinned, locations), pinned);

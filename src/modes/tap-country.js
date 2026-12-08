@@ -32,8 +32,9 @@ function saveBordersBest(value) {
   return best;
 }
 
-// A key's flag: its most common clue flag (Denmark's places include Greenland's).
-// State keys have no clue flags of their own: the US scope's own flag stands in.
+// A key's flag: its most common clue flag (a sovereign key can still carry a
+// territory's items with a different flag). State keys have no clue flags of
+// their own: the US scope's own flag stands in.
 let countryFlags = null;
 function countryFlag(key) {
   if (host.stateData && host.stateData.keys[key]) return host.COUNTRY_FLAGS['United States'] || '🇺🇸';

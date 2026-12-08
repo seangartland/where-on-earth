@@ -46,6 +46,7 @@ export const COUNTRY_FLAGS = {
   Suriname: '🇸🇷', Botswana: '🇧🇼', Guyana: '🇬🇾', Ukraine: '🇺🇦',
   Comoros: '🇰🇲', Niue: '🇳🇺', 'Cape Verde': '🇨🇻', Latvia: '🇱🇻',
   'Vatican City': '🇻🇦', Lesotho: '🇱🇸', Brunei: '🇧🇳',
+  Greenland: '🇬🇱',
 };
 
 export function flagForLocation(item) {
