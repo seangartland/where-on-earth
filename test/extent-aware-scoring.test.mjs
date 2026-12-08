@@ -103,12 +103,26 @@ test('adjusted exact distance drives score, display rounding, tiers, postcard an
     assert.equal(Math.round(distanceScore(exact)), Math.round(1000 * Math.exp(-((exact / 3500) ** 1.13))));
     assert.equal(Math.round(exact), Math.round(expected));
     // Test the exact numeric boundaries independently of the tiny error from
-    // constructing a point on a sphere at a requested distance.
-    assert.equal(flyoverTier(expected), expected < 5 ? 'pinpoint' : expected < 25 ? 'bullseye' : expected < 150 ? 'near' : 'normal');
-    assert.equal(postcardEarn(expected), expected < 5 ? 3 : expected < 25 ? 2 : expected < 150 ? 1 : 0);
+    // constructing a point on a sphere at a requested distance. Tiers follow
+    // the rounded displayed value, not the exact one (Sean's 2026-12-08 ruling).
+    const shown = Math.round(expected);
+    assert.equal(flyoverTier(expected), shown <= 5 ? 'pinpoint' : shown <= 25 ? 'bullseye' : shown <= 150 ? 'near' : 'normal');
+    assert.equal(postcardEarn(expected), shown <= 5 ? 3 : shown <= 25 ? 2 : shown <= 150 ? 1 : 0);
   }
   const survivalSource = readFileSync(new URL('../src/modes/survival.js', import.meta.url), 'utf8');
   assert.match(survivalSource, /survival\.missed = kmExact > SURVIVAL_LIMIT_KM/);
+});
+
+test('flyoverTier classifies on the rounded displayed distance, both sides of each boundary', () => {
+  // 25.49 displays "25" and earns bullseye; 25.5 displays "26" and does not.
+  assert.equal(flyoverTier(25.49), 'bullseye');
+  assert.equal(flyoverTier(25.5), 'near');
+  // 5.49 displays "5" and earns pinpoint; 5.5 displays "6" and does not.
+  assert.equal(flyoverTier(5.49), 'pinpoint');
+  assert.equal(flyoverTier(5.5), 'bullseye');
+  // 150.49 displays "150" and earns near/postcard; 150.5 displays "151" and does not.
+  assert.equal(flyoverTier(150.49), 'near');
+  assert.equal(flyoverTier(150.5), 'normal');
 });
 
 test('cities and point landmarks preserve the raw number and frozen score fixtures', () => {

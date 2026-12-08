@@ -26,25 +26,34 @@ test('worker manifest picks match the client selector for 60 UTC dates, includin
   }
 });
 
-test('server score curve matches client scoring and preserves strict postcard boundaries', () => {
+test('server score curve matches client scoring and the distance-only, inclusive bullseye/postcard boundaries', () => {
   for (const distance of [0, 24.999, 25, 149.999, 150, 112, 301, 3500, 20000]) {
     assert.equal(scoreForDistance(distance), scoreGuess(distance), String(distance));
   }
-  assert.equal(isBullseye(24.999, 1000), true);
-  assert.equal(isBullseye(25, 1000), false);
+  // isBullseye and isPostcard are distance-only (no score condition) and the
+  // boundary is inclusive, matching the player's visible award (Sean,
+  // 2026-12-08). The stored canonical distance_km is the server's own exact
+  // recomputed distance, not the client's rounded display value, so the
+  // helpers round internally.
+  assert.equal(isBullseye(24.999), true);
+  assert.equal(isBullseye(25), true);
   assert.equal(isPostcard(149.999), true);
-  assert.equal(isPostcard(150), false);
+  assert.equal(isPostcard(150), true);
 });
 
-test('sub-25-km scorer grants a real bullseye score and XP at the strict boundary', () => {
-  const under = scoreForDistance(24.999);
+test('isBullseye and isPostcard round the stored exact distance to match the displayed value, both sides of each boundary', () => {
+  // 25.49 rounds to 25 and earns bullseye; 25.5 rounds to 26 and does not.
+  assert.equal(isBullseye(25.49), true);
+  assert.equal(isBullseye(25.5), false);
+  // 150.49 rounds to 150 and earns postcard; 150.5 rounds to 151 and does not.
+  assert.equal(isPostcard(150.49), true);
+  assert.equal(isPostcard(150.5), false);
+});
+
+test('a stored round at displayed distance 25 counts as a bullseye for achievements and XP after the change', () => {
   const at = scoreForDistance(25);
-  assert.equal(under, 1000);
-  assert.notEqual(at, 1000);
-  assert.equal(isBullseye(24.999, under), true);
-  assert.equal(isBullseye(25, at), false);
-  assert.equal(xpForCompletion(under, [{ distance_km: 24.999, score: under }]).bullseyes, 3);
-  assert.equal(xpForCompletion(at, [{ distance_km: 25, score: at }]).bullseyes, 0);
+  assert.equal(isBullseye(25), true);
+  assert.equal(xpForCompletion(at, [{ distance_km: 25, score: at }]).bullseyes, 3);
 });
 
 test('canonical aggregates require five slots and use server round facts', () => {
@@ -53,7 +62,7 @@ test('canonical aggregates require five slots and use server round facts', () =>
     country: slot < 2 ? 'A' : `C${slot}`,
   }));
   assert.deepEqual(deriveDailyAggregate(rounds), {
-    complete: true, totalScore: 4200, bullseyeCount: 1, distinctCountries: 4,
+    complete: true, totalScore: 4200, bullseyeCount: 5, distinctCountries: 4,
   });
   assert.equal(deriveDailyAggregate(rounds.slice(0, 4)).complete, false);
   assert.equal(deriveDailyAggregate([...rounds.slice(0, 4), { ...rounds[3] }]).complete, false);
