@@ -107,10 +107,10 @@ test('reveal() persists the drawing with the globe-local decode, not its mirror'
   assert.ok(Math.abs(lat - portugal[1]) < 1, `stored lat ${lat} should land near Portugal`);
 });
 
-test('mountRoundFriends persists the own-round points with the globe-local decode', () => {
+test('the results entry (own chip and round viewer points) keeps the globe-local decode', () => {
   const portugal = [-8.5, 39.5];
   const globeVector = lonLatToGlobeVector(portugal);
-  const convert = converterUsedAt('mountRoundFriends own points', 'points: stroke.vectors.map(');
+  const convert = converterUsedAt('results entry own points', 'points: stroke.vectors.map(');
   const [lng, lat] = convert(globeVector);
   assert.ok(Math.abs(lng - portugal[0]) < 1, `stored lng ${lng} should land near Portugal, not its mirror`);
   assert.ok(Math.abs(lat - portugal[1]) < 1, `stored lat ${lat} should land near Portugal`);
