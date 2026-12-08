@@ -90,9 +90,9 @@ export function createDailyHub({ state, startPin, reviewPin }) {
     screen.hidden = true;
     try {
       const { getDrawPool } = await import('./draw-mode.js');
-      await openDailySketch({ date: localDateKey(), targets: getDrawPool() });
+      await openDailySketch({ date: localDateKey(), targets: await getDrawPool() });
     } catch {
-      screen.hidden = false; // Draw pool not loaded yet; stay on the hub.
+      screen.hidden = false; // Draw pool failed to load; stay on the hub.
     }
   }
 
