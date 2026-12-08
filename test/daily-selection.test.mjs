@@ -60,6 +60,22 @@ test('locations in Greenland\'s bounding box are not labeled Denmark', () => {
   for (const item of inGreenland) assert.notEqual(item.country, 'Denmark', `${item.id} sits in Greenland but is labeled Denmark`);
 });
 
+test('territory locations are not labeled with their sovereign state', () => {
+  const boxes = [
+    ['Puerto Rico', 'United States', 17.8, 18.6, -67.3, -65.2],
+    ['French Polynesia', 'France', -28, -7, -155, -134],
+    ['New Caledonia', 'France', -22.7, -19.9, 163.9, 167.3],
+    ['Gibraltar', 'United Kingdom', 36.05, 36.2, -5.45, -5.3],
+    ['Falkland Islands', 'United Kingdom', -52.5, -51, -61.5, -57.5],
+  ];
+  const bank = JSON.parse(readFileSync(new URL('../assets/locations-bank.json', import.meta.url), 'utf8'));
+  for (const [name, sovereign, la0, la1, ln0, ln1] of boxes) {
+    const inside = [...locations, ...bank].filter((item) => item.lat >= la0 && item.lat <= la1 && item.lng >= ln0 && item.lng <= ln1);
+    assert.ok(inside.some((item) => item.country === name), `expected a ${name} location in its bounding box`);
+    for (const item of inside) assert.notEqual(item.country, sovereign, `${item.id} sits in ${name} but is labeled ${sovereign}`);
+  }
+});
+
 test('usable pins are unchanged and one unusable slot alone is repaired', () => {
   const pinned = pins['2026-10-25'];
   assert.strictEqual(resolvePinnedIds('2026-10-25', pinned, locations), pinned);

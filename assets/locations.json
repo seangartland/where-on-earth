@@ -8148,7 +8148,7 @@
   "difficulty": 9,
   "category": "city",
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/View_over_Noumea.jpg/1280px-View_over_Noumea.jpg",
-  "country": "France",
+  "country": "New Caledonia",
   "continent": "Oceania",
   "sets": [],
   "difficultyWhy": "p.50·fb3·K1·iso1472 → 161.4 → 9"
@@ -8678,7 +8678,7 @@
   "difficulty": 10,
   "category": "city",
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Papeete_-_Marina_Taina.JPG/1280px-Papeete_-_Marina_Taina.JPG",
-  "country": "France",
+  "country": "French Polynesia",
   "continent": "Oceania",
   "sets": [],
   "difficultyWhy": "p.59·fb4·K2·iso4093 → 386.6 → 10"
@@ -10052,7 +10052,7 @@
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/2013_Old_San_Juan_01.JPG/3840px-2013_Old_San_Juan_01.JPG",
   "clue": "San Juan, Puerto Rico 🇵🇷",
   "difficulty": 3,
-  "country": "United States",
+  "country": "Puerto Rico",
   "continent": "North America",
   "sets": [
    "Caribbean"

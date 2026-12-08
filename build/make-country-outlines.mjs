@@ -61,6 +61,11 @@ const ALIAS = {
 const MEMBERS = {
   Denmark: ["DNK", "GRL", "FRO"],
   Greenland: ["GRL"],
+  "Puerto Rico": ["PRI"],
+  "French Polynesia": ["PYF"],
+  "New Caledonia": ["NCL"],
+  Gibraltar: ["GIB"],
+  "Falkland Islands": ["FLK"],
   China: ["CHN", "HKG", "MAC"],
   "United States": ["USA", "PRI"],
   France: ["FRA", "NCL", "PYF"],
