@@ -191,6 +191,32 @@ function recentServedIds(date) {
   return ids;
 }
 
+// Every target any account was served in the 29 days before `date`, from
+// the worker. Local history alone misses days this device skipped, and the
+// replay in dailyDrawTargets misses days dealt from an older pool; either
+// gap lets two players' picks for the same date diverge. Cached per date
+// for the page session; a failed or slow fetch is not cached and yields [].
+const sharedServedByDate = new Map();
+
+export async function fetchSharedServedIds(date) {
+  if (sharedServedByDate.has(date)) return sharedServedByDate.get(date);
+  const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
+  const token = readSession()?.sessionToken;
+  if (!token) return [];
+  const response = await api(`/v1/daily/draw/recent-served?${new URLSearchParams({ date })}`, { token, timeoutMs: 3000 });
+  const ids = Array.isArray(response?.targetIds) ? response.targetIds.filter((id) => typeof id === 'string') : [];
+  sharedServedByDate.set(date, ids);
+  return ids;
+}
+
+// The served set Sketch deals against: this device's own history merged with
+// the shared history. Falls back to local-only rather than blocking play.
+export async function sketchServedIds(date, fetchShared = fetchSharedServedIds) {
+  let shared = [];
+  try { shared = (await fetchShared(date)) || []; } catch { shared = []; }
+  return [...new Set([...recentServedIds(date), ...shared])];
+}
+
 export function saveLocalSession(session) {
   if (!session?.date) return session;
   try {
@@ -318,13 +344,15 @@ export async function openDailySketch({ date, targets }) {
   // A completed day opened again is a review, not a finish: onResults below
   // must not re-save, re-award a postcard, or re-advance the streak.
   const alreadyComplete = Boolean(stored?.completedAt || stored?.completed_at || stored?.complete);
-  let ids = stored?.targetIds || stored?.targets || dailyDrawIds(date, targets, DRAW_SEED_VERSION, recentServedIds(date));
+  const byId = new Map(targets.map((target) => [target.id, target]));
+  const storedIds = stored?.targetIds || stored?.targets;
+  let ids = storedIds || dailyDrawIds(date, targets, DRAW_SEED_VERSION, await sketchServedIds(date));
   // Only an unfinished session heals. A completed day stands as played,
   // even if one of its targets later leaves the pool.
   const unfinished = stored && !stored.completedAt && !stored.completed_at && !stored.complete;
-  const healed = unfinished ? healSessionTargetIds(ids, targets, date, recentServedIds(date)) : null;
+  const healed = unfinished && ids.some((id) => !byId.has(id))
+    ? healSessionTargetIds(ids, targets, date, await sketchServedIds(date)) : null;
   if (healed) ids = healed.ids;
-  const byId = new Map(targets.map((target) => [target.id, target]));
   const selected = ids.map((id) => byId.get(id)).filter(Boolean);
   if (selected.length !== DAILY_DRAW_ROUNDS) throw new Error('Sketch targets are unavailable');
   let session = stored || {
