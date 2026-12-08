@@ -11,18 +11,25 @@ function roundFor(friend, slot) {
 }
 
 // A friend's round is comparable only when it was drawn against the same
-// target. Days dealt differently (BRIEF-SKETCH-REPEAT.md) put different
-// targets at the same slot; a summary round without a targetId (older
-// worker) stays listed and is checked again when its drawing is fetched.
+// target. Days dealt differently (BRIEF-SKETCH-REPEAT.md) put the same
+// target at different slots for different players, so pairing is by
+// target, not by slot: the friend's round for this target is the
+// comparable one wherever it sits in their day. A summary round without
+// a targetId (older worker) pairs by slot and is checked again when its
+// drawing is fetched.
 export function drawFriendRows(friends = [], slot, targetId = null) {
   return friends
     .map((friend, index) => {
-      const round = roundFor(friend, slot);
+      const round = targetId
+        ? friend?.rounds?.find((item) => item.targetId === targetId)
+          || friend?.rounds?.find((item) => !item.targetId && Number(item.slot) === Number(slot))
+          || null
+        : roundFor(friend, slot);
       if (!round) return null;
-      if (targetId && round.targetId && round.targetId !== targetId) return null;
       return {
         ...friend,
         score: number(round.total),
+        roundSlot: Number(round.slot),
         completedAt: number(friend.completedAt ?? friend.completed_at),
         index,
       };
@@ -67,10 +74,11 @@ export function friendRoundMatchesTarget(response, targetId) {
   return !targetId || response?.targetId === targetId;
 }
 
-export async function fetchDrawFriendRound(date, friendId, slot) {
+export async function fetchDrawFriendRound(date, friendId, slot, targetId = null) {
   if (!isSignedIn()) return null;
   const token = readAccountSession()?.sessionToken;
   const query = new URLSearchParams({ date, friendId, slot: String(slot) });
+  if (targetId) query.set('target', targetId);
   return accountApi(`/v1/daily/draw/friend-round?${query}`, { token });
 }
 
@@ -129,7 +137,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
         loadingId = row.friendId;
         render();
         try {
-          const response = await fetchRound(date, row.friendId, slot);
+          const response = await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId);
           if (selection.selectedFriendId !== row.friendId) return;
           if (!friendRoundMatchesTarget(response, targetId)) {
             // A different target at this slot: not comparable, so the

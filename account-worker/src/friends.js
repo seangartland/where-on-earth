@@ -328,17 +328,30 @@ async function getFriendDrawRound(request, env, id) {
   const relation = await env.DB.prepare('SELECT 1 FROM friendships WHERE account_id = ? AND friend_id = ?')
     .bind(id, friendId).first();
   if (!relation) return json({ code: 'NOT_FOUND' }, 404);
-  const own = await env.DB.prepare('SELECT rounds FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?')
+  const target = url.searchParams.get('target');
+  const own = await env.DB.prepare('SELECT target_ids, rounds FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?')
     .bind(id, date).first();
-  if (!own || !JSON.parse(own.rounds).some((item) => item.slot === slot)) return json({ code: 'NOT_FOUND' }, 404);
+  if (!own) return json({ code: 'NOT_FOUND' }, 404);
+  // With a target, the caller proves comparability by having been dealt
+  // that target; without one, the legacy slot gate applies.
+  if (target) {
+    if (!JSON.parse(own.target_ids).includes(target)) return json({ code: 'NOT_FOUND' }, 404);
+  } else if (!JSON.parse(own.rounds).some((item) => item.slot === slot)) {
+    return json({ code: 'NOT_FOUND' }, 404);
+  }
   const row = await env.DB.prepare(`SELECT target_ids, rounds, total, completed_at FROM daily_draw_sessions
     WHERE account_id = ? AND local_date = ?`).bind(friendId, date).first();
-  const round = row && JSON.parse(row.rounds).find((item) => item.slot === slot);
+  if (!row) return json({ code: 'NOT_FOUND' }, 404);
+  // Pairing is by target: a friend whose day was dealt in a different
+  // order drew the same target at another slot, and that round is the
+  // comparable one. Without a target, the slot is used as before.
+  const friendTargets = JSON.parse(row.target_ids);
+  const friendSlot = target ? friendTargets.indexOf(target) : slot;
+  if (friendSlot < 0) return json({ code: 'NOT_FOUND' }, 404);
+  const round = JSON.parse(row.rounds).find((item) => item.slot === friendSlot);
   if (!round) return json({ code: 'NOT_FOUND' }, 404);
-  // The friend's own target at this slot: a client whose day was dealt
-  // differently must not pair this drawing with its own round's truth.
-  const targetId = JSON.parse(row.target_ids)[slot] ?? null;
-  return json({ date, friendId, slot, targetId, round, total: row.total, completedAt: row.completed_at });
+  const targetId = friendTargets[friendSlot] ?? null;
+  return json({ date, friendId, slot: friendSlot, targetId, round, total: row.total, completedAt: row.completed_at });
 }
 
 // Every target any account was served in the 29 local days before `date`.

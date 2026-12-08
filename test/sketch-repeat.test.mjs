@@ -100,6 +100,27 @@ test('a friend round drawn against a different target is not comparable', () => 
   assert.equal(friendRoundMatchesTarget({ targetId: 'country:United Arab Emirates' }, 'country:United Arab Emirates'), true);
 });
 
+test('a friend round for the same target at a different slot pairs by target', () => {
+  // 2026-12-08 as stored: the friend's day is the viewer's day shifted by
+  // one slot, with one extra target at the front and one missing at the end.
+  const thadd = {
+    friendId: 'thadd', completedAt: 1,
+    rounds: [
+      { slot: 0, targetId: 'extent:orinoco-delta', total: 700 },
+      { slot: 1, targetId: 'country:United Arab Emirates', total: 810 },
+      { slot: 2, targetId: 'country:Lithuania', total: 620 },
+      { slot: 3, targetId: 'extent:lake-erie', total: 940 },
+      { slot: 4, targetId: 'extent:black-sea', total: 555 },
+    ],
+  };
+  const uae = drawFriendRows([thadd], 0, 'country:United Arab Emirates');
+  assert.deepEqual(uae.map((row) => [row.friendId, row.score, row.roundSlot]), [['thadd', 810, 1]]);
+  const erie = drawFriendRows([thadd], 2, 'extent:lake-erie');
+  assert.deepEqual(erie.map((row) => [row.friendId, row.score, row.roundSlot]), [['thadd', 940, 3]]);
+  // The viewer's last target was never dealt to the friend: genuinely empty.
+  assert.deepEqual(drawFriendRows([thadd], 4, 'extent:kola-peninsula'), []);
+});
+
 // Minimal DOM for the chip strip: enough for createElement, append, and click.
 function fakeDocument() {
   const element = () => ({
