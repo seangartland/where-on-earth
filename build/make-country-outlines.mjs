@@ -60,6 +60,7 @@ const ALIAS = {
 // game key -> unit ids, where a key is more than its own unit (plan §1.1)
 const MEMBERS = {
   Denmark: ["DNK", "GRL", "FRO"],
+  Greenland: ["GRL"],
   China: ["CHN", "HKG", "MAC"],
   "United States": ["USA", "PRI"],
   France: ["FRA", "NCL", "PYF"],

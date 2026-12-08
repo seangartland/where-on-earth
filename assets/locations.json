@@ -4686,7 +4686,7 @@
   "lng": -51.1,
   "difficulty": 7,
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/The_colors_from_Ilulissat_-_Greenland._-_panoramio.jpg/1280px-The_colors_from_Ilulissat_-_Greenland._-_panoramio.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-  "country": "Denmark",
+  "country": "Greenland",
   "continent": "Europe",
   "sets": [
    "Arctic Circle"
@@ -7753,13 +7753,13 @@
  {
   "id": "nanortalik-greenland",
   "short": "Nanortalik",
-  "clue": "Nanortalik, Denmark 🇩🇰",
+  "clue": "Nanortalik, Greenland 🇬🇱",
   "fact": "Nanortalik is a small fishing town on a rugged island in Southern Greenland, famed for its stark coastal scenery.",
   "lat": 60.1417,
   "lng": -45.2433,
   "difficulty": 10,
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Greenland_Nanortalik.jpg/1280px-Greenland_Nanortalik.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-  "country": "Denmark",
+  "country": "Greenland",
   "continent": "Europe",
   "sets": [],
   "difficultyWhy": "p.13·fb3272·K0·iso2454 → 524.8 → 10",
@@ -8242,7 +8242,7 @@
   "difficulty": 2,
   "short": "Nuuk",
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Nuuk%2C_Greenland_skyline_aerial_view.jpg/1280px-Nuuk%2C_Greenland_skyline_aerial_view.jpg",
-  "country": "Denmark",
+  "country": "Greenland",
   "continent": "North America",
   "sets": [
    "Capital Cities"
@@ -9365,13 +9365,13 @@
  {
   "id": "qaqortoq-greenland",
   "short": "Qaqortoq",
-  "clue": "Qaqortoq, Denmark 🇩🇰",
+  "clue": "Qaqortoq, Greenland 🇬🇱",
   "fact": "Qaqortoq is the largest town in South Greenland, known for its stone sculptures and colorful houses.",
   "lat": 60.7214,
   "lng": -46.0486,
   "difficulty": 10,
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Qaqortoq_Market_Square.jpg/1280px-Qaqortoq_Market_Square.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-  "country": "Denmark",
+  "country": "Greenland",
   "continent": "Europe",
   "sets": [],
   "difficultyWhy": "p.35·fb3295·K0·iso2464 → 398.8 → 10",
