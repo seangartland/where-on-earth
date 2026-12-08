@@ -1449,7 +1449,7 @@ export function initPassportHome(main) {
   passportBox.innerHTML = `
   <div class="passport-cover" aria-hidden="true"><span class="passport-seal" data-passport="cover-seal"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span></div>
   <div class="passport-level-block" data-passport="level-block"><span class="passport-level-head">LEVEL <span data-passport="level-num"></span></span><span class="passport-level-track"><i class="passport-level-fill" data-passport="level-fill"></i></span><p class="passport-level-xp" data-passport="level-xp"></p></div>
-  <span class="passport-wordmark" aria-hidden="true">Passport</span><span class="passport-chevron" aria-hidden="true">›</span>`;
+  <span class="passport-wordmark" aria-hidden="true">Passport</span>`;
   // The fold (Sean, 2026-12-06): the name, level and XP block that used to
   // head the home screen moved down into the Passport itself (the identity
   // section at the top of the Passport screen); the home top is now just
