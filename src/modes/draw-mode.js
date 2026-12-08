@@ -1,6 +1,6 @@
 import { state } from '../core/state.js';
 import { beginDrawInteraction, beginDrawReview, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
-import { scoreDrawing } from '../game/draw-scoring.js';
+import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
 import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector } from '../game/draw-geometry.js';
 import { solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
@@ -69,9 +69,10 @@ function renderRoundScores(score) {
       + componentLine('Shape', score.displayed.shape, `${Math.round(score.shape * 100)}% similarity`)
       + componentLine('Size', score.displayed.size, sizeFact);
   } else {
-    ui.components.innerHTML = componentLine('Location', Number(score?.location) || 0, '')
-      + componentLine('Shape', Number(score?.shape) || 0, '')
-      + componentLine('Size', Number(score?.size) || 0, '');
+    const shown = displayRoundComponents(score);
+    ui.components.innerHTML = componentLine('Location', shown.location, '')
+      + componentLine('Shape', shown.shape, '')
+      + componentLine('Size', shown.size, '');
   }
   ui.score.textContent = Number(score?.total) || 0;
 }

@@ -268,6 +268,19 @@ test('Daily Draw friend round requires friendship', async (t) => {
   });
 });
 
+test('Daily Draw session accepts raw component scores and legacy share scores', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a');
+  const date = dateOffset(0);
+  const targetIds = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
+  const raw = { date, seedVersion: 1, targetIds, rounds: [{ slot: 0, points: [[1, 1]], location: 810, shape: 620, size: 470, total: 659 }] };
+  assert.equal((await post(env, 'a', '/v1/daily/draw/session', raw)).status, 200);
+  const legacy = { date, seedVersion: 1, targetIds, rounds: [{ slot: 1, points: [[2, 2]], location: 324, shape: 217, size: 118, total: 659 }] };
+  assert.equal((await post(env, 'a', '/v1/daily/draw/session', legacy)).status, 200);
+  const wrong = { date, seedVersion: 1, targetIds, rounds: [{ slot: 2, points: [[3, 3]], location: 810, shape: 620, size: 470, total: 500 }] };
+  assert.equal((await post(env, 'a', '/v1/daily/draw/session', wrong)).status, 400);
+});
+
 test('Daily Draw friend round resolves by target across differently dealt days', async (t) => {
   const env = await fixture(t);
   for (const id of ['a', 'b']) { await addUser(env, id); await name(env, id); }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { lonLatToGlobeVector, polygonArea } from '../src/game/draw-geometry.js';
-import { drawScoreBand, proximityScore, scoreDrawing, shapeScore, totalDrawScore } from '../src/game/draw-scoring.js';
+import { displayRoundComponents, drawScoreBand, proximityScore, scoreDrawing, shapeScore, totalDrawScore } from '../src/game/draw-scoring.js';
 
 const drawTargets = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url)));
 
@@ -72,4 +72,19 @@ test('draw score bands use mode-specific language', () => {
   assert.equal(drawScoreBand(750), 'Strong');
   assert.equal(drawScoreBand(500), 'Recognizable');
   assert.equal(drawScoreBand(499), 'Keep sketching');
+});
+
+test('displayRoundComponents unscales legacy share-shaped rounds and passes raw rounds through', () => {
+  // Sean's 2026-12-08 Kola Peninsula round as stored: shares of 400/350/250.
+  assert.deepEqual(displayRoundComponents({ location: 27, shape: 144, size: 169, total: 340 }),
+    { location: 68, shape: 411, size: 676, total: 340 });
+  // A raw round (total is the weighted mean) is untouched.
+  assert.deepEqual(displayRoundComponents({ location: 68, shape: 411, size: 676, total: 340 }),
+    { location: 68, shape: 411, size: 676, total: 340 });
+  // A perfect raw round and an empty round are both stable.
+  assert.deepEqual(displayRoundComponents({ location: 1000, shape: 1000, size: 1000, total: 1000 }),
+    { location: 1000, shape: 1000, size: 1000, total: 1000 });
+  assert.deepEqual(displayRoundComponents({ location: 0, shape: 0, size: 0, total: 0 }),
+    { location: 0, shape: 0, size: 0, total: 0 });
+  assert.deepEqual(displayRoundComponents(null), { location: 0, shape: 0, size: 0, total: 0 });
 });

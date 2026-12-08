@@ -112,10 +112,18 @@ export function sketchShareText({ date, rounds = [], total }) {
 // the same 0.40/0.35/0.25 weights as three parts that add up exactly, which
 // can differ from the live total by a point or two of independent rounding.
 export function drawRoundPoints(score) {
-  const location = Math.round(1000 * 0.40 * score.proximity);
-  const shape = Math.round(1000 * 0.35 * score.shape);
-  const size = Math.round(1000 * 0.25 * score.size);
-  return { location, shape, size, total: location + shape + size };
+  // Stored rounds carry the raw component scores on the same 0 to 1000
+  // scale the live reveal displays, plus the weighted total (Location
+  // 40, Shape 35, Size 25). An earlier shape stored each component
+  // pre-scaled to its weighted share; displayRoundComponents in
+  // draw-scoring.js unscales those legacy rounds when they are shown.
+  const location = score.displayed?.location ?? Math.round(1000 * score.proximity);
+  const shape = score.displayed?.shape ?? Math.round(1000 * score.shape);
+  const size = score.displayed?.size ?? Math.round(1000 * score.size);
+  const total = Number.isFinite(score.total)
+    ? score.total
+    : Math.round(0.40 * location + 0.35 * shape + 0.25 * size);
+  return { location, shape, size, total };
 }
 
 export function sketchState(session, lastSave = null) {

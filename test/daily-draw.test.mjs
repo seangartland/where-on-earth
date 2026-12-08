@@ -68,9 +68,10 @@ test('the hub reader and the Sketch session flow coexist in daily-draw.js', () =
   assert.deepEqual(sketchState({ completedAt: '2026-12-06', total: 4200 }), { kind: 'complete', rounds: 5, total: 4200 });
 });
 
-// Each round's location/shape/size must sum exactly to total: the
-// daily_draw_sessions worker schema rejects a session otherwise.
-test('drawRoundPoints splits a score into a location/shape/size budget that sums to its total', () => {
+// Stored rounds carry the raw component scores (0 to 1000 each, the
+// scale the live reveal displays) and the weighted total: Location 40,
+// Shape 35, Size 25.
+test('drawRoundPoints stores raw component scores and the weighted total', () => {
   for (const score of [
     { proximity: 1, shape: 1, size: 1 },
     { proximity: 0, shape: 0, size: 0 },
@@ -78,11 +79,18 @@ test('drawRoundPoints splits a score into a location/shape/size budget that sums
     { proximity: 0.001, shape: 0.999, size: 0.5 },
   ]) {
     const points = drawRoundPoints(score);
-    assert.equal(points.location + points.shape + points.size, points.total);
+    assert.equal(points.location, Math.round(1000 * score.proximity));
+    assert.equal(points.shape, Math.round(1000 * score.shape));
+    assert.equal(points.size, Math.round(1000 * score.size));
+    const weighted = Math.round(0.40 * points.location + 0.35 * points.shape + 0.25 * points.size);
+    assert.ok(Math.abs(points.total - weighted) <= 1, `total ${points.total} vs weighted ${weighted}`);
     for (const key of ['location', 'shape', 'size', 'total']) {
       assert.ok(Number.isInteger(points[key]) && points[key] >= 0 && points[key] <= 1000, `${key}=${points[key]}`);
     }
   }
+  // A full scoreDrawing result stores its displayed components and total.
+  const full = drawRoundPoints({ proximity: 0.5, shape: 0.5, size: 0.5, total: 500, displayed: { location: 501, shape: 499, size: 500 } });
+  assert.deepEqual(full, { location: 501, shape: 499, size: 500, total: 500 });
 });
 
 test('a stored session heals when a target leaves the pool, keeping its other slots', async () => {
