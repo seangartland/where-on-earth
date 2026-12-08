@@ -2,7 +2,7 @@ import { state } from '../core/state.js';
 import { beginDrawInteraction, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
 import { scoreDrawing } from '../game/draw-scoring.js';
 import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
-import { vectorToLonLat, lonLatToVector } from '../game/draw-geometry.js';
+import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector } from '../game/draw-geometry.js';
 import { solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
@@ -76,7 +76,7 @@ function renderRoundScores(score) {
 }
 
 function renderRoundDrawing(targetRef, points) {
-  const vectors = (points || []).map(lonLatToVector);
+  const vectors = (points || []).map(lonLatToGlobeVector);
   if (vectors.length) frameDrawingReveal(targetRef, vectors);
   renderStoredDrawPath(vectors);
   showTruth(targetRef, () => {});
@@ -98,7 +98,7 @@ function mountRoundFriends(targetRef, score, stroke) {
   roundFriendsWidget = null;
   if (!dailySession) return;
   const slot = results.length - 1;
-  const ownRound = { ...score, points: stroke.vectors.map(vectorToLonLat) };
+  const ownRound = { ...score, points: stroke.vectors.map(globeVectorToLonLat) };
   Promise.resolve(dailySession.friendRoundSummaries?.(slot)).then((friends) => {
     roundFriendsWidget = mountDrawFriendChips({
       host: ui.revealFriends,
@@ -158,7 +158,7 @@ function reveal(target, stroke) {
     if (dailySession) dailySession.onRound?.({
       target,
       score,
-      drawing: stroke.vectors.map(vectorToLonLat),
+      drawing: stroke.vectors.map(globeVectorToLonLat),
       round,
     });
     else saveAttempt(target, stroke, score);

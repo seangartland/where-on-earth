@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../src/game/draw-explainer.js';
 import { selectDrawTargets } from '../src/game/draw-selection.js';
 import { readFileSync } from 'node:fs';
-import { angularDistance, globeVectorToLonLat, lonLatToGlobeVector, vectorToLonLat } from '../src/game/draw-geometry.js';
+import { angularDistance, globeVectorToLonLat, lonLatToGlobeVector, lonLatToVector, vectorToLonLat } from '../src/game/draw-geometry.js';
 import { solveDrawRevealCap, solveGlobeDrawRevealCap } from '../src/game/draw-reveal-framing.js';
 import { startDrawRevealSequence } from '../src/game/draw-reveal-sequence.js';
 
@@ -77,6 +77,52 @@ test('real Dominican Republic far drawing retains the target-favored globe frame
   assert.ok(Math.abs(lat - 19) < 3, `framed latitude ${lat} should be near Dominican Republic`);
   assert.ok(frame.radiusDeg < 25, `unexpected wide reveal: ${frame.radiusDeg}`);
   assert.equal(frame.radiusDeg, dominicanRepublic.boundingCap.radiusDeg + 4);
+});
+
+// draw-mode.js persists stroke vectors (globe-local) as lon/lat, and later
+// rebuilds globe vectors from stored lon/lat. Each site must use the
+// converter matching its direction (geometry frame vs. globe-local frame),
+// or the stored longitude comes back mirrored (the Sketch gallery bug).
+// These tests read the real converter name out of draw-mode.js's source,
+// so reverting a site to the wrong converter fails the test, not just a
+// static grep.
+const geometryConverters = { vectorToLonLat, globeVectorToLonLat, lonLatToVector, lonLatToGlobeVector };
+
+function converterUsedAt(label, snippet) {
+  const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  const pattern = new RegExp(`${snippet.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\w+)\\)`);
+  const match = source.match(pattern);
+  assert.ok(match, `${label}: pattern not found in draw-mode.js`);
+  const fn = geometryConverters[match[1]];
+  assert.ok(fn, `${label}: unknown converter "${match[1]}"`);
+  return fn;
+}
+
+test('reveal() persists the drawing with the globe-local decode, not its mirror', () => {
+  const portugal = [-8.5, 39.5];
+  const globeVector = lonLatToGlobeVector(portugal);
+  const convert = converterUsedAt('reveal persistence', 'drawing: stroke.vectors.map(');
+  const [lng, lat] = convert(globeVector);
+  assert.ok(Math.abs(lng - portugal[0]) < 1, `stored lng ${lng} should land near Portugal, not its mirror`);
+  assert.ok(Math.abs(lat - portugal[1]) < 1, `stored lat ${lat} should land near Portugal`);
+});
+
+test('mountRoundFriends persists the own-round points with the globe-local decode', () => {
+  const portugal = [-8.5, 39.5];
+  const globeVector = lonLatToGlobeVector(portugal);
+  const convert = converterUsedAt('mountRoundFriends own points', 'points: stroke.vectors.map(');
+  const [lng, lat] = convert(globeVector);
+  assert.ok(Math.abs(lng - portugal[0]) < 1, `stored lng ${lng} should land near Portugal, not its mirror`);
+  assert.ok(Math.abs(lat - portugal[1]) < 1, `stored lat ${lat} should land near Portugal`);
+});
+
+test('renderRoundDrawing rebuilds a stored drawing with the globe-local encode', () => {
+  const portugal = [-8.5, 39.5];
+  const convert = converterUsedAt('renderRoundDrawing rebuild', '(points || []).map(');
+  const vector = convert(portugal);
+  const [lng, lat] = globeVectorToLonLat(vector);
+  assert.ok(Math.abs(lng - portugal[0]) < 1, `round-tripped lng ${lng} should land near Portugal, not its mirror`);
+  assert.ok(Math.abs(lat - portugal[1]) < 1, `round-tripped lat ${lat} should land near Portugal`);
 });
 
 test('draw explainer shows only until its seen flag is stored', () => {
