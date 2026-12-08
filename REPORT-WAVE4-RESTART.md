@@ -38,3 +38,27 @@ The built area is **65,144.246 km²**; the Navajo Nation commonly publishes
 threshold and reflects the Census legal-reservation boundary versus broader
 published Nation-area accounting. Bounding box: `[-111.8922, 34.3033,
 -106.9454, 37.4617]`.
+
+## Batch 2 — the two big dissolves
+
+### Siberia — built
+
+Source: GADM 4.1 Russia ADM1, dissolved over the official Siberian Federal
+District subjects (Altai Republic, Altai Krai, Irkutsk, Kemerovo, Krasnoyarsk,
+Novosibirsk, Omsk, Tomsk, Tuva, Khakassia) and Far Eastern Federal District
+subjects (Amur, Buryatia, Jewish Autonomous Oblast, Zabaykalsky, Kamchatka,
+Magadan, Primorsky, Sakha, Sakhalin, Khabarovsk, Chukotka). The dissolve was
+topology-repaired and validated as a 107-part multipolygon; it includes the
+source's island components and its antimeridian split, with no partial
+mainland substitute. Built spherical area: **11,174,503.200 km²**. The two
+official federal districts total about 12.1 million km² in their published
+area figures; the ~7% shortfall is GADM's land/water boundary treatment.
+Bounding box: `[-180.0000, 42.2879, 180.0000, 81.2708]`.
+
+### The Outback — built
+
+Source: Australian Bureau of Statistics ASGS Edition 3 (2021) Remoteness
+Areas, dissolved union of `Remote Australia` and `Very Remote Australia`.
+Built spherical area: **6,647,632.125 km²**; the union calculated from the
+published ABS boundary classes is about 6.65 million km², so there is no
+material deviation. Bounding box: `[96.8170, -43.6585, 167.9972, -9.2239]`.
