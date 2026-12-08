@@ -120,6 +120,7 @@ function mountRoundFriends(entry) {
       host: ui.revealFriends,
       date: dailySession.date,
       slot,
+      targetId: entry.target?.id,
       ownRound,
       friends: friends || [],
       renderDrawing: (points) => renderRoundDrawing(entry.target, points),

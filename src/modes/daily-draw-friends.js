@@ -10,11 +10,16 @@ function roundFor(friend, slot) {
   return friend?.rounds?.find((round) => Number(round.slot) === Number(slot)) || null;
 }
 
-export function drawFriendRows(friends = [], slot) {
+// A friend's round is comparable only when it was drawn against the same
+// target. Days dealt differently (BRIEF-SKETCH-REPEAT.md) put different
+// targets at the same slot; a summary round without a targetId (older
+// worker) stays listed and is checked again when its drawing is fetched.
+export function drawFriendRows(friends = [], slot, targetId = null) {
   return friends
     .map((friend, index) => {
       const round = roundFor(friend, slot);
       if (!round) return null;
+      if (targetId && round.targetId && round.targetId !== targetId) return null;
       return {
         ...friend,
         score: number(round.total),
@@ -26,8 +31,8 @@ export function drawFriendRows(friends = [], slot) {
     .sort((a, b) => b.score - a.score || a.completedAt - b.completedAt || a.index - b.index);
 }
 
-export function drawFriendStripState(friends, slot) {
-  const rows = drawFriendRows(friends, slot);
+export function drawFriendStripState(friends, slot, targetId = null) {
+  const rows = drawFriendRows(friends, slot, targetId);
   return rows.length ? { kind: 'chips', rows } : { kind: 'empty', rows: [] };
 }
 
@@ -54,6 +59,12 @@ export function createDrawFriendSelection() {
     },
     reset() { selectedFriendId = null; },
   };
+}
+
+// The fetched friend round may be swapped in only when the worker names the
+// same target the player's round was drawn against.
+export function friendRoundMatchesTarget(response, targetId) {
+  return !targetId || response?.targetId === targetId;
 }
 
 export async function fetchDrawFriendRound(date, friendId, slot) {
@@ -84,12 +95,12 @@ function button(row, selected, onClick, loading = false) {
 
 // Mount underneath Lane 3's globe/card. `ownRound` is the local round record;
 // `friends` is its completed-friend summary. No request happens at mount.
-export function mountDrawFriendChips({ host, date, slot, ownRound, friends = [], renderDrawing, renderScores, onInvite, fetchRound = fetchDrawFriendRound }) {
+export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderScores, onInvite, fetchRound = fetchDrawFriendRound }) {
   const selection = createDrawFriendSelection();
   const strip = document.createElement('section');
   strip.className = 'draw-friends';
   strip.setAttribute('aria-label', 'Friends this round');
-  const rows = drawFriendRows(friends, slot);
+  let rows = drawFriendRows(friends, slot, targetId);
   const own = { you: true, score: number(ownRound?.total), displayName: 'You', seal: { initials: 'Y' } };
   let loadingId = null;
 
@@ -120,6 +131,12 @@ export function mountDrawFriendChips({ host, date, slot, ownRound, friends = [],
         try {
           const response = await fetchRound(date, row.friendId, slot);
           if (selection.selectedFriendId !== row.friendId) return;
+          if (!friendRoundMatchesTarget(response, targetId)) {
+            // A different target at this slot: not comparable, so the
+            // player's own drawing stays and the chip leaves the strip.
+            rows = rows.filter((item) => item.friendId !== row.friendId);
+            throw new Error('Friend round is a different target');
+          }
           const round = response?.round || response;
           if (!round) throw new Error('Friend round unavailable');
           renderDrawing?.(round?.points || [], round);

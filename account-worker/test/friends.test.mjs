@@ -150,6 +150,7 @@ test('all friends and daily routes require authentication', async (t) => {
     ['GET', '/v1/daily/draw/sessions'],
     ['GET', `/v1/daily/draw/friend-round?date=${dateOffset(0)}&friendId=b&slot=0`],
     ['GET', `/v1/daily/draw/friends?date=${dateOffset(0)}`],
+    ['GET', `/v1/daily/draw/recent-served?date=${dateOffset(0)}`],
   ];
   for (const [method, path] of routes) {
     const result = await call(env, null, method, path, method === 'GET' ? undefined : {});
@@ -261,9 +262,55 @@ test('Daily Draw friend round requires friendship', async (t) => {
   const visible = await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`);
   assert.equal(visible.status, 200);
   assert.deepEqual(visible.body.round.points, [[12.35, 45.68]]);
+  assert.equal(visible.body.targetId, 'london');
   assert.deepEqual(await get(env, 'c', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`), {
     status: 404, body: { code: 'NOT_FOUND' },
   });
+});
+
+// BRIEF-SKETCH-REPEAT.md: Sketch dealing excludes every target any account
+// was served in the 29 local days before the requested date.
+async function insertDrawSession(env, id, date, targetIds) {
+  await env.DB.prepare(`INSERT INTO daily_draw_sessions
+    (account_id, local_date, seed_version, target_ids, rounds, total, started_at, completed_at)
+    VALUES (?, ?, 1, ?, '[]', 0, ?, NULL)`).bind(id, date, JSON.stringify(targetIds), Date.now()).run();
+}
+
+test('Daily Draw recent-served unions every account over the 29 days before the date', async (t) => {
+  const env = await fixture(t);
+  for (const id of ['a', 'b', 'c']) await addUser(env, id);
+  const today = dateOffset(0);
+  await insertDrawSession(env, 'a', dateOffset(-1), ['a1', 'a2', 'a3', 'a4', 'shared']);
+  await insertDrawSession(env, 'b', dateOffset(-1), ['b1', 'b2', 'b3', 'b4', 'shared']);
+  await insertDrawSession(env, 'b', dateOffset(-29), ['in1', 'in2', 'in3', 'in4', 'in5']);
+  await insertDrawSession(env, 'c', dateOffset(-30), ['out1', 'out2', 'out3', 'out4', 'out5']);
+  await insertDrawSession(env, 'c', today, ['now1', 'now2', 'now3', 'now4', 'now5']);
+  // c asks, though c never played the in-window days: the set is shared.
+  const result = await get(env, 'c', `/v1/daily/draw/recent-served?date=${today}`);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.date, today);
+  assert.deepEqual(result.body.targetIds, ['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4',
+    'in1', 'in2', 'in3', 'in4', 'in5', 'shared']);
+  // The date parameter moves the window: one day earlier, day -30 is in,
+  // day -1 is now the requested date itself and drops out.
+  const earlier = await get(env, 'c', `/v1/daily/draw/recent-served?date=${dateOffset(-1)}`);
+  assert.equal(earlier.status, 200);
+  assert.equal(earlier.body.date, dateOffset(-1));
+  assert.deepEqual(earlier.body.targetIds, ['in1', 'in2', 'in3', 'in4', 'in5', 'out1', 'out2', 'out3', 'out4', 'out5']);
+  assert.deepEqual(await get(env, 'c', '/v1/daily/draw/recent-served'), { status: 400, body: { code: 'INVALID_DAILY_DATE' } });
+});
+
+test('Daily Draw friend round carries the friend target at its slot', async (t) => {
+  const env = await fixture(t);
+  for (const id of ['a', 'b']) { await addUser(env, id); await name(env, id); }
+  await invite(env, 'a', 'b');
+  const date = dateOffset(0);
+  const round = { slot: 0, points: [[1, 2]], location: 300, shape: 300, size: 300, total: 900 };
+  await post(env, 'a', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds: ['uae', 'lithuania', 'erie', 'black-sea', 'kola'], rounds: [round] });
+  await post(env, 'b', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds: ['orinoco', 'uae', 'lithuania', 'erie', 'black-sea'], rounds: [round] });
+  const visible = await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`);
+  assert.equal(visible.status, 200);
+  assert.equal(visible.body.targetId, 'orinoco');
 });
 
 test('Daily Draw completion awards Pin-scale XP once and partial sessions award none', async (t) => {
@@ -327,8 +374,9 @@ test('Daily Draw friends list includes only confirmed friends with a completed s
   assert.equal(friend.displayName, 'B');
   assert.equal(friend.total, 100 + 101 + 102 + 103 + 104);
   assert.deepEqual(friend.rounds, [
-    { slot: 0, total: 100 }, { slot: 1, total: 101 }, { slot: 2, total: 102 },
-    { slot: 3, total: 103 }, { slot: 4, total: 104 },
+    { slot: 0, targetId: 'london', total: 100 }, { slot: 1, targetId: 'paris', total: 101 },
+    { slot: 2, targetId: 'rome', total: 102 }, { slot: 3, targetId: 'berlin-germany', total: 103 },
+    { slot: 4, targetId: 'tokyo-japan', total: 104 },
   ]);
   assert.ok(Number.isFinite(friend.completedAt));
   assert.deepEqual(friend.seal, { disc: 'navy', initials: null });

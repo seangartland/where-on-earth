@@ -331,14 +331,32 @@ async function getFriendDrawRound(request, env, id) {
   const own = await env.DB.prepare('SELECT rounds FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?')
     .bind(id, date).first();
   if (!own || !JSON.parse(own.rounds).some((item) => item.slot === slot)) return json({ code: 'NOT_FOUND' }, 404);
-  const row = await env.DB.prepare(`SELECT rounds, total, completed_at FROM daily_draw_sessions
+  const row = await env.DB.prepare(`SELECT target_ids, rounds, total, completed_at FROM daily_draw_sessions
     WHERE account_id = ? AND local_date = ?`).bind(friendId, date).first();
   const round = row && JSON.parse(row.rounds).find((item) => item.slot === slot);
   if (!round) return json({ code: 'NOT_FOUND' }, 404);
-  return json({ date, friendId, slot, round, total: row.total, completedAt: row.completed_at });
+  // The friend's own target at this slot: a client whose day was dealt
+  // differently must not pair this drawing with its own round's truth.
+  const targetId = JSON.parse(row.target_ids)[slot] ?? null;
+  return json({ date, friendId, slot, targetId, round, total: row.total, completedAt: row.completed_at });
 }
 
-const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.rounds, s.total, s.completed_at,
+// Every target any account was served in the 29 local days before `date`.
+// Sketch dealing excludes these so a pool change or a skipped day cannot
+// make two players' picks for the same date diverge.
+const DRAW_RECENT_DAYS = 29;
+
+async function getRecentServedDraws(request, env) {
+  const date = new URL(request.url).searchParams.get('date');
+  if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
+  const day = Date.parse(`${date}T00:00:00.000Z`);
+  const rows = await env.DB.prepare(`SELECT DISTINCT target_ids FROM daily_draw_sessions
+    WHERE local_date >= ? AND local_date < ?`).bind(utcDateAt(day - DRAW_RECENT_DAYS * 24 * HOUR), date).all();
+  const ids = new Set((rows.results || []).flatMap((row) => JSON.parse(row.target_ids)));
+  return json({ date, targetIds: [...ids].sort() });
+}
+
+const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.target_ids, s.rounds, s.total, s.completed_at,
   l.avatar_json,
   (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = f.friend_id) AS achievement_ids
 FROM friendships f
@@ -355,7 +373,8 @@ async function getDailyDrawFriends(request, env, id) {
   const friends = (rows.results || []).map((row) => {
     const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
     const seal = normalizeSeal(row.avatar_json, achievements);
-    const rounds = row.rounds ? JSON.parse(row.rounds).map((round) => ({ slot: round.slot, total: round.total })) : [];
+    const targetIds = row.target_ids ? JSON.parse(row.target_ids) : [];
+    const rounds = row.rounds ? JSON.parse(row.rounds).map((round) => ({ slot: round.slot, targetId: targetIds[round.slot] ?? null, total: round.total })) : [];
     return {
       friendId: row.friend_id,
       displayName: row.display_name,
@@ -627,6 +646,7 @@ export async function handleFriends(request, env, auth) {
   if (pathname === '/v1/daily/draw/sessions' && request.method === 'GET') return listDrawSessions(env, id);
   if (pathname === '/v1/daily/draw/friend-round' && request.method === 'GET') return getFriendDrawRound(request, env, id);
   if (pathname === '/v1/daily/draw/friends' && request.method === 'GET') return getDailyDrawFriends(request, env, id);
+  if (pathname === '/v1/daily/draw/recent-served' && request.method === 'GET') return getRecentServedDraws(request, env);
   if (pathname === '/v1/progression' && request.method === 'GET') return getProgression(request, env, id);
   if (pathname === '/v1/progression/friend' && request.method === 'GET') return getFriendProgression(request, env, id);
   if (pathname === '/v1/progression/loadout' && request.method === 'POST') return updateLoadout(request, env, id);
