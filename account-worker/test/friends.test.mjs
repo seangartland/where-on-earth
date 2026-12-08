@@ -268,6 +268,35 @@ test('Daily Draw friend round requires friendship', async (t) => {
   });
 });
 
+test('Daily Draw friend round resolves by target across differently dealt days', async (t) => {
+  const env = await fixture(t);
+  for (const id of ['a', 'b']) { await addUser(env, id); await name(env, id); }
+  await invite(env, 'a', 'b');
+  const date = dateOffset(0);
+  const aTargets = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
+  const bTargets = ['madrid', 'london', 'paris', 'rome', 'berlin-germany'];
+  const sessionFor = (targetIds) => ({
+    date, seedVersion: 1, targetIds,
+    rounds: targetIds.map((_, slot) => ({ slot, points: [[slot + 1, slot + 1]], location: 300, shape: 300, size: 300, total: 900 })),
+  });
+  assert.equal((await post(env, 'a', '/v1/daily/draw/session', sessionFor(aTargets))).status, 200);
+  assert.equal((await post(env, 'b', '/v1/daily/draw/session', sessionFor(bTargets))).status, 200);
+  // London is the viewer's slot 0 but the friend's slot 1.
+  const byTarget = await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0&target=london`);
+  assert.equal(byTarget.status, 200);
+  assert.equal(byTarget.body.slot, 1);
+  assert.equal(byTarget.body.targetId, 'london');
+  assert.deepEqual(byTarget.body.round.points, [[2, 2]]);
+  // A target only the friend was dealt is gated by the caller's own day.
+  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0&target=madrid`), {
+    status: 404, body: { code: 'NOT_FOUND' },
+  });
+  // A target only the viewer was dealt has no friend round.
+  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=4&target=tokyo-japan`), {
+    status: 404, body: { code: 'NOT_FOUND' },
+  });
+});
+
 // BRIEF-SKETCH-REPEAT.md: Sketch dealing excludes every target any account
 // was served in the 29 local days before the requested date.
 async function insertDrawSession(env, id, date, targetIds) {
