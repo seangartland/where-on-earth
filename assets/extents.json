@@ -508702,5 +508702,96 @@
     "attribution": "© OpenStreetMap contributors",
     "sourceVertices": 3035,
     "vertices": 20
+  },
+  "long-island-sound": {
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -73.8191,
+            40.8125
+          ],
+          [
+            -73.8292,
+            40.8459
+          ],
+          [
+            -73.5831,
+            41.0221
+          ],
+          [
+            -73.0238,
+            41.2163
+          ],
+          [
+            -72.9248,
+            41.2851
+          ],
+          [
+            -72.8471,
+            41.2661
+          ],
+          [
+            -72.4793,
+            41.2756
+          ],
+          [
+            -72.3708,
+            41.3121
+          ],
+          [
+            -72.2565,
+            41.293
+          ],
+          [
+            -72.3126,
+            41.1417
+          ],
+          [
+            -72.6253,
+            40.9919
+          ],
+          [
+            -73.0339,
+            40.966
+          ],
+          [
+            -73.1857,
+            40.93
+          ],
+          [
+            -73.3725,
+            40.9438
+          ],
+          [
+            -73.5736,
+            40.9194
+          ],
+          [
+            -73.6429,
+            40.8814
+          ],
+          [
+            -73.6525,
+            40.838
+          ],
+          [
+            -73.6953,
+            40.8702
+          ],
+          [
+            -73.8191,
+            40.8125
+          ]
+        ]
+      ]
+    ],
+    "source": "Natural Earth 1:10m geography marine polygons, \"Long Island Sound\"",
+    "sourceUrl": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-geography-marine-polys/",
+    "license": "Public domain",
+    "attribution": "Natural Earth",
+    "sourceVertices": 33,
+    "vertices": 19
   }
 }
