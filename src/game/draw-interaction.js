@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { state } from '../core/state.js';
 import { polygonArea } from './draw-geometry.js';
-import { finalSegmentDistanceToStart, repairLargestFace, resampleStroke } from './draw-stroke.js';
+import { bboxDiagonal, finalSegmentDistanceToStart, repairLargestFace, resampleStroke } from './draw-stroke.js';
 import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
@@ -10,7 +10,8 @@ import { drawInkColor } from './draw-ink.js';
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
 const SNAP_PX = 30;
-const MIN_AREA_KM2 = 1000;
+const MIN_AREA_KM2 = 20;
+const MIN_CLOSE_DIAGONAL_PX = 48;
 let ui;
 let pointerId = null;
 let screenPoints = [];
@@ -101,10 +102,24 @@ function finishStroke() {
   screenPoints[screenPoints.length - 1] = screenPoints[0]; rawVectors[rawVectors.length - 1] = rawVectors[0].clone();
   const repaired = repairLargestFace(screenPoints, rawVectors);
   const vectors = resampleStroke(repaired.vectors.map((v) => [v.x, v.y, v.z]));
-  const area = polygonArea(vectors);
-  if (vectors.length < 3 || area < MIN_AREA_KM2) {
-    setMessage(area < MIN_AREA_KM2 ? 'That loop is too small. Draw a larger shape.' : 'That stroke could not be closed.', true);
+  if (vectors.length < 3) {
+    setMessage('That stroke could not be closed.', true);
     inProgress = false; renderPath([]); syncButtons(); return;
+  }
+  const area = polygonArea(vectors);
+  const diagonal = bboxDiagonal(repaired.points);
+  if (area < MIN_AREA_KM2 || diagonal < MIN_CLOSE_DIAGONAL_PX) {
+    // Too small to keep as drawn: restore the working loop to its state
+    // before this closing segment (as if Undo were pressed once) instead
+    // of discarding everything the player drew.
+    const start = segmentStarts.pop();
+    screenPoints = screenPoints.slice(0, start); rawVectors = rawVectors.slice(0, start);
+    inProgress = screenPoints.length > 0;
+    if (!inProgress) ui.start.hidden = true;
+    renderPath();
+    setMessage('That loop is too small. Draw a larger shape.', true);
+    syncButtons();
+    return;
   }
   if (completed) history.push(completed);
   history = history.slice(-3);
