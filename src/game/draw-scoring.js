@@ -5,7 +5,21 @@ import {
 
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const asLonLat = (point) => point.length === 3 ? vectorToLonLat(point) : point;
-const DEFAULTS = { resolution: 96, tolerance: 0.05, coarseStepDeg: 10, fineStepDeg: 1 };
+const DEFAULTS = { resolution: 96, tolerance: 0.05 };
+
+// Orientation is part of a shape's identity (design: DESIGN-DRAW-V2.md
+// section 1.3): free within 15 degrees, a linear ramp to zero at 90, and
+// zero from there on (the drawing is then scored as drawn, never worse).
+export function rotationWeight(delta) {
+  const d = Math.abs(delta);
+  if (d <= 15) return 1;
+  if (d < 90) return 1 - (d - 15) / 75;
+  return 0;
+}
+
+const normalizeDeg = (theta) => ((theta % 360) + 360) % 360;
+const foldDelta = (theta) => { const n = normalizeDeg(theta); return n > 180 ? 360 - n : n; };
+const toSignedTwist = (theta) => { const n = normalizeDeg(theta); return n > 180 ? n - 360 : n; };
 
 export function sizeScore(drawArea, targetArea) {
   if (!(drawArea > 0) || !(targetArea > 0)) return 0;
@@ -54,7 +68,12 @@ export function drawScoreBand(score) {
 }
 
 function basis(center) {
-  const up = Math.abs(center[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+  // Polar fallback (design section 1.2): only switch the up axis within
+  // about 0.08 degrees of a pole. At the old 0.95 threshold (about 71.8
+  // degrees) a drawing and a target on opposite sides of that line are
+  // measured in frames with unrelated zero angles, inventing a large twist
+  // (the Svalbard anchor, test B6).
+  const up = Math.abs(center[1]) > 0.999999 ? [1, 0, 0] : [0, 1, 0];
   const east0 = [up[1] * center[2] - up[2] * center[1], up[2] * center[0] - up[0] * center[2], up[0] * center[1] - up[1] * center[0]];
   const length = Math.hypot(...east0);
   const east = east0.map((value) => value / length);
@@ -134,7 +153,7 @@ function iou(a, b) {
 }
 
 export function shapeScore(draw, target, options = {}) {
-  const { resolution, tolerance, coarseStepDeg, fineStepDeg } = { ...DEFAULTS, ...options };
+  const { resolution, tolerance } = { ...DEFAULTS, ...options };
   const flatten = (ring) => {
     const points = project(ring, areaCentroid(ring));
     const { area, cx, cy } = planarCentroidArea(points);
@@ -142,7 +161,9 @@ export function shapeScore(draw, target, options = {}) {
   };
   const targetFlat = flatten(target.map(asLonLat));
   const drawFlat = flatten(draw.map(asLonLat));
-  if (!(targetFlat.area > 0) || !(drawFlat.area > 0)) return { score: 0, twistDeg: 0, resolution, toleranceKm: 0 };
+  if (!(targetFlat.area > 0) || !(drawFlat.area > 0)) {
+    return { score: 0, twistDeg: 0, iouAtTwist: 0, rotationWeight: 0, resolution, toleranceKm: 0 };
+  }
   const scale = Math.sqrt(targetFlat.area / drawFlat.area);
   const scaledDraw = drawFlat.points.map(([x, y]) => [x * scale, y * scale]);
   const radius = (points) => points.reduce((maximum, [x, y]) => Math.max(maximum, Math.hypot(x, y)), 0);
@@ -155,21 +176,59 @@ export function shapeScore(draw, target, options = {}) {
   const raw = new Uint8Array(n); const distance = new Float32Array(n);
   const targetMask = new Uint8Array(n); const drawMask = new Uint8Array(n);
   rasterize(targetFlat.points, half, resolution, raw); dilate(raw, resolution, toleranceCells, distance, targetMask);
-  const evaluate = (degrees) => {
-    const angle = degrees * Math.PI / 180; const cos = Math.cos(angle); const sin = Math.sin(angle);
+
+  // Search procedure (design section 1.5): a dense 1 degree pass inside the
+  // plus-or-minus-15 window (always weight 1), a weighted pass every 10
+  // degrees outside it, then a plus-or-minus-9 degree refinement around the
+  // best outside angle. IoU is cached by integer angle so an angle visited
+  // twice (refinement can land back on an already-evaluated angle) is not
+  // re-rasterised.
+  const iouCache = new Map();
+  const iouAt = (theta) => {
+    const key = normalizeDeg(theta);
+    if (iouCache.has(key)) return iouCache.get(key);
+    const angle = key * Math.PI / 180; const cos = Math.cos(angle); const sin = Math.sin(angle);
     rasterize(scaledDraw.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]), half, resolution, raw);
     dilate(raw, resolution, toleranceCells, distance, drawMask);
-    return iou(drawMask, targetMask);
+    const value = iou(drawMask, targetMask);
+    iouCache.set(key, value);
+    return value;
   };
-  let best = { angle: 0, score: -1 };
-  for (let angle = 0; angle < 360; angle += coarseStepDeg) { const score = evaluate(angle); if (score > best.score) best = { angle, score }; }
-  const coarse = best.angle;
-  for (let offset = -coarseStepDeg + fineStepDeg; offset < coarseStepDeg; offset += fineStepDeg) {
-    if (offset === 0) continue;
-    const angle = (coarse + offset + 360) % 360; const score = evaluate(angle);
-    if (score > best.score) best = { angle, score };
+
+  let best = null;
+  const consider = (theta, value, weight) => {
+    const key = normalizeDeg(theta);
+    const weighted = value * weight;
+    if (!best || weighted > best.weighted) best = { theta: key, iou: value, weight, weighted };
+    return weighted;
+  };
+
+  for (let theta = -15; theta <= 15; theta++) consider(theta, iouAt(theta), 1);
+
+  let bestOutsideTheta = null; let bestOutsideWeighted = -1;
+  for (let theta = 20; theta <= 340; theta += 10) {
+    const key = normalizeDeg(theta);
+    const weight = rotationWeight(foldDelta(key));
+    const weighted = consider(key, iouAt(key), weight);
+    if (weighted > bestOutsideWeighted) { bestOutsideWeighted = weighted; bestOutsideTheta = key; }
   }
-  return { score: clamp01(best.score), twistDeg: best.angle, resolution, toleranceKm };
+
+  if (bestOutsideWeighted > 0) {
+    for (let offset = -9; offset <= 9; offset++) {
+      if (offset === 0) continue;
+      const key = normalizeDeg(bestOutsideTheta + offset);
+      consider(key, iouAt(key), rotationWeight(foldDelta(key)));
+    }
+  }
+
+  return {
+    score: clamp01(best.weighted),
+    twistDeg: toSignedTwist(best.theta),
+    iouAtTwist: best.iou,
+    rotationWeight: best.weight,
+    resolution,
+    toleranceKm,
+  };
 }
 
 export function scoreDrawing(draw, target, options = {}) {
@@ -185,6 +244,10 @@ export function scoreDrawing(draw, target, options = {}) {
   return {
     total, band: drawScoreBand(total), size, shape: shape.score, proximity,
     displayed: { size: Math.round(size * 1000), shape: Math.round(shape.score * 1000), location: Math.round(proximity * 1000) },
-    raw: { drawAreaKm2, targetAreaKm2, distanceKm, twistDeg: shape.twistDeg, rasterResolution: shape.resolution, toleranceKm: shape.toleranceKm },
+    raw: {
+      drawAreaKm2, targetAreaKm2, distanceKm,
+      twistDeg: shape.twistDeg, iouAtTwist: shape.iouAtTwist, rotationWeight: shape.rotationWeight,
+      rasterResolution: shape.resolution, toleranceKm: shape.toleranceKm,
+    },
   };
 }
