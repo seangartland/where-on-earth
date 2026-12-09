@@ -508605,5 +508605,102 @@
     "attribution": "Natural Earth",
     "sourceVertices": 64,
     "vertices": 42
+  },
+  "puget-sound": {
+    "type": "polygon",
+    "polygons": [
+      [
+        [
+          [
+            -122.606,
+            47.9408
+          ],
+          [
+            -122.5258,
+            47.9121
+          ],
+          [
+            -122.4825,
+            47.8148
+          ],
+          [
+            -122.4722,
+            47.7499
+          ],
+          [
+            -122.5113,
+            47.7088
+          ],
+          [
+            -122.496,
+            47.58
+          ],
+          [
+            -122.542,
+            47.5587
+          ],
+          [
+            -122.5366,
+            47.5234
+          ],
+          [
+            -122.3991,
+            47.5172
+          ],
+          [
+            -122.4208,
+            47.5763
+          ],
+          [
+            -122.3858,
+            47.5954
+          ],
+          [
+            -122.4359,
+            47.662
+          ],
+          [
+            -122.376,
+            47.7172
+          ],
+          [
+            -122.3957,
+            47.8068
+          ],
+          [
+            -122.3299,
+            47.8751
+          ],
+          [
+            -122.5466,
+            47.9674
+          ],
+          [
+            -122.606,
+            47.9408
+          ]
+        ],
+        [
+          [
+            -122.5059,
+            47.5445
+          ],
+          [
+            -122.4864,
+            47.5355
+          ],
+          [
+            -122.5059,
+            47.5445
+          ]
+        ]
+      ]
+    ],
+    "source": "Puget Sound: OpenStreetMap relation 13316229, natural=bay/strait boundary (no Natural Earth 1:10m marine polygon feature for this body)",
+    "sourceUrl": "https://www.openstreetmap.org/relation/13316229",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors",
+    "sourceVertices": 3035,
+    "vertices": 20
   }
 }
