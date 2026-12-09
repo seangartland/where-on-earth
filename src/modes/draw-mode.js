@@ -53,7 +53,7 @@ function nextRound() {
   if (round >= session.length) { showResults(); return; }
   const target = session[round]; round++;
   host.hideScreens();
-  beginDrawInteraction({ clue: target.name, round, submit: (stroke) => reveal(target, stroke) });
+  beginDrawInteraction({ clue: target.name, clueNote: target.source === 'country' ? 'main landmass only' : '', round, submit: (stroke) => reveal(target, stroke) });
 }
 
 function componentLine(label, value, copy) {

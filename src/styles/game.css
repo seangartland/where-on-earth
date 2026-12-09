@@ -80,6 +80,8 @@ body {
 .draw-header { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; right: 12px; box-sizing: border-box; min-height: 56px; padding: 7px 52px 8px 12px; border-radius: 18px; text-align: left; color: var(--ink-body); }
 .draw-header-meta { display: flex; align-items: center; gap: 8px; min-height: 18px; color: rgba(var(--rgb-muted),.67); font-size: var(--fs-caption); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 .draw-header strong { display: block; overflow: hidden; margin: 3px 0 1px; color: var(--ink-hi); font-size: 19px; font-weight: 750; line-height: 1.2; letter-spacing: -.02em; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+.draw-clue-note { display: block; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-caption); font-weight: 600; letter-spacing: .02em; }
+.draw-clue-note[hidden] { display: none; }
 .draw-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .draw-path, .draw-close-path, .draw-close-fg { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--draw-ink, #FF4D8D) 50%, transparent)); }
@@ -181,6 +183,7 @@ body {
 .draw-explainer__globe { display: block; width: 34px; height: 34px; margin: 0 auto 5px; stroke: #77caff; stroke-width: 1.6; }
 .draw-explainer__card h2 { margin: 0; color: var(--ink-hi); font-size: var(--fs-head); letter-spacing: -.02em; }
 .draw-explainer__lede { margin: 5px 22px 12px; color: rgba(207,230,255,.76); font-size: var(--fs-body); line-height: 1.35; }
+.draw-explainer__note { margin: 10px 22px 2px; color: rgba(207,230,255,.62); font-size: var(--fs-caption); line-height: 1.35; text-align: center; }
 .draw-explainer__metric { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 10px; min-height: 59px; margin-top: 6px; padding: 6px 8px; border: 1px solid rgba(var(--rgb-line),.14); border-radius: 12px; background: rgba(var(--rgb-line),.08); text-align: left; }
 .draw-explainer__metric strong, .draw-explainer__metric span { display: block; }
 .draw-explainer__metric strong { color: var(--ink-hi); font-size: var(--fs-base); }

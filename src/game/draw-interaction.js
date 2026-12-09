@@ -179,10 +179,11 @@ export function beginDrawResults() {
   ui.root.hidden = false; ui.controls.hidden = true; ui.message.hidden = true;
 }
 
-export function beginDrawInteraction({ clue, round, submit }) {
+export function beginDrawInteraction({ clue, clueNote = '', round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   onSubmit = submit; history = []; clear();
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
+  if (ui.clueNote) { ui.clueNote.textContent = clueNote; ui.clueNote.hidden = !clueNote; }
   ui.root.classList.remove('is-results');
   ui.root.hidden = false; setControlsVisible(true);
 }
@@ -193,7 +194,7 @@ export function endDrawInteraction() {
 
 export function initDrawInteraction() {
   ui = {
-    root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), round: document.getElementById('draw-round'),
+    root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), clueNote: document.getElementById('draw-clue-note'), round: document.getElementById('draw-round'),
     controls: document.getElementById('draw-controls'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), closeFg: document.getElementById('draw-close-fg'), start: document.getElementById('draw-start-point'),
