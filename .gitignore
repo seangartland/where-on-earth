@@ -18,3 +18,4 @@ build/extent-sources/
 build/extent-sources-wave1b/
 .venv-extents2b/
 tools/image-mirror/.runs/
+.build-venv-wave4r/
