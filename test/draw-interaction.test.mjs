@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { finalSegmentDistanceToStart, firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
+import { bboxDiagonal, finalSegmentDistanceToStart, firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
 
 test('stroke resampling limits spherical segment spacing to about 25 km', () => {
   const a = [1, 0, 0]; const b = [Math.cos(0.1), 0, Math.sin(0.1)];
@@ -132,4 +132,35 @@ test('the Quit button and its handler are gone; the X exit is the only way out',
   assert.doesNotMatch(modeSource, /quit|Quit/);
   assert.doesNotMatch(dailyDrawSource, /onQuit/);
   assert.match(pageSource, /<button class="icon-close home-nav" type="button" aria-label="Go home">×<\/button>\s*<header class="draw-header glass">/);
+});
+
+test('bboxDiagonal measures the screen-space bounding box diagonal of a loop', () => {
+  assert.equal(bboxDiagonal([[0, 0], [60, 0], [60, 80], [0, 80]]), 100);
+  assert.equal(bboxDiagonal([[5, -5], [25, -5], [25, 35], [5, 35], [15, 15]]), Math.hypot(20, 40));
+});
+
+test('the drawing-size floor is 20 km2 and also requires a 48px screen diagonal to close', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(interactionSource, /const MIN_AREA_KM2 = 20;/);
+  assert.match(interactionSource, /const MIN_CLOSE_DIAGONAL_PX = 48;/);
+  assert.match(interactionSource, /const diagonal = bboxDiagonal\(repaired\.points\);/);
+  assert.match(interactionSource, /if \(area < MIN_AREA_KM2 \|\| diagonal < MIN_CLOSE_DIAGONAL_PX\) \{/);
+});
+
+test('a loop under the floor or screen diagonal is restored to before the closing segment, not discarded', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  assert.match(interactionSource, /if \(area < MIN_AREA_KM2 \|\| diagonal < MIN_CLOSE_DIAGONAL_PX\) \{[\s\S]*?const start = segmentStarts\.pop\(\);[\s\S]*?screenPoints = screenPoints\.slice\(0, start\); rawVectors = rawVectors\.slice\(0, start\);[\s\S]*?inProgress = screenPoints\.length > 0;[\s\S]*?That loop is too small\. Draw a larger shape\.[\s\S]*?return;/);
+  // The degenerate (fewer than 3 vertices) case is out of scope for the floor
+  // change and keeps its own message and its old discard-everything behavior.
+  assert.match(interactionSource, /if \(vectors\.length < 3\) \{[\s\S]*?That stroke could not be closed\.[\s\S]*?inProgress = false; renderPath\(\[\]\); syncButtons\(\); return;/);
+});
+
+test('a ~500 km2 loop with a wide screen diagonal clears both floors; a 19 km2 loop or a 20px-square loop does not', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  const minArea = Number(interactionSource.match(/const MIN_AREA_KM2 = (\d+);/)[1]);
+  const minDiagonal = Number(interactionSource.match(/const MIN_CLOSE_DIAGONAL_PX = (\d+);/)[1]);
+  assert.ok(500 >= minArea, 'a 500 km2 loop clears the area floor');
+  assert.ok(bboxDiagonal([[0, 0], [60, 0], [60, 60], [0, 60]]) >= minDiagonal, 'a 60px-square loop clears the screen floor');
+  assert.ok(19 < minArea, 'a 19 km2 loop sits under the area floor');
+  assert.ok(bboxDiagonal([[0, 0], [20, 0], [20, 20], [0, 20]]) < minDiagonal, 'a 20px-square loop sits under the screen floor');
 });

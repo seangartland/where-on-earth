@@ -52,6 +52,17 @@ function planarArea(points) {
   return Math.abs(points.reduce((sum, p, i) => sum + p[0] * points[(i + 1) % points.length][1] - points[(i + 1) % points.length][0] * p[1], 0) / 2);
 }
 
+// Screen-space bounding-box diagonal of a closed loop's points, used to
+// reject an accidental scribble at the snap point at any zoom level.
+export function bboxDiagonal(points) {
+  let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+  for (const [x, y] of points) {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  return Math.hypot(maxX - minX, maxY - minY);
+}
+
 export function repairLargestFace(points, vectors) {
   const crossing = firstSelfIntersection([...points, points[0]]);
   if (!crossing) return { points, vectors, repaired: false };
