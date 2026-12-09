@@ -24,7 +24,7 @@ test('small Draw pool is extent-only and keeps the main pool untouched', () => {
     'extent:lake-chad',
   ];
   const ids = new Set(small.targets.map((target) => target.id));
-  assert.equal(small.targets.length, 27);
+  assert.equal(small.targets.length, 29); // 27 + Great Smoky Mountains and Cornwall (wave 4, 2026-12-08)
   assert.ok(excluded.every((id) => !ids.has(id)));
   assert.ok(['extent:socotra', 'extent:shetland', 'extent:reunion'].every((id) => ids.has(id)));
   const mainIds = new Set(main.targets.map((target) => target.id));
