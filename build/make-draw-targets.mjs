@@ -174,6 +174,14 @@ const records = sourceRecords.map((record) => {
   if (processed.id === 'extent:mauritius') {
     return { ...processed, eligible: false, exclusion: 'duplicates country:Mauritius' };
   }
+  // Denmark's country record is Greenland's outline (the record
+  // combines the kingdom and Greenland is 97 percent of it; Greenland
+  // is its own target since 2026-12-08), so Denmark stays out of the
+  // Draw pools until Draw v2 builds it from its own pieces (Sean,
+  // 2026-12-08).
+  if (processed.id === 'country:Denmark') {
+    return { ...processed, eligible: false, exclusion: 'outline is Greenland; Denmark proper arrives with Draw v2' };
+  }
   return processed;
 });
 const targets = records.filter((record) => record.eligible);
