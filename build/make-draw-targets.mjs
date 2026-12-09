@@ -36,6 +36,14 @@ const SMALL_POOL_EXCLUDED_IDS = new Set([
   'extent:jeju',
   'extent:lake-chad',
 ]);
+const MULTIPART_QUARANTINE_IDS = new Set([
+  'country:Indonesia',
+  'country:Philippines',
+  'country:Malaysia',
+  'country:New Zealand',
+  'state:nunavut',
+  'state:newfoundland-and-labrador',
+]);
 const DISPLAY_NAME_OVERRIDES = {
   'country:Georgia': 'Republic of Georgia',
   'state:georgia': 'Georgia, USA',
@@ -181,6 +189,16 @@ const records = sourceRecords.map((record) => {
   // 2026-12-08).
   if (processed.id === 'country:Denmark') {
     return { ...processed, eligible: false, exclusion: 'outline is Greenland; Denmark proper arrives with Draw v2' };
+  }
+  // Quarantined until Draw v2 (Sean, 2026-12-08): the scored outline
+  // is a minority of the place, or the wrong piece entirely, so the
+  // target misrepresents it today. Indonesia scores Kalimantan only
+  // (28 percent), the Philippines Luzon only (36), Malaysia scores
+  // East Malaysia instead of the peninsula, New Zealand the South
+  // Island only (56), Nunavut the mainland only (42), and
+  // Newfoundland and Labrador scores Labrador, not the island.
+  if (MULTIPART_QUARANTINE_IDS.has(processed.id)) {
+    return { ...processed, eligible: false, exclusion: 'scored outline misrepresents the place; quarantined until Draw v2' };
   }
   return processed;
 });
