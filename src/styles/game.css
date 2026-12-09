@@ -992,6 +992,18 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .home-panels #play-button .panel-slice { left: 0; width: 100%; object-position: 50% 42%; }
 .home-panels #play-button .mode-name { font-size: 23px; }
 .home-panels #play-button .mode-desc { min-height: 0; }
+.daily-split { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; height: 158px; overflow: hidden; border: 1px solid rgba(224,243,255,.46); border-radius: 20px; background: rgba(5,19,48,.38); box-shadow: 0 10px 26px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.30); }
+.daily-split__half { position: relative; display: block; min-width: 0; overflow: hidden; color: var(--ink-hi); text-decoration: none; touch-action: manipulation; }
+.daily-split__half + .daily-split__half { border-left: 1px solid rgba(224,243,255,.58); }
+.daily-split__half:focus-visible { z-index: 2; outline: 2px solid #67e8ff; outline-offset: -2px; }
+.daily-split__half:active { transform: scale(.98); }
+.daily-split__visual { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 48% 28%, rgba(64,152,194,.45), transparent 47%), linear-gradient(145deg, rgba(7,33,74,.8), rgba(27,9,41,.68)); }
+.daily-split__sketch .daily-split__visual { background: radial-gradient(circle at 45% 25%, rgba(77,145,187,.42), transparent 48%), linear-gradient(145deg, rgba(31,17,67,.8), rgba(7,27,61,.72)); }
+.daily-split__visual svg { width: 146px; height: auto; filter: drop-shadow(0 7px 8px rgba(0,0,0,.42)); }
+.daily-split__visual img.daily-split__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.daily-split__info { position: absolute; right: 0; bottom: 0; left: 0; display: grid; gap: 2px; padding: 28px 11px 12px; background: linear-gradient(180deg, transparent, rgba(2,5,12,.9) 60%); text-shadow: 0 2px 5px rgba(0,0,0,.94); }
+.daily-split__info b { font-size: 18px; line-height: 1.1; }.daily-split__info small { min-height: 1.2em; color: rgba(236,247,255,.8); font-size: 11px; font-weight: 650; line-height: 1.2; white-space: nowrap; }
+.daily-split__streak { position: absolute; z-index: 2; top: 9px; left: 50%; margin: 0; padding: 4px 8px; transform: translateX(-50%); border: 1px solid rgba(255,230,164,.52); border-radius: 999px; background: rgba(3,12,30,.7); color: #ffe6a4; font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
 .home-panels #pack-button { grid-column: 1; grid-row: 2; height: auto; }
 .home-panels #survival-hub-button { grid-column: 1; grid-row: 3; height: auto; }
 /* Stacking breaks the old side-by-side slice offset math (it assumed two
@@ -1009,6 +1021,7 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 @media (max-height: 720px) {
   .start-screen .home-panels { margin-top: 16px; }
   .home-panels #play-button { height: 140px; }
+  .daily-split { height: 140px; }
 }
 
 /* The fold (Sean, 2026-12-06): the traveler identity lives at the top of the
