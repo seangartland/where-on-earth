@@ -1,96 +1,15 @@
 // Daily Sketch selection and session persistence. Selection has no DOM
 // dependency: it must be identical on every device for a given date.
-import { dayNumber, hashSeed, randomFrom } from '../daily.js';
 import { formatDailyDate, localDateKey, SKETCH_SHARE_LINE } from '../core/format.js';
 import { recordSketchProgressionAward } from './sketch-awards.js';
 
-export const DRAW_SEED_VERSION = 'draw-v1';
-// The worker's daily_draw_sessions storage validates seedVersion as an
-// integer (used only to detect a pool deploy mid-session); it is unrelated
-// to DRAW_SEED_VERSION, which seeds the deterministic selection shuffle.
+// The worker validates this integer with each saved Sketch session.
 export const DAILY_DRAW_SESSION_VERSION = 1;
 export const DAILY_DRAW_ROUNDS = 5;
 export const DAILY_DRAW_POINT_LIMIT = 800;
-const RECENT_DAYS = 29;
 const DRAW_SESSION_KEY = 'where-on-earth-daily-draw-v1';
 const DRAW_LAST_SAVE_KEY = 'where-on-earth-daily-draw-last-save-v1';
 
-function eligible(target) { return Boolean(target?.id) && target.eligible !== false; }
-function isState(target) { return target?.source === 'state' || /^state:US[-:]/.test(target?.id || ''); }
-
-// Match the Pin Daily's one stable seeded shuffle. Do not random-sort: that
-// is not deterministic across engines.
-export function dailyDrawQueue(targets, seedVersion = DRAW_SEED_VERSION) {
-  const queue = targets.filter(eligible).slice();
-  const random = randomFrom(hashSeed(`draw-pool-${seedVersion}`));
-  for (let i = queue.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [queue[i], queue[j]] = [queue[j], queue[i]];
-  }
-  return queue;
-}
-
-function picksForDay(queue, day, recentIds) {
-  if (!queue.length) return [];
-  const start = ((DAILY_DRAW_ROUNDS * day % queue.length) + queue.length) % queue.length;
-  const result = [];
-  let cursor = start;
-  let stateUsed = false;
-  for (let slot = 0; slot < DAILY_DRAW_ROUNDS; slot++) {
-    let pick = null;
-    for (let offset = 0; offset < queue.length; offset++) {
-      const item = queue[(cursor + offset) % queue.length];
-      if (recentIds.has(item.id) || result.some((chosen) => chosen.id === item.id) || (stateUsed && isState(item))) continue;
-      pick = item; cursor = (cursor + offset + 1) % queue.length; break;
-    }
-    // Same Daily fallback: shrink the historical exclusion, never duplicate a
-    // target inside the five-round session.
-    if (!pick) {
-      for (let offset = 0; offset < queue.length; offset++) {
-        const item = queue[(cursor + offset) % queue.length];
-        if (result.some((chosen) => chosen.id === item.id) || (stateUsed && isState(item))) continue;
-        pick = item; cursor = (cursor + offset + 1) % queue.length; break;
-      }
-    }
-    if (!pick) break;
-    result.push(pick);
-    stateUsed ||= isState(pick);
-  }
-  return result;
-}
-
-export function dailyDrawTargets(date, targets, seedVersion = DRAW_SEED_VERSION, servedIds = []) {
-  const queue = dailyDrawQueue(targets, seedVersion);
-  const currentDay = dayNumber(date);
-  const served = new Set(servedIds);
-  if (currentDay < 0) return picksForDay(queue, currentDay, served);
-  const history = [];
-  for (let day = 0; day < currentDay; day++) {
-    const recentIds = new Set(history.flatMap((picks) => picks.map((item) => item.id)));
-    history.push(picksForDay(queue, day, recentIds));
-    if (history.length > RECENT_DAYS) history.shift();
-  }
-  return picksForDay(queue, currentDay, new Set([...history.flatMap((picks) => picks.map((item) => item.id)), ...served]));
-}
-
-export function dailyDrawIds(date, targets, seedVersion = DRAW_SEED_VERSION, servedIds = []) {
-  return dailyDrawTargets(date, targets, seedVersion, servedIds).map((target) => target.id);
-}
-
-// A stored session can name a target that has since left the pool (a
-// quarantined extent, for example). Heal it by dealing the day's own picks
-// into the missing slots, in order, and report which slots changed so the
-// caller can drop rounds played against the removed targets. Returns null
-// when every stored id is still in the pool.
-export function healSessionTargetIds(storedIds, targets, date, servedIds = []) {
-  const inPool = new Set(targets.map((target) => target.id));
-  if (storedIds.every((id) => inPool.has(id))) return null;
-  const kept = new Set(storedIds.filter((id) => inPool.has(id)));
-  const substitutes = dailyDrawIds(date, targets, DRAW_SEED_VERSION, servedIds).filter((id) => !kept.has(id));
-  const ids = storedIds.map((id) => (inPool.has(id) ? id : substitutes.shift()));
-  const replacedSlots = storedIds.flatMap((id, slot) => (ids[slot] === id ? [] : [slot]));
-  return { ids, replacedSlots };
-}
 
 export function normalizeDrawing(points) {
   if (!Array.isArray(points)) return [];
@@ -187,43 +106,6 @@ export function resetDailySketchIfRequested(date, search = globalThis.location?.
   return true;
 }
 
-function recentServedIds(date) {
-  const end = new Date(`${date}T12:00:00`);
-  const sessions = localSessions();
-  const ids = [];
-  for (let offset = 1; offset <= RECENT_DAYS; offset++) {
-    const prior = new Date(end); prior.setDate(end.getDate() - offset);
-    const session = sessions[prior.toISOString().slice(0, 10)];
-    if (session?.startedAt || session?.started_at) ids.push(...(session.targetIds || session.targets || []));
-  }
-  return ids;
-}
-
-// Every target any account was served in the 29 days before `date`, from
-// the worker. Local history alone misses days this device skipped, and the
-// replay in dailyDrawTargets misses days dealt from an older pool; either
-// gap lets two players' picks for the same date diverge. Cached per date
-// for the page session; a failed or slow fetch is not cached and yields [].
-const sharedServedByDate = new Map();
-
-export async function fetchSharedServedIds(date) {
-  if (sharedServedByDate.has(date)) return sharedServedByDate.get(date);
-  const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
-  const token = readSession()?.sessionToken;
-  if (!token) return [];
-  const response = await api(`/v1/daily/draw/recent-served?${new URLSearchParams({ date })}`, { token, timeoutMs: 3000 });
-  const ids = Array.isArray(response?.targetIds) ? response.targetIds.filter((id) => typeof id === 'string') : [];
-  sharedServedByDate.set(date, ids);
-  return ids;
-}
-
-// The served set Sketch deals against: this device's own history merged with
-// the shared history. Falls back to local-only rather than blocking play.
-export async function sketchServedIds(date, fetchShared = fetchSharedServedIds) {
-  let shared = [];
-  try { shared = (await fetchShared(date)) || []; } catch { shared = []; }
-  return [...new Set([...recentServedIds(date), ...shared])];
-}
 
 export function saveLocalSession(session) {
   if (!session?.date) return session;
@@ -231,7 +113,11 @@ export function saveLocalSession(session) {
     const sessions = localSessions();
     // Another surface can save while this one is open. Keep every persisted
     // round from that newer record instead of replacing it with this stale one.
-    const saved = mergeSessions(sessions[session.date], session);
+    const prior = sessions[session.date];
+    // A different deal never merges: the incoming session is on the server
+    // row, the prior one is a stale deal and its rounds must not come back.
+    const saved = prior?.targetIds?.join('\u0000') === session.targetIds?.join('\u0000') || !prior
+      ? mergeSessions(prior, session) : session;
     if (session.syncPending) saved.syncPending = true;
     else delete saved.syncPending;
     sessions[session.date] = saved;
@@ -335,11 +221,6 @@ export async function saveDailyDrawSession(session) {
       if (response?.newBestTargets) merged.newBestTargets = [...new Set([...(merged.newBestTargets || []), ...response.newBestTargets])];
       return merged;
     } catch (error) {
-      // A concurrent first open established a different canonical day. Its
-      // ids are safe to adopt before any round has been drawn.
-      if (error?.code === 'DRAW_SESSION_LOCKED' && error?.data?.session?.targetIds) {
-        return saveLocalSession(withSyncPending(error.data.session, false));
-      }
       recordSketchSave(session?.date, 'failed', saveFailureNote(error));
       return saveLocalSession(withSyncPending(session, true));
     }
@@ -368,23 +249,23 @@ export async function fetchCanonicalDrawIds(date) {
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {
   resetDailySketchIfRequested(date);
+  // The canonical endpoint is the sole dealer. Do this before reading a
+  // session so an offline open cannot resurrect or create a local deal.
+  const canonicalIds = await fetchCanonicalDrawIds(date);
+  if (!canonicalIds) throw new Error('Sketch is unavailable for this date');
   let stored = await getDailyDrawSession(date);
+  const storedIds = stored?.targetIds || stored?.targets;
+  // A local or remote session for a different deal is untrusted. Replacing
+  // it drops its rounds, including completed stale sessions, before play.
+  if (storedIds?.join('\u0000') !== canonicalIds.join('\u0000')) {
+    stored = null;
+    try { const all = localSessions(); delete all[date]; localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(all)); } catch {}
+  }
   // A completed day opened again is a review, not a finish: onResults below
   // must not re-save, re-award a postcard, or re-advance the streak.
   const alreadyComplete = Boolean(stored?.completedAt || stored?.completed_at || stored?.complete);
   const byId = new Map(targets.map((target) => [target.id, target]));
-  const storedIds = stored?.targetIds || stored?.targets;
-  let canonicalIds = null;
-  if (!storedIds) {
-    try { canonicalIds = await fetchCanonicalDrawIds(date); } catch { /* Seed locally when offline. */ }
-  }
-  let ids = storedIds || canonicalIds || dailyDrawIds(date, targets, DRAW_SEED_VERSION, await sketchServedIds(date));
-  // Only an unfinished session heals. A completed day stands as played,
-  // even if one of its targets later leaves the pool.
-  const unfinished = stored && !stored.completedAt && !stored.completed_at && !stored.complete;
-  const healed = unfinished && ids.some((id) => !byId.has(id))
-    ? healSessionTargetIds(ids, targets, date, await sketchServedIds(date)) : null;
-  if (healed) ids = healed.ids;
+  const ids = canonicalIds;
   let session = stored || {
     date,
     seedVersion: DAILY_DRAW_SESSION_VERSION,
@@ -392,20 +273,10 @@ export async function openDailySketch({ date, targets }) {
     rounds: [],
     startedAt: new Date().toISOString(),
   };
-  if (healed) {
-    const dropped = new Set(healed.replacedSlots);
-    session = {
-      ...session,
-      targetIds: ids,
-      rounds: (session.rounds || []).filter((round) => !dropped.has(Number(round.slot))),
-    };
-  }
-  session = await syncDailySketchOnOpen(session, !stored || healed || session.syncPending);
-  // A simultaneous first writer may lose the canonical insert. The worker
-  // returns the winning ids, which we adopt before the player can draw.
-  if (!stored && session?.targetIds?.join('\u0000') !== ids.join('\u0000')) ids = session.targetIds;
-  const selected = ids.map((id) => byId.get(id)).filter(Boolean);
-  if (selected.length !== DAILY_DRAW_ROUNDS) throw new Error('Sketch targets are unavailable');
+  session = await syncDailySketchOnOpen(session, !stored || session.syncPending);
+  const missing = ids.find((id) => !byId.has(id));
+  if (missing) throw new Error(`Sketch target is unavailable: ${missing}`);
+  const selected = ids.map((id) => byId.get(id));
   let friendsPromise = null;
   const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
   const { startDailyDrawSession } = await import('./draw-mode.js');

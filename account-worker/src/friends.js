@@ -13,6 +13,9 @@ const LOCATION_PATTERN = /^[a-z0-9-]{1,80}$/;
 const DRAW_TARGET_PATTERN = /^(country|state|extent):[^\u0000-\u001f\u007f]{1,80}$/;
 const DEVICE_PATTERN = /^dev_[A-Za-z0-9_-]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const DRAW_TARGETS_URL = 'https://where-on.earth/assets/draw-targets.json';
+const DRAW_POOL_CACHE_MS = 5 * 60 * 1000;
+let drawPoolCache = null;
 
 const SHARE_CARD_IMAGE = 'https://where-on.earth/assets/og-v4.jpg';
 const GAME_URL = 'https://where-on.earth/';
@@ -53,6 +56,61 @@ function validDate(value, now) {
     && utcDateAt(parsed) === value
     && value >= utcDateAt(now - 36 * HOUR)
     && value <= utcDateAt(now + 14 * HOUR);
+}
+
+function drawState(target) { return target?.source === 'state' || /^state:US[-:]/.test(target?.id || ''); }
+
+function drawRandom(seed) {
+  let value = 2166136261;
+  for (const char of seed) { value ^= char.charCodeAt(0); value = Math.imul(value, 16777619); }
+  return () => {
+    value |= 0; value = (value + 0x6d2b79f5) | 0;
+    let next = Math.imul(value ^ (value >>> 15), 1 | value);
+    next = (next + Math.imul(next ^ (next >>> 7), 61 | next)) ^ next;
+    return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+async function currentDrawPool(env) {
+  const now = Date.now();
+  if (drawPoolCache && now - drawPoolCache.at < DRAW_POOL_CACHE_MS) return drawPoolCache.targets;
+  const response = await fetch(env.DRAW_TARGETS_URL || DRAW_TARGETS_URL);
+  if (!response.ok) throw new Error('draw pool unavailable');
+  const payload = await response.json();
+  const targets = (Array.isArray(payload?.targets) ? payload.targets : []).filter((target) =>
+    typeof target?.id === 'string' && target.eligible !== false);
+  if (targets.length < 5) throw new Error('draw pool is too small');
+  drawPoolCache = { at: now, targets };
+  return targets;
+}
+
+function dealDrawTargets(date, targets, recentIds) {
+  const queue = targets.slice(); const random = drawRandom(`sketch:${date}`);
+  for (let index = queue.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1)); [queue[index], queue[swap]] = [queue[swap], queue[index]];
+  }
+  const ids = []; let stateUsed = false;
+  for (const target of queue) {
+    if (recentIds.has(target.id) || ids.includes(target.id) || (stateUsed && drawState(target))) continue;
+    ids.push(target.id); stateUsed ||= drawState(target);
+    if (ids.length === 5) return ids;
+  }
+  throw new Error('draw pool cannot satisfy constraints');
+}
+
+async function canonicalDrawTargets(env, date, now = Date.now()) {
+  const found = await env.DB.prepare('SELECT target_ids FROM daily_draw_canonical_days WHERE local_date = ?').bind(date).first();
+  if (found) return JSON.parse(found.target_ids);
+  // A missing old row is deliberately not recreated from a newer pool.
+  if (date < utcDateAt(now)) return null;
+  const rows = await env.DB.prepare(`SELECT target_ids FROM daily_draw_canonical_days
+    WHERE local_date < ? ORDER BY local_date DESC LIMIT 29`).bind(date).all();
+  const recentIds = new Set((rows.results || []).flatMap((row) => JSON.parse(row.target_ids)));
+  const ids = dealDrawTargets(date, await currentDrawPool(env), recentIds);
+  await env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_canonical_days
+    (local_date, target_ids, created_at) VALUES (?, ?, ?)`).bind(date, JSON.stringify(ids), now).run();
+  const winner = await env.DB.prepare('SELECT target_ids FROM daily_draw_canonical_days WHERE local_date = ?').bind(date).first();
+  return JSON.parse(winner.target_ids);
 }
 
 function finiteInteger(value, min, max) {
@@ -258,8 +316,8 @@ function validDrawTargets(value) {
 export async function getCanonicalDrawTargets(request, env) {
   const date = new URL(request.url).searchParams.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
-  const row = await env.DB.prepare('SELECT target_ids FROM daily_draw_canonical_days WHERE local_date = ?').bind(date).first();
-  return json({ date, targetIds: row ? JSON.parse(row.target_ids) : null });
+  try { return json({ date, targetIds: await canonicalDrawTargets(env, date) }); }
+  catch { return json({ code: 'DRAW_UNAVAILABLE' }, 503); }
 }
 
 function normalizeDrawRound(value) {
@@ -293,20 +351,11 @@ async function writeDrawSession(request, env, id) {
   }
   const existing = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
     FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, input.date).first();
-  // Existing personal sessions always win for that player. For a new
-  // session, INSERT OR IGNORE makes concurrent first opens converge. Re-read after
-  // the insert so the losing request adopts the winner rather than writing a
-  // divergent personal session.
-  if (!existing) {
-    await env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_canonical_days
-      (local_date, target_ids, created_at) VALUES (?, ?, ?)`)
-      .bind(input.date, JSON.stringify(input.targetIds), now).run();
-    const canonical = await env.DB.prepare('SELECT target_ids FROM daily_draw_canonical_days WHERE local_date = ?').bind(input.date).first();
-    if (canonical.target_ids !== JSON.stringify(input.targetIds)) {
-      return json({ code: 'DRAW_SESSION_LOCKED', session: {
-        date: input.date, targetIds: JSON.parse(canonical.target_ids), rounds: [], startedAt: now,
-      } }, 409);
-    }
+  const canonicalIds = await canonicalDrawTargets(env, input.date, now);
+  if (!canonicalIds || JSON.stringify(canonicalIds) !== JSON.stringify(input.targetIds)) {
+    return json({ code: 'DRAW_SESSION_LOCKED', session: {
+      date: input.date, targetIds: canonicalIds || [], rounds: [], startedAt: now,
+    } }, 409);
   }
   await profile(env, id);
   if (existing && (existing.seed_version !== input.seedVersion || existing.target_ids !== JSON.stringify(input.targetIds))) {
@@ -328,9 +377,6 @@ async function writeDrawSession(request, env, id) {
         completed_at = excluded.completed_at`)
       .bind(id, input.date, input.seedVersion, JSON.stringify(targets), JSON.stringify(rounds), total,
         existing?.started_at || now, completedAt),
-    env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_served
-      (account_id, local_date, target_ids, created_at) VALUES (?, ?, ?, ?)`)
-      .bind(id, input.date, JSON.stringify(targets), now),
   ];
   if (completedAt && !existing?.completed_at) {
     statements.push(env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_completions
@@ -414,21 +460,6 @@ async function getFriendDrawRound(request, env, id) {
 async function friendOutlineId(env, friendId) {
   const loadout = await env.DB.prepare('SELECT outline_id FROM profile_loadouts WHERE account_id = ?').bind(friendId).first();
   return normalizeOutlineId(loadout?.outline_id);
-}
-
-// Every target any account was served in the 29 local days before `date`.
-// Sketch dealing excludes these so a pool change or a skipped day cannot
-// make two players' picks for the same date diverge.
-const DRAW_RECENT_DAYS = 29;
-
-async function getRecentServedDraws(request, env) {
-  const date = new URL(request.url).searchParams.get('date');
-  if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
-  const day = Date.parse(`${date}T00:00:00.000Z`);
-  const rows = await env.DB.prepare(`SELECT DISTINCT target_ids FROM daily_draw_served
-    WHERE local_date >= ? AND local_date < ?`).bind(utcDateAt(day - DRAW_RECENT_DAYS * 24 * HOUR), date).all();
-  const ids = new Set((rows.results || []).flatMap((row) => JSON.parse(row.target_ids)));
-  return json({ date, targetIds: [...ids].sort() });
 }
 
 const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.target_ids, s.rounds, s.total, s.completed_at,
@@ -727,7 +758,6 @@ export async function handleFriends(request, env, auth) {
   if (pathname === '/v1/daily/draw/sessions' && request.method === 'GET') return listDrawSessions(env, id);
   if (pathname === '/v1/daily/draw/friend-round' && request.method === 'GET') return getFriendDrawRound(request, env, id);
   if (pathname === '/v1/daily/draw/friends' && request.method === 'GET') return getDailyDrawFriends(request, env, id);
-  if (pathname === '/v1/daily/draw/recent-served' && request.method === 'GET') return getRecentServedDraws(request, env);
   if (pathname === '/v1/progression' && request.method === 'GET') return getProgression(request, env, id);
   if (pathname === '/v1/progression/friend' && request.method === 'GET') return getFriendProgression(request, env, id);
   if (pathname === '/v1/progression/loadout' && request.method === 'POST') return updateLoadout(request, env, id);

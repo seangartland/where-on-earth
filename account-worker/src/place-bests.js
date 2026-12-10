@@ -128,7 +128,6 @@ export function pruneCutoffDate(nowMs) {
 
 export async function pruneDailyDrawSessions(env, nowMs = Date.now()) {
   const cutoff = pruneCutoffDate(nowMs);
-  const servedCutoff = utcDate(nowMs - 31 * DAY);
   let captured = 0;
   let deleted = 0;
   // Phase 1: capture durable state from rows about to be pruned.
@@ -140,9 +139,6 @@ export async function pruneDailyDrawSessions(env, nowMs = Date.now()) {
     if (!batch.length) break;
     const statements = [];
     for (const row of batch) {
-      statements.push(env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_served
-        (account_id, local_date, target_ids, created_at) VALUES (?, ?, ?, ?)`)
-        .bind(row.account_id, row.local_date, row.target_ids, nowMs));
       if (row.completed_at) {
         statements.push(env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_completions
           (account_id, local_date, total, completed_at) VALUES (?, ?, ?, ?)`)
@@ -173,7 +169,5 @@ export async function pruneDailyDrawSessions(env, nowMs = Date.now()) {
     deleted += Number(result.meta?.changes) || 0;
     if (batch.length < 100) break;
   }
-  // Phase 3: served retention (ids only; never prune completions).
-  await env.DB.prepare('DELETE FROM daily_draw_served WHERE local_date < ?').bind(servedCutoff).run();
-  return { cutoff, servedCutoff, captured, deleted };
+  return { cutoff, captured, deleted };
 }

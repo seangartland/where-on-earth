@@ -229,7 +229,9 @@ const records = sourceRecords.map((record) => {
   }
   return processed;
 });
-const targets = records.filter((record) => record.eligible);
+// Keep quarantined geometry in the shipped pool. Canonical dealing filters
+// eligible:false, while old canonical rows can still render their outline.
+const targets = records;
 const rejected = records.filter((record) => !record.eligible);
 const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
 const previousTargets = previous?.targets || [];
