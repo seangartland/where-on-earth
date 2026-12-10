@@ -21,6 +21,7 @@ import { bannerId } from '../account/banners.js';
 import { renderXpBar, rewardLabel } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
 import { extentPostcardFor } from './extent-postcards.js';
+import { placeBestLine } from '../game/place-best.js';
 import { mountSketchGallery } from './daily-sketch-gallery.js';
 import { achievementBadgeSvg, achievementModalViewModel, isSecretHidden } from './achievement-badges.mjs';
 
@@ -102,6 +103,7 @@ function buildPassportEntry(item, age) {
     // their place in the recency order (and to the very end if that was capped).
     recency: meta.t ?? (age?.has(item.id) ? age.get(item.id) : -1),
     continent: host.continentOf(item),
+    sketchBest: meta.sb,
   };
 }
 
@@ -1165,6 +1167,9 @@ function fillPostcard(entry) {
   ppdEls.country.hidden = !ppdEls.country.textContent;
   ppdEls.fact.textContent = item.fact || '';
   ppdEls.fact.hidden = !item.fact;
+  const bestLine = extentCard ? placeBestLine(entry.sketchBest) : '';
+  ppdEls.best.hidden = !bestLine;
+  ppdEls.best.textContent = bestLine;
   ppdEls.addrName.textContent = item.short || '';
   ppdEls.addrCountry.textContent = `${entry.country || ''}${flag ? ` ${flag}` : ''}`.trim();
   ppdEls.addrCountry.hidden = !ppdEls.addrCountry.textContent;
@@ -1770,6 +1775,7 @@ export function initPassport(main) {
           </div>
           <div class="ppd-face ppd-face-back pc-back" data-ppd="back">
             <p class="pc-fact" data-ppd="fact"></p>
+            <p class="ppd-best" data-ppd="best" hidden></p>
             <div class="pc-divider"></div>
             <div class="pc-right">
               <div class="pc-addr">

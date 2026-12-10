@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { computeFlagshipMetric, decideFlagship, evaluateFlagshipWeekly, readFlagshipConfig, trailingWindow } from '../src/flagship.js';
 
-function fakeEnv({ completions = [], sessions = [], configRow = null } = {}) {
+function fakeEnv({ completions = [], drawCompletions = [], configRow = null } = {}) {
   const writes = [];
   return {
     writes,
@@ -14,15 +14,13 @@ function fakeEnv({ completions = [], sessions = [], configRow = null } = {}) {
             first: async () => ({ n: completions.filter((date) => date >= start && date < end).length }),
           }) };
         }
-        if (sql.includes('SELECT COUNT(*) AS n FROM daily_draw_sessions')) {
+        if (sql.includes('FROM daily_draw_completions') && sql.includes('COUNT(*)')) {
           return { bind: (start, end) => ({
-            first: async () => ({
-              n: sessions.filter((s) => s.completed && s.date >= start && s.date < end).length,
-            }),
+            first: async () => ({ n: drawCompletions.filter((date) => date >= start && date < end).length }),
           }) };
         }
-        if (sql.includes('SELECT MIN(local_date)')) {
-          return { first: async () => ({ first: sessions.length ? sessions.map((s) => s.date).sort()[0] : null }) };
+        if (sql.includes('SELECT MIN(local_date) AS first FROM daily_draw_completions')) {
+          return { first: async () => ({ first: drawCompletions.length ? [...drawCompletions].sort()[0] : null }) };
         }
         if (sql.startsWith('SELECT flagship, evaluated_date')) {
           return { first: async () => configRow };
@@ -75,11 +73,7 @@ test('missing config falls back to Pin', async () => {
 test('computeFlagshipMetric counts only completed Sketch sessions and completions within the window', async () => {
   const env = fakeEnv({
     completions: ['2026-12-01', '2026-12-10', '2026-11-20'],
-    sessions: [
-      { date: '2026-12-02', completed: true },
-      { date: '2026-12-03', completed: false },
-      { date: '2026-11-01', completed: true },
-    ],
+    drawCompletions: ['2026-12-02', '2026-11-01'],
   });
   const now = Date.parse('2026-12-15T12:00:00.000Z');
   const metric = await computeFlagshipMetric(env, now);
@@ -91,7 +85,7 @@ test('computeFlagshipMetric counts only completed Sketch sessions and completion
 
 test('the weekly job only evaluates and writes on Monday UTC; other days are a no-op', async () => {
   const configRow = { flagship: 'pin', evaluated_date: '2026-12-07', pin_sessions: 50, sketch_sessions: 10, updated_at: 1 };
-  const env = fakeEnv({ configRow, sessions: [{ date: '2026-10-01', completed: true }] });
+  const env = fakeEnv({ configRow, drawCompletions: ['2026-10-01'] });
   // 2026-12-08 is a Tuesday UTC.
   const tuesday = Date.parse('2026-12-08T09:00:00.000Z');
   const unchanged = await evaluateFlagshipWeekly(env, tuesday);

@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth';
 import { bearer, emailOTP } from 'better-auth/plugins';
 import { createSender } from './sender.js';
 import { evaluateFlagshipWeekly, readFlagshipConfig } from './flagship.js';
+import { pruneDailyDrawSessions } from './place-bests.js';
 import { handleFriends, inviteLandingPage } from './friends.js';
 import { getSync, postSync } from './sync.js';
 import { issueTransferCode, redeemTransferCode } from './transfer.js';
@@ -319,5 +320,6 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(evaluateFlagshipWeekly(env, event.scheduledTime));
+    ctx.waitUntil(pruneDailyDrawSessions(env, event.scheduledTime));
   },
 };

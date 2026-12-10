@@ -12,6 +12,7 @@ import { shareResult } from '../game/share.js';
 import { createDrawInkAssigner, mountDrawFriendChips, mountDrawFriendSummary } from './daily-draw-friends.js';
 import { streakText } from './daily-streak.js';
 import { sketchProgressionAwardFor } from './sketch-awards.js';
+import { placeBestLine } from '../game/place-best.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
@@ -80,6 +81,20 @@ function renderRoundScores(score, card = { components: ui.components, score: ui.
       + componentLine('Size', shown.size, '');
   }
   card.score.textContent = Number(score?.total) || 0;
+}
+
+function renderBestLine(target, line) {
+  if (!line) return;
+  const best = dailySession?.bestFor?.(target?.id);
+  const text = placeBestLine(best, { newBest: dailySession?.isNewBest?.(target?.id) });
+  line.hidden = !text;
+  line.textContent = text;
+}
+
+function refreshVisibleBest() {
+  const entry = resultsSlot === null ? results.at(-1) : results.find((result) => Number(result.slot) === resultsSlot);
+  if (!entry) return;
+  renderBestLine(entry.target, resultsSlot === null ? ui.best : ui.resultBestLine);
 }
 
 function renderRoundDrawing(targetRef, points, ink = null) {
@@ -189,6 +204,7 @@ function reveal(target, stroke) {
     });
     else saveAttempt(target, stroke, score);
     renderRoundScores(score);
+    renderBestLine(target, ui.best);
     ui.reveal.classList.remove('waiting'); ui.next.textContent = round === session.length ? 'See results' : 'Next round';
     mountRoundFriends(entry);
     },
@@ -249,6 +265,7 @@ function renderResultCard(entry, score, who = null) {
   ui.resultName.textContent = entry.target.name;
   ui.resultWhoName.textContent = who?.name || 'You';
   renderRoundScores(score, { components: ui.resultComponents, score: ui.resultWhoScore });
+  renderBestLine(entry.target, ui.resultBestLine);
 }
 
 // Switching rounds only paints: no onRound, no onResults, no save, streak,
@@ -312,12 +329,12 @@ export function initDrawMode(main) {
   host = main;
   ui = {
     entry: document.getElementById('draw-hub-entry'), smallEntry: document.getElementById('draw-small-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
-    score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), next: document.getElementById('draw-next'),
+    score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), best: document.getElementById('draw-best'), next: document.getElementById('draw-next'),
     results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'), resultLabel: document.getElementById('draw-result-label'),
     resultBest: document.getElementById('draw-result-best'), resultXp: document.getElementById('draw-result-xp'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'),
     revealFriends: document.getElementById('draw-reveal-friends'), resultFriends: document.getElementById('draw-result-friends'),
     resultRounds: document.getElementById('draw-result-rounds'), resultName: document.getElementById('draw-result-name'), resultWhoName: document.getElementById('draw-result-who-name'), resultWhoScore: document.getElementById('draw-result-who-score'),
-    resultComponents: document.getElementById('draw-result-components'), resultRoundFriends: document.getElementById('draw-result-round-friends'),
+    resultComponents: document.getElementById('draw-result-components'), resultBestLine: document.getElementById('draw-result-best-line'), resultRoundFriends: document.getElementById('draw-result-round-friends'),
     allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
@@ -351,6 +368,7 @@ export function initDrawMode(main) {
     ui.resultXp.hidden = false;
     ui.resultXp.textContent = `+${award.total} XP`;
   });
+  window.addEventListener('sketch-place-bests', refreshVisibleBest);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !ui.explainer.hidden) {
       event.preventDefault();
@@ -374,6 +392,7 @@ export function initDrawMode(main) {
 export function startDailyDrawSession(targets, hooks = {}) {
   if (!Array.isArray(targets) || targets.length !== 5) return false;
   dailySession = hooks;
+  dailySession.onBests = refreshVisibleBest;
   resultsSlot = null;
   session = targets;
   results = hooks.results || [];

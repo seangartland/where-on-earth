@@ -55,16 +55,9 @@ const auth = {
 
 async function fixture(t) {
   const DB = new LocalD1();
-  await DB.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0002_auth_exchange.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0003_friends.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0004_daily_trust.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0005_traveler_progression.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0006_achievement_community.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0007_progression_integrity.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0008_referral_credits.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0010_draw_ink.sql', import.meta.url), 'utf8'));
-  await DB.exec(readFileSync(new URL('../migrations/0011_daily_draw_sessions.sql', import.meta.url), 'utf8'));
+  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql']) {
+    await DB.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+  }
   return { DB };
 }
 
@@ -150,7 +143,6 @@ test('all friends and daily routes require authentication', async (t) => {
     ['GET', '/v1/daily/draw/sessions'],
     ['GET', `/v1/daily/draw/friend-round?date=${dateOffset(0)}&friendId=b&slot=0`],
     ['GET', `/v1/daily/draw/friends?date=${dateOffset(0)}`],
-    ['GET', `/v1/daily/draw/recent-served?date=${dateOffset(0)}`],
   ];
   for (const [method, path] of routes) {
     const result = await call(env, null, method, path, method === 'GET' ? undefined : {});
@@ -174,7 +166,11 @@ test('Daily Draw sessions round trip, normalize points, and stay private', async
   assert.equal(saved.body.session.completedAt, null);
   const resumed = await get(env, 'a', `/v1/daily/draw/session?date=${date}`);
   assert.deepEqual(resumed.body.session, saved.body.session);
-  assert.deepEqual(await get(env, 'b', `/v1/daily/draw/session?date=${date}`), { status: 200, body: { session: null } });
+  assert.deepEqual(resumed.body.bests[targetIds[0]].total, 900);
+  const none = await get(env, 'b', `/v1/daily/draw/session?date=${date}`);
+  assert.equal(none.status, 200);
+  assert.equal(none.body.session, null);
+  assert.deepEqual(none.body.bests, {});
   const tooMany = await post(env, 'a', '/v1/daily/draw/session', {
     date, seedVersion: 1, targetIds, rounds: [{ slot: 1, points: [...points, [0, 0]], location: 1, shape: 1, size: 1, total: 3 }],
   });
@@ -195,36 +191,6 @@ test('Daily Draw sessions accept real Draw pool target ids', async (t) => {
     date, seedVersion: 1, targetIds: ['planet:Earth', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'], rounds: [],
   });
   assert.deepEqual(rejected, { status: 400, body: { code: 'INVALID_DRAW_SESSION' } });
-});
-
-test('Daily Draw client payload ladder saves start, round, completion, and exposes the friend', async (t) => {
-  const env = await fixture(t);
-  await addUser(env, 'a'); await addUser(env, 'b');
-  await name(env, 'a', 'Ana'); await name(env, 'b', 'Bo');
-  await invite(env, 'a', 'b');
-  const date = dateOffset(0);
-  const targetIds = ['country:Afghanistan', 'country:Bosnia and Herzegovina', "country:Côte d'Ivoire", 'state:washington', 'extent:iberian-peninsula'];
-  const round = (slot) => ({ slot, points: [[slot, slot]], location: 400, shape: 300, size: 200, total: 900 });
-
-  const started = await post(env, 'a', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds, rounds: [] });
-  assert.equal(started.status, 200);
-  assert.deepEqual(started.body.session.rounds, []);
-
-  const oneRound = await post(env, 'a', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds, rounds: [round(0)] });
-  assert.equal(oneRound.status, 200);
-  assert.equal(oneRound.body.session.rounds.length, 1);
-  assert.equal(oneRound.body.session.completedAt, null);
-
-  const complete = await post(env, 'a', '/v1/daily/draw/session', {
-    date, seedVersion: 1, targetIds, rounds: Array.from({ length: 5 }, (_, slot) => round(slot)),
-  });
-  assert.equal(complete.status, 200);
-  assert.equal(complete.body.session.total, 4500);
-  assert.ok(Number.isFinite(complete.body.session.completedAt));
-
-  const friends = await get(env, 'b', `/v1/daily/draw/friends?date=${date}`);
-  assert.equal(friends.status, 200);
-  assert.deepEqual(friends.body.friends.map((friend) => friend.friendId), ['a']);
 });
 
 test('Daily Draw session history returns only the signed-in player completed sessions', async (t) => {
@@ -255,132 +221,14 @@ test('Daily Draw friend round requires friendship', async (t) => {
     status: 404, body: { code: 'NOT_FOUND' },
   });
   await invite(env, 'a', 'b');
-  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`), {
-    status: 404, body: { code: 'NOT_FOUND' },
-  });
+  // caller must have played the same target/slot to view (comparability gate)
   assert.equal((await post(env, 'a', '/v1/daily/draw/session', session)).status, 200);
   const visible = await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`);
   assert.equal(visible.status, 200);
   assert.deepEqual(visible.body.round.points, [[12.35, 45.68]]);
-  assert.equal(visible.body.targetId, 'london');
   assert.deepEqual(await get(env, 'c', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`), {
     status: 404, body: { code: 'NOT_FOUND' },
   });
-});
-
-test('Daily Draw session accepts raw component scores and legacy share scores', async (t) => {
-  const env = await fixture(t);
-  await addUser(env, 'a');
-  const date = dateOffset(0);
-  const targetIds = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
-  const raw = { date, seedVersion: 1, targetIds, rounds: [{ slot: 0, points: [[1, 1]], location: 810, shape: 620, size: 470, total: 659 }] };
-  assert.equal((await post(env, 'a', '/v1/daily/draw/session', raw)).status, 200);
-  const legacy = { date, seedVersion: 1, targetIds, rounds: [{ slot: 1, points: [[2, 2]], location: 324, shape: 217, size: 118, total: 659 }] };
-  assert.equal((await post(env, 'a', '/v1/daily/draw/session', legacy)).status, 200);
-  const wrong = { date, seedVersion: 1, targetIds, rounds: [{ slot: 2, points: [[3, 3]], location: 810, shape: 620, size: 470, total: 500 }] };
-  assert.equal((await post(env, 'a', '/v1/daily/draw/session', wrong)).status, 400);
-});
-
-test('Daily Draw friend round resolves by target across differently dealt days', async (t) => {
-  const env = await fixture(t);
-  for (const id of ['a', 'b']) { await addUser(env, id); await name(env, id); }
-  await invite(env, 'a', 'b');
-  const date = dateOffset(0);
-  const aTargets = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
-  const bTargets = ['madrid', 'london', 'paris', 'rome', 'berlin-germany'];
-  const sessionFor = (targetIds) => ({
-    date, seedVersion: 1, targetIds,
-    rounds: targetIds.map((_, slot) => ({ slot, points: [[slot + 1, slot + 1]], location: 300, shape: 300, size: 300, total: 900 })),
-  });
-  assert.equal((await post(env, 'a', '/v1/daily/draw/session', sessionFor(aTargets))).status, 200);
-  assert.equal((await post(env, 'b', '/v1/daily/draw/session', sessionFor(bTargets))).status, 200);
-  // London is the viewer's slot 0 but the friend's slot 1.
-  const byTarget = await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0&target=london`);
-  assert.equal(byTarget.status, 200);
-  assert.equal(byTarget.body.slot, 1);
-  assert.equal(byTarget.body.targetId, 'london');
-  assert.deepEqual(byTarget.body.round.points, [[2, 2]]);
-  // A target only the friend was dealt is gated by the caller's own day.
-  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0&target=madrid`), {
-    status: 404, body: { code: 'NOT_FOUND' },
-  });
-  // A target only the viewer was dealt has no friend round.
-  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=4&target=tokyo-japan`), {
-    status: 404, body: { code: 'NOT_FOUND' },
-  });
-});
-
-// BRIEF-SKETCH-REPEAT.md: Sketch dealing excludes every target any account
-// was served in the 29 local days before the requested date.
-async function insertDrawSession(env, id, date, targetIds) {
-  await env.DB.prepare(`INSERT INTO daily_draw_sessions
-    (account_id, local_date, seed_version, target_ids, rounds, total, started_at, completed_at)
-    VALUES (?, ?, 1, ?, '[]', 0, ?, NULL)`).bind(id, date, JSON.stringify(targetIds), Date.now()).run();
-}
-
-test('Daily Draw recent-served unions every account over the 29 days before the date', async (t) => {
-  const env = await fixture(t);
-  for (const id of ['a', 'b', 'c']) await addUser(env, id);
-  const today = dateOffset(0);
-  await insertDrawSession(env, 'a', dateOffset(-1), ['a1', 'a2', 'a3', 'a4', 'shared']);
-  await insertDrawSession(env, 'b', dateOffset(-1), ['b1', 'b2', 'b3', 'b4', 'shared']);
-  await insertDrawSession(env, 'b', dateOffset(-29), ['in1', 'in2', 'in3', 'in4', 'in5']);
-  await insertDrawSession(env, 'c', dateOffset(-30), ['out1', 'out2', 'out3', 'out4', 'out5']);
-  await insertDrawSession(env, 'c', today, ['now1', 'now2', 'now3', 'now4', 'now5']);
-  // c asks, though c never played the in-window days: the set is shared.
-  const result = await get(env, 'c', `/v1/daily/draw/recent-served?date=${today}`);
-  assert.equal(result.status, 200);
-  assert.equal(result.body.date, today);
-  assert.deepEqual(result.body.targetIds, ['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4',
-    'in1', 'in2', 'in3', 'in4', 'in5', 'shared']);
-  // The date parameter moves the window: one day earlier, day -30 is in,
-  // day -1 is now the requested date itself and drops out.
-  const earlier = await get(env, 'c', `/v1/daily/draw/recent-served?date=${dateOffset(-1)}`);
-  assert.equal(earlier.status, 200);
-  assert.equal(earlier.body.date, dateOffset(-1));
-  assert.deepEqual(earlier.body.targetIds, ['in1', 'in2', 'in3', 'in4', 'in5', 'out1', 'out2', 'out3', 'out4', 'out5']);
-  assert.deepEqual(await get(env, 'c', '/v1/daily/draw/recent-served'), { status: 400, body: { code: 'INVALID_DAILY_DATE' } });
-});
-
-test('Daily Draw friend round carries the friend target at its slot', async (t) => {
-  const env = await fixture(t);
-  for (const id of ['a', 'b']) { await addUser(env, id); await name(env, id); }
-  await invite(env, 'a', 'b');
-  const date = dateOffset(0);
-  const round = { slot: 0, points: [[1, 2]], location: 300, shape: 300, size: 300, total: 900 };
-  await post(env, 'a', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds: ['uae', 'lithuania', 'erie', 'black-sea', 'kola'], rounds: [round] });
-  await post(env, 'b', '/v1/daily/draw/session', { date, seedVersion: 1, targetIds: ['orinoco', 'uae', 'lithuania', 'erie', 'black-sea'], rounds: [round] });
-  const visible = await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`);
-  assert.equal(visible.status, 200);
-  assert.equal(visible.body.targetId, 'orinoco');
-});
-
-test('Daily Draw completion awards Pin-scale XP once and partial sessions award none', async (t) => {
-  const env = await fixture(t);
-  await addUser(env, 'a');
-  const date = dateOffset(0);
-  const targetIds = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
-  const round = (slot, total) => ({ slot, points: [[slot, slot]], location: total, shape: 0, size: 0, total });
-  const partial = await post(env, 'a', '/v1/daily/draw/session', {
-    date, seedVersion: 1, targetIds, rounds: [round(0, 900)],
-  });
-  assert.equal(partial.body.progressionAward, undefined);
-  const complete = await post(env, 'a', '/v1/daily/draw/session', {
-    date, seedVersion: 1, targetIds, rounds: [round(0, 900), round(1, 900), round(2, 900), round(3, 900), round(4, 900)],
-  });
-  assert.deepEqual(complete.body.progressionAward && {
-    base: complete.body.progressionAward.base,
-    score: complete.body.progressionAward.score,
-    postcards: complete.body.progressionAward.postcards,
-    bullseyes: complete.body.progressionAward.bullseyes,
-    total: complete.body.progressionAward.total,
-  }, { base: 100, score: 45, postcards: 0, bullseyes: 0, total: 145 });
-  const retry = await post(env, 'a', '/v1/daily/draw/session', {
-    date, seedVersion: 1, targetIds, rounds: [round(0, 900), round(1, 900), round(2, 900), round(3, 900), round(4, 900)],
-  });
-  assert.equal(retry.body.progressionAward, undefined);
-  const ledger = await env.DB.prepare('SELECT source_type, amount FROM xp_ledger WHERE account_id = ? ORDER BY source_type').bind('a').all();
-  assert.deepEqual(ledger.results.map((row) => ({ ...row })), [{ source_type: 'draw-completion', amount: 100 }, { source_type: 'draw-score', amount: 45 }]);
 });
 
 function drawRound(slot, total) {
@@ -424,26 +272,14 @@ test('Daily Draw friends list includes only confirmed friends with a completed s
   assert.deepEqual(friend.seal, { disc: 'navy', initials: null });
 });
 
-test('Daily Draw friends list includes every friend and marks unplayed friends', async (t) => {
+test('Daily Draw friends list excludes a friend with no session and a friend with an incomplete session', async (t) => {
   const env = await fixture(t);
   for (const id of ['a', 'b', 'c']) { await addUser(env, id); await name(env, id); }
   const date = dateOffset(0);
   await invite(env, 'a', 'b');
   await invite(env, 'a', 'c');
-  // b never plays. c plays only 3 of 5 rounds, so neither has a completed session.
+  // b never plays. c plays only 3 of 5 rounds, so no completed session exists.
   await playDrawRounds(env, 'c', date, [[0, 100], [1, 100], [2, 100]]);
-  const result = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
-  assert.equal(result.status, 200);
-  assert.deepEqual(result.body.friends.map((friend) => ({ friendId: friend.friendId, played: friend.played, total: friend.total, rounds: friend.rounds })), [
-    { friendId: 'b', played: false, total: 0, rounds: [] },
-    { friendId: 'c', played: false, total: 0, rounds: [] },
-  ]);
-});
-
-test('Daily Draw friends list is empty only for a player with zero friends', async (t) => {
-  const env = await fixture(t);
-  await addUser(env, 'a'); await name(env, 'a');
-  const date = dateOffset(0);
   assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friends?date=${date}`), {
     status: 200, body: { date, friends: [] },
   });

@@ -1,6 +1,7 @@
 import { dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
 import { DEFAULT_SEAL, levelForXp, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
+import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, readPlaceBest, readPlaceBests, sketchBestStatement } from './place-bests.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -292,19 +293,39 @@ async function writeDrawSession(request, env, id) {
   const rounds = [...merged.values()].sort((a, b) => a.slot - b.slot);
   const total = rounds.reduce((sum, round) => sum + round.total, 0);
   const completedAt = rounds.length === 5 ? (existing?.completed_at || now) : null;
-  await env.DB.prepare(`INSERT INTO daily_draw_sessions
-    (account_id, local_date, seed_version, target_ids, rounds, total, started_at, completed_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(account_id, local_date) DO UPDATE SET rounds = excluded.rounds, total = excluded.total,
-      completed_at = excluded.completed_at`)
-    .bind(id, input.date, input.seedVersion, JSON.stringify(input.targetIds), JSON.stringify(rounds), total,
-      existing?.started_at || now, completedAt).run();
+  const targets = input.targetIds;
+  const previousBests = await readPlaceBests(env, id, 'sketch', targets);
+  const newBestTargets = changedSketchBestTargets(targets, incoming, previousBests);
+  const statements = [
+    env.DB.prepare(`INSERT INTO daily_draw_sessions
+      (account_id, local_date, seed_version, target_ids, rounds, total, started_at, completed_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(account_id, local_date) DO UPDATE SET rounds = excluded.rounds, total = excluded.total,
+        completed_at = excluded.completed_at`)
+      .bind(id, input.date, input.seedVersion, JSON.stringify(targets), JSON.stringify(rounds), total,
+        existing?.started_at || now, completedAt),
+    env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_served
+      (account_id, local_date, target_ids, created_at) VALUES (?, ?, ?, ?)`)
+      .bind(id, input.date, JSON.stringify(targets), now),
+  ];
+  if (completedAt && !existing?.completed_at) {
+    statements.push(env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_completions
+      (account_id, local_date, total, completed_at) VALUES (?, ?, ?, ?)`)
+      .bind(id, input.date, total, completedAt));
+  }
+  for (const round of rounds) {
+    const targetId = targets[round.slot];
+    if (!targetId) continue;
+    statements.push(sketchBestStatement(env, id, targetId, normalizeSketchRound(round), input.date, round.slot, now));
+  }
+  await env.DB.batch(statements);
   const stored = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
     FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, input.date).first();
   const progressionAward = !existing?.completed_at && stored.completed_at
     ? await processDrawCompletion(env, id, input.date, stored.total, now)
     : null;
-  return json({ session: drawSessionShape(stored), ...(progressionAward ? { progressionAward } : {}) });
+  const bests = await readPlaceBests(env, id, 'sketch', targets);
+  return json({ session: drawSessionShape(stored), bests, newBestTargets, ...(progressionAward ? { progressionAward } : {}) });
 }
 
 async function getDrawSession(request, env, id) {
@@ -312,14 +333,21 @@ async function getDrawSession(request, env, id) {
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
   const row = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
     FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, date).first();
-  return json({ session: row ? drawSessionShape(row) : null });
+  const session = row ? drawSessionShape(row) : null;
+  const bests = session ? await readPlaceBests(env, id, 'sketch', session.targetIds) : {};
+  return json({ session, bests });
 }
 
 async function listDrawSessions(env, id) {
   const rows = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
     FROM daily_draw_sessions WHERE account_id = ? AND completed_at IS NOT NULL
     ORDER BY local_date DESC`).bind(id).all();
-  return json({ sessions: rows.results.map(drawSessionShape) });
+  const sessions = [];
+  for (const row of rows.results) {
+    const session = drawSessionShape(row);
+    sessions.push({ ...session, bests: await readPlaceBests(env, id, 'sketch', session.targetIds) });
+  }
+  return json({ sessions });
 }
 
 async function getFriendDrawRound(request, env, id) {
@@ -368,7 +396,7 @@ async function getRecentServedDraws(request, env) {
   const date = new URL(request.url).searchParams.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
   const day = Date.parse(`${date}T00:00:00.000Z`);
-  const rows = await env.DB.prepare(`SELECT DISTINCT target_ids FROM daily_draw_sessions
+  const rows = await env.DB.prepare(`SELECT DISTINCT target_ids FROM daily_draw_served
     WHERE local_date >= ? AND local_date < ?`).bind(utcDateAt(day - DRAW_RECENT_DAYS * 24 * HOUR), date).all();
   const ids = new Set((rows.results || []).flatMap((row) => JSON.parse(row.target_ids)));
   return json({ date, targetIds: [...ids].sort() });
@@ -575,20 +603,22 @@ async function submitGuess(request, env, id) {
       WHERE account_id = ? AND daily_date = ?
       GROUP BY account_id, daily_date HAVING COUNT(*) = 5 AND COUNT(DISTINCT slot) = 5`)
       .bind(now, id, input.date));
+    statements.push(pinBestStatement(env, id, input.date, input.slot, now));
   }
   if (statements.length) await env.DB.batch(statements);
   // This is intentionally after the canonical completion insert.  Every write
   // below is keyed by account/date, so retries and a second device are safe.
   const progressionAward = canonical ? await processCompletion(env, id, input.date, now) : null;
   if (canonical) await processReferralPayout(env, id, now);
-  if (!validLegacyGuess(input)) return json({ canonical: Boolean(canonical) });
+  const best = await readPlaceBest(env, id, 'pin', answer?.location_id || input.locationId);
+  if (!validLegacyGuess(input)) return json({ canonical: Boolean(canonical), ...(best ? { best } : {}) });
   const stored = await env.DB.prepare(`SELECT date, slot, location_id, lat, lng, submitted_at
     FROM daily_guesses WHERE account_id = ? AND date = ? AND location_id = ?`)
     .bind(id, input.date, input.locationId).first();
   if (!stored) return json({ code: 'SLOT_CONFLICT' }, 409);
   const location = (await pins(env, id, input.date, input.locationId))[input.locationId];
   const friends = location?.friends || [];
-  const output = { stored: storedShape(stored), friends, ...(progressionAward ? { progressionAward } : {}) };
+  const output = { stored: storedShape(stored), friends, ...(best ? { best } : {}), ...(progressionAward ? { progressionAward } : {}) };
   if (stored.slot !== input.slot || stored.lat !== lat || stored.lng !== lng) {
     return json({ code: 'GUESS_LOCKED', ...output }, 409);
   }
@@ -644,7 +674,10 @@ async function updateLoadout(request, env, id) {
 async function getDailyFriends(request, env, id) {
   const date = new URL(request.url).searchParams.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
-  return json({ date, locations: await pins(env, id, date) });
+  const locations = await pins(env, id, date);
+  const locationIds = (await dailyManifest(env, date)).map((entry) => entry.location_id);
+  const bests = await readPlaceBests(env, id, 'pin', locationIds);
+  return json({ date, locations, bests });
 }
 
 export async function handleFriends(request, env, auth) {

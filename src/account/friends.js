@@ -24,6 +24,7 @@ function rememberSubmission(date, locationId, response, { silent = false } = {})
     mine: response.stored.guess,
     friends: response.friends || [],
   };
+  if (response.best) existing.bests = { ...(existing.bests || {}), [locationId]: response.best };
   dailyPins.set(date, existing);
   if (silent) return response;
   if (response.progressionAward) {

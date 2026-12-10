@@ -30,16 +30,15 @@ async function countPinSessions(env, start, end) {
 
 async function countSketchSessions(env, start, end) {
   const row = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM daily_draw_sessions
-     WHERE local_date >= ? AND local_date < ? AND completed_at IS NOT NULL`,
+    'SELECT COUNT(*) AS n FROM daily_draw_completions WHERE local_date >= ? AND local_date < ?',
   ).bind(start, end).first();
   return Number(row?.n) || 0;
 }
 
-// Days since Sketch first has any recorded session (started or completed).
-// This is the "14 days of data" clock, independent of the trailing window.
+// Days since Sketch first has any recorded completion. Durable across the
+// daily_draw_sessions prune (completions are never pruned).
 async function sketchHistoryDays(env, evaluatedDate) {
-  const row = await env.DB.prepare('SELECT MIN(local_date) AS first FROM daily_draw_sessions').first();
+  const row = await env.DB.prepare('SELECT MIN(local_date) AS first FROM daily_draw_completions').first();
   if (!row?.first) return 0;
   const days = (Date.parse(`${evaluatedDate}T00:00:00.000Z`) - Date.parse(`${row.first}T00:00:00.000Z`)) / 86400000;
   return Math.max(0, Math.floor(days));

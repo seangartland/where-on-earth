@@ -121,6 +121,8 @@ body {
 .draw-components span, .draw-components strong, .draw-components small { display: block; }
 .draw-components strong { color: var(--ink-hi); font-size: 18px; }
 .draw-components small { color: var(--ink-dim); font-size: 10px; line-height: 1.2; }
+.place-best { margin: 10px 0 0; color: var(--gold); font-size: var(--fs-caption); font-weight: 800; line-height: 1.35; }
+.place-best[hidden] { display: none; }
 .draw-reveal.waiting #draw-next { visibility: hidden; }
 #draw-results { z-index: var(--z-screen); }
 #draw-result-list { margin: 12px 0 0; padding: 0; list-style: none; }
@@ -642,6 +644,8 @@ body.survival .reveal-survival-streak:not(:empty) { display: inline; }
 .sheet-inner { min-height: 0; overflow: hidden; padding: 0 14px 14px; }
 
 #fact { margin: 10px 0 0; color: rgba(224,240,255,.8); font-size: var(--fs-body); line-height: 1.45; }
+.recap-best { margin: 8px 14px 0; color: var(--gold); font-size: var(--fs-caption); font-weight: 800; }
+.recap-best[hidden] { display: none; }
 
 /* Layer --z-screen: after the .screen sections in the DOM, so above the reveal sheet; below the postcard detail (--z-sheet) and the flying postcard (--z-stamp). */
 .line-distance { position: fixed; z-index: var(--z-screen); left: 0; top: 0; padding: 4px 10px 3px; border: 1px solid rgba(185,247,255,.5); border-radius: 999px; background: rgba(4,12,28,.8); color: #f4fdff; font-size: 14px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; pointer-events: none; will-change: transform; box-shadow: 0 0 16px rgba(70,205,255,.2); }
@@ -1826,6 +1830,8 @@ body.game-collections #hud { opacity: 0; }
 .ppd-caption h3, .ppd-caption p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ppd-caption p { margin-top: 1px; }
 .ppd-caption p[hidden] { display: none; }
+.ppd-best { margin: 8px 0 0; color: var(--mail-ink); font-size: var(--fs-micro); font-weight: 800; line-height: 1.35; }
+.ppd-best[hidden] { display: none; }
 .ppd-face-back { visibility: hidden; -webkit-transform: rotateY(180deg); transform: rotateY(180deg); }
 .ppd-stats { grid-column: 1 / span 3; grid-row: 2; display: flex; justify-content: center; gap: 8px; margin: 0; padding: 7px 2px 9px; border-top: 1px dashed rgba(34,53,92,.3); color: var(--mail-ink-2); font-size: var(--fs-micro); font-weight: 700; }
 .ppd-flip-hint { position: absolute; z-index: 2; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(2,4,9,.5); color: rgba(255,253,246,.88); font-size: var(--fs-micro); font-weight: 750; letter-spacing: .02em; pointer-events: none; }

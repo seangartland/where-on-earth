@@ -160,6 +160,7 @@ export function readPassport() {
       if (Number.isFinite(m.d)) entry.d = Math.max(0, Math.round(m.d));
       if (typeof m.f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.f)) entry.f = m.f;
       if (Number.isFinite(m.t)) entry.t = m.t;
+      if (m.sb && typeof m.sb === 'object' && Number.isFinite(m.sb.total)) entry.sb = m.sb;
       if (m.e === EARN_NEAR || m.e === EARN_BULLSEYE || m.e === EARN_PINPOINT) entry.e = m.e;
       for (const key of ['ea', 'eb1', 'eb2', 'eb3']) {
         if (Number.isFinite(m[key])) entry[key] = m[key];
@@ -224,10 +225,17 @@ export function recordVisit(id, base, km, canEarn = true, dailyDate = null) {
   return earned > prevEarned ? earned : 0;
 }
 
-export function awardSketchPostcards(results, date) {
+export function awardSketchPostcards(results, date, bests = {}) {
   for (const { target, score } of results) {
     const extent = target?.source === 'extent' && extentPostcardFor({ ...target, kind: 'extent', extentType: 'polygon' });
-    if (extent) recordVisit(target.id, score.total, score.raw?.distanceKm, true, date);
+    if (extent) {
+      recordVisit(target.id, score.total, score.raw?.distanceKm, true, date);
+      const best = bests[target.id];
+      if (best?.game === 'sketch') {
+        state.passport.meta[target.id].sb = best;
+        writeJSON(PASSPORT_KEY, { v: 2, visits: state.passport.visits, order: state.passport.order, meta: state.passport.meta });
+      }
+    }
   }
 }
 

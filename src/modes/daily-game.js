@@ -20,6 +20,7 @@ import { readJSON, writeJSON, safeSetItem } from '../core/storage.js';
 import { setThumb } from '../core/dom.js';
 import { formatKm, localDateKey, localYesterday, flagForLocation, PIN_SHARE_LINE } from '../core/format.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
+import { placeBestLine } from '../game/place-best.js';
 import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv } from '../game/review-shared.js';
 
 export { reviewEls } from '../game/review-shared.js';
@@ -704,6 +705,9 @@ export function openRecap(i) {
   reviewEls.name.textContent = item.clue;
   reviewEls.distance.textContent = formatKm(result.distance);
   reviewEls.fact.textContent = item.fact;
+  const bestLine = placeBestLine(cachedFriendPins(state.daily.date)?.bests?.[state.daily.ids[i]]);
+  reviewEls.best.hidden = !bestLine;
+  reviewEls.best.textContent = bestLine;
   setThumb(reviewEls.thumb, item.image);
   reviewEls.card.classList.remove('expanded');
   reviewEls.card.querySelector('.recap-expand')?.setAttribute('aria-expanded', 'false');
@@ -828,6 +832,7 @@ export function initReview() {
       <button type="button" class="recap-expand" data-act="expand" aria-expanded="false" aria-label="Expand photo and description"><span class="recap-grip-bar"></span></button>
     </div>
     <p class="recap-fact"></p>
+    <p class="recap-best" hidden></p>
   </article>`;
   document.getElementById('game').append(reviewScreen);
   setReviewEls({
@@ -841,6 +846,7 @@ export function initReview() {
     distance: reviewScreen.querySelector('.recap-distance'),
     thumb: reviewScreen.querySelector('.recap-thumb'),
     fact: reviewScreen.querySelector('.recap-fact'),
+    best: reviewScreen.querySelector('.recap-best'),
     pagerPrev: reviewScreen.querySelector('[data-act="prev"]'),
     pagerNext: reviewScreen.querySelector('[data-act="next"]'),
     friendsToggle: reviewScreen.querySelector('.recap-friends-toggle'),

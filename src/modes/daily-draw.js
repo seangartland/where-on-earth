@@ -299,7 +299,7 @@ export async function getDailyDrawSession(date) {
     // The worker answers { session: null } before the day's first save. That
     // wrapper is not a session: treating it as one made every signed-in open
     // start a dateless session the worker rejects.
-    const remote = response?.session || null;
+    const remote = response?.session ? { ...response.session, bests: response.bests || {} } : null;
     const merged = mergeSessions(local, remote);
     return merged ? saveLocalSession(withSyncPending(merged, dailyDrawNeedsSync(local, remote))) : null;
   } catch {
@@ -319,7 +319,10 @@ export async function saveDailyDrawSession(session) {
     const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
     if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
     recordSketchSave(session.date, 'saved');
-    return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || null), false));
+    const merged = saveLocalSession(withSyncPending(mergeSessions(session, response?.session || null), false));
+    if (response?.bests) merged.bests = response.bests;
+    if (response?.newBestTargets) merged.newBestTargets = [...new Set([...(merged.newBestTargets || []), ...response.newBestTargets])];
+    return merged;
   } catch {
     // The local record is the retry queue. Try once now without letting a
     // transient account failure reject the reveal path.
@@ -327,7 +330,10 @@ export async function saveDailyDrawSession(session) {
       const response = await api('/v1/daily/draw/session', { method: 'POST', token, body: session });
       if (response?.progressionAward) recordSketchProgressionAward(session.date, response.progressionAward);
       recordSketchSave(session.date, 'saved');
-      return saveLocalSession(withSyncPending(mergeSessions(session, response?.session || null), false));
+      const merged = saveLocalSession(withSyncPending(mergeSessions(session, response?.session || null), false));
+      if (response?.bests) merged.bests = response.bests;
+      if (response?.newBestTargets) merged.newBestTargets = [...new Set([...(merged.newBestTargets || []), ...response.newBestTargets])];
+      return merged;
     } catch (error) {
       recordSketchSave(session?.date, 'failed', saveFailureNote(error));
       return saveLocalSession(withSyncPending(session, true));
@@ -391,6 +397,7 @@ export async function openDailySketch({ date, targets }) {
       const record = { slot, points: normalizeDrawing(drawing), ...drawRoundPoints(score) };
       session = { ...session, rounds: [...(session.rounds || []).filter((item) => item.slot !== slot), record] };
       session = await saveDailyDrawSession(session);
+      window.dispatchEvent(new CustomEvent('sketch-place-bests'));
     },
     onResults: async (results) => {
       if (alreadyComplete) return; // Reviewing a finished day must not refire completion.
@@ -400,11 +407,14 @@ export async function openDailySketch({ date, targets }) {
       const { finishStreakForDate } = await import('./daily-streak.js');
       finishStreakForDate(date);
       const { awardSketchPostcards } = await import('../meta/passport-store.js');
-      awardSketchPostcards(results, date);
+      awardSketchPostcards(results, date, session.bests);
       window.dispatchEvent(new CustomEvent('sketch-progression-award', { detail: { date } }));
     },
     shareText: (results) => sketchShareText({ date, rounds: [...results].sort((a, b) => a.slot - b.slot), total: results.reduce((sum, result) => sum + result.score.total, 0) }),
     date,
+    bestFor: (targetId) => session.bests?.[targetId] || null,
+    isNewBest: (targetId) => (session.newBestTargets || []).includes(targetId),
+    onBests: null,
     friendRoundSummaries: async () => loadFriends(),
     friendDaySummaries: async () => loadFriends(),
     loadFriendSession: async (friend) => ({
