@@ -384,7 +384,12 @@ async function getFriendDrawRound(request, env, id) {
   const round = JSON.parse(row.rounds).find((item) => item.slot === friendSlot);
   if (!round) return json({ code: 'NOT_FOUND' }, 404);
   const targetId = friendTargets[friendSlot] ?? null;
-  return json({ date, friendId, slot: friendSlot, targetId, round, total: row.total, completedAt: row.completed_at });
+  return json({ date, friendId, slot: friendSlot, targetId, round, total: row.total, completedAt: row.completed_at, outlineId: await friendOutlineId(env, friendId) });
+}
+
+async function friendOutlineId(env, friendId) {
+  const loadout = await env.DB.prepare('SELECT outline_id FROM profile_loadouts WHERE account_id = ?').bind(friendId).first();
+  return normalizeOutlineId(loadout?.outline_id);
 }
 
 // Every target any account was served in the 29 local days before `date`.
@@ -416,7 +421,7 @@ async function getDailyDrawFriends(request, env, id) {
   const date = new URL(request.url).searchParams.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
   const rows = await env.DB.prepare(DRAW_FRIENDS_SQL).bind(date, id).all();
-  const friends = (rows.results || []).map((row) => {
+  const friends = await Promise.all((rows.results || []).map(async (row) => {
     const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
     const seal = normalizeSeal(row.avatar_json, achievements);
     const targetIds = row.target_ids ? JSON.parse(row.target_ids) : [];
@@ -429,8 +434,9 @@ async function getDailyDrawFriends(request, env, id) {
       completedAt: row.completed_at,
       total: row.total || 0,
       rounds,
+      outlineId: await friendOutlineId(env, row.friend_id),
     };
-  });
+  }));
   return json({ date, friends });
 }
 

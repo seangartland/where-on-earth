@@ -22,6 +22,10 @@ export function drawInkColor(loadout) {
   return inkById.get('ink-pink');
 }
 
+export function friendDrawInkColor(friend) {
+  return inkById.get(friend?.outlineId) || null;
+}
+
 export function syncDrawInk(loadout) {
   if (!inkById.has(loadout?.outlineId)) return;
   try { localStorage.setItem(DRAW_INK_KEY, loadout.outlineId); } catch { /* storage unavailable */ }

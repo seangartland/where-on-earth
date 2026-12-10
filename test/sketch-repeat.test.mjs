@@ -173,3 +173,54 @@ test('tapping a friend whose round has the same target swaps the drawing in', as
   assert.deepEqual(drawn, [[[55, 25]]]);
   assert.equal(widget.selection.selectedFriendId, 'thadd');
 });
+
+test('friend outline ink paints swapped drawings in reveal and ranked results', async () => {
+  for (const ranked of [false, true]) {
+    globalThis.document = fakeDocument();
+    const host = document.createElement('div');
+    const inks = [];
+    const widget = mountDrawFriendChips({
+      host, date: '2026-12-08', slot: 1, targetId: 'country:United Arab Emirates', ranked,
+      ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D', inkFor: () => '#FFC93D',
+      friends: [{ friendId: 'thadd', displayName: 'Thadd', outlineId: 'ink-lime', completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
+      renderDrawing: (_points, _round, ink) => inks.push(ink),
+      fetchRound: async () => ({ targetId: 'country:United Arab Emirates', outlineId: 'ink-lime', round: { slot: 1, points: [[55, 25]], total: 700 } }),
+    });
+    const thadd = chipButtons(widget.element).find((chip) => chip.children?.[1]?.textContent === 'Thadd');
+    await thadd.listeners.click();
+    assert.deepEqual(inks, ['#8CE83D']);
+  }
+});
+
+test('friends without outline ink retain ranked palette and reveal fallback', async () => {
+  for (const [ranked, expected] of [[false, null], [true, '#FFC93D']]) {
+    globalThis.document = fakeDocument();
+    const host = document.createElement('div');
+    const inks = [];
+    const widget = mountDrawFriendChips({
+      host, date: '2026-12-08', slot: 1, targetId: 'country:United Arab Emirates', ranked,
+      ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D', inkFor: () => '#FFC93D',
+      friends: [{ friendId: 'thadd', displayName: 'Thadd', completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
+      renderDrawing: (_points, _round, ink) => inks.push(ink),
+      fetchRound: async () => ({ targetId: 'country:United Arab Emirates', round: { slot: 1, points: [[55, 25]], total: 700 } }),
+    });
+    const thadd = chipButtons(widget.element).find((chip) => chip.children?.[1]?.textContent === 'Thadd');
+    await thadd.listeners.click();
+    assert.deepEqual(inks, [expected]);
+  }
+});
+
+test('the player drawing retains the player ink in ranked results', async () => {
+  globalThis.document = fakeDocument();
+  const host = document.createElement('div');
+  const inks = [];
+  const widget = mountDrawFriendChips({
+    host, date: '2026-12-08', slot: 1, targetId: 'country:United Arab Emirates', ranked: true,
+    ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D', inkFor: () => '#FFC93D',
+    friends: [{ friendId: 'thadd', displayName: 'Thadd', completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
+    renderDrawing: (_points, _round, ink) => inks.push(ink),
+  });
+  const you = chipButtons(widget.element).find((chip) => chip.children?.[1]?.textContent === 'You');
+  await you.listeners.click();
+  assert.deepEqual(inks, ['#FF4D8D']);
+});

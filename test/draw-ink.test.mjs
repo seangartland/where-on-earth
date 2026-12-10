@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DRAW_INKS, DRAW_INK_KEY, drawInkColor, isOutlineOwned, syncDrawInk } from '../src/game/draw-ink.js';
+import { DRAW_INKS, DRAW_INK_KEY, drawInkColor, friendDrawInkColor, isOutlineOwned, syncDrawInk } from '../src/game/draw-ink.js';
 
 test('draw ink palette has seven distinct, high-separation colors', () => {
   assert.equal(DRAW_INKS.length, 7);
@@ -25,4 +25,10 @@ test('draw ink uses saved loadout, then local mirror, then pink', () => {
   assert.equal(drawInkColor({ outlineId: 'ink-blue' }), '#3D7BFF');
   syncDrawInk({ outlineId: 'ink-red' }); assert.equal(drawInkColor(), '#FF3B30');
   delete globalThis.localStorage;
+});
+
+test('friend draw ink only resolves known friend outlines', () => {
+  assert.equal(friendDrawInkColor({ outlineId: 'ink-lime' }), '#8CE83D');
+  assert.equal(friendDrawInkColor({ outlineId: 'unknown' }), null);
+  assert.equal(friendDrawInkColor({}), null);
 });

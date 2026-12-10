@@ -270,6 +270,27 @@ test('Daily Draw friends list includes only confirmed friends with a completed s
   ]);
   assert.ok(Number.isFinite(friend.completedAt));
   assert.deepEqual(friend.seal, { disc: 'navy', initials: null });
+  assert.equal(friend.outlineId, 'ink-pink');
+});
+
+test('Daily Draw friend ink uses saved outlines and normalizes absent or invalid values', async (t) => {
+  const env = await fixture(t);
+  for (const id of ['a', 'b', 'c', 'd']) { await addUser(env, id); await name(env, id); }
+  const date = dateOffset(0);
+  for (const friendId of ['b', 'c', 'd']) await invite(env, 'a', friendId);
+  for (const friendId of ['b', 'c', 'd']) await playDrawRounds(env, friendId, date, [[0, 100], [1, 100], [2, 100], [3, 100], [4, 100]]);
+  await playDrawRounds(env, 'a', date, [[0, 100], [1, 100], [2, 100], [3, 100], [4, 100]]);
+  await env.DB.prepare(`INSERT INTO profile_loadouts (account_id, title_id, card_id, outline_id, avatar_json, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind('b', 'traveler', 'true-navy', 'ink-lime', JSON.stringify({ v: 2 }), Date.now()).run();
+  await env.DB.prepare(`INSERT INTO profile_loadouts (account_id, title_id, card_id, outline_id, avatar_json, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind('c', 'traveler', 'true-navy', 'not-an-ink', JSON.stringify({ v: 2 }), Date.now()).run();
+  const listed = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
+  assert.deepEqual(Object.fromEntries(listed.body.friends.map((friend) => [friend.friendId, friend.outlineId])), {
+    b: 'ink-lime', c: 'ink-pink', d: 'ink-pink',
+  });
+  assert.equal((await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`)).body.outlineId, 'ink-lime');
 });
 
 test('Daily Draw friends list excludes a friend with no session and a friend with an incomplete session', async (t) => {

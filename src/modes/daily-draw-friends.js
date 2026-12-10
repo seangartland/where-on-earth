@@ -3,6 +3,7 @@
 // paint the globe and score card; this module owns only the chip interaction.
 import { accountApi } from '../account/api.js';
 import { isSignedIn, readAccountSession } from '../account/session.js';
+import { friendDrawInkColor } from '../game/draw-ink.js';
 
 function number(value) { return Number(value) || 0; }
 
@@ -153,8 +154,11 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   const own = { you: true, score: number(ownRound?.total), displayName: 'You', seal: { initials: 'Y' } };
   let loadingId = null;
   let sheet = null;
-  const inkOf = (row) => (!ranked ? null : row.you ? ownInk : inkFor?.(row.friendId) || null);
-  const who = (row) => ({ name: chipName(row), ink: inkOf(row) });
+  const inkOf = (row, payload = row) => {
+    if (row.you) return ranked ? ownInk : null;
+    return friendDrawInkColor(payload) || friendDrawInkColor(row) || (ranked ? inkFor?.(row.friendId) || null : null);
+  };
+  const who = (row, payload) => ({ name: chipName(row), ink: inkOf(row, payload) });
 
   const showOwn = () => {
     renderDrawing?.(ownRound?.points || [], ownRound, inkOf(own));
@@ -177,8 +181,9 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
       }
       const round = response?.round || response;
       if (!round) throw new Error('Friend round unavailable');
-      renderDrawing?.(round?.points || [], round, inkOf(row));
-      renderScores?.(round, who(row));
+      if (response?.outlineId) row.outlineId = response.outlineId;
+      renderDrawing?.(round?.points || [], round, inkOf(row, response));
+      renderScores?.(round, who(row, response));
     } catch {
       selection.reset();
       showOwn();
