@@ -614,25 +614,6 @@
   "kind": "landmark"
  },
  {
-  "id": "chocolate-hills",
-  "short": "Chocolate Hills",
-  "clue": "Chocolate Hills",
-  "fact": "The cones grew as coral limestone lifted during earthquakes, and the name was coined by a film crew filming a 2012 ad.",
-  "lat": 9.7982126,
-  "lng": 124.168487,
-  "difficulty": 7,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Chocolate_Hills_Bohol.JPG/1280px-Chocolate_Hills_Bohol.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-  "country": "Philippines",
-  "continent": "Asia",
-  "sets": [
-   "Southeast Asia"
-  ],
-  "difficultyWhy": "p.45·fb356·K0·iso281 → 44.9 → 7",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
   "id": "christ-the-redeemer",
   "clue": "Christ the Redeemer",
   "category": "city",
@@ -2207,23 +2188,6 @@
   "kind": "landmark"
  },
  {
-  "id": "xochimilco-mx",
-  "short": "Xochimilco",
-  "clue": "Xochimilco",
-  "fact": "Xochimilco is famous for its ancient canals and chinampas, where colorful trajinera boats carry mariachis and partygoers.",
-  "lat": 19.25465,
-  "lng": -99.10356,
-  "difficulty": 6,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Vista_a%C3%A9rea_del_Estadio_Azteca_-_2026_-_02.jpg/1280px-Vista_a%C3%A9rea_del_Estadio_Azteca_-_2026_-_02.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-  "country": "Mexico",
-  "continent": "North America",
-  "sets": [],
-  "difficultyWhy": "p.50·fb306·K0·iso19 → 35.8 → 6",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
   "id": "yosemite-valley",
   "short": "Yosemite Valley",
   "clue": "Yosemite Valley",
@@ -2238,23 +2202,6 @@
   "difficultyWhy": "p.38·fb2271·K0·iso428 → 290.1 → 10",
   "category": "city",
   "kind": "area"
- },
- {
-  "id": "zhangjiajie-national-forest-park",
-  "short": "Zhangjiajie",
-  "clue": "Zhangjiajie",
-  "fact": "Zhangjiajie National Forest Park forms part of the Wulingyuan scenic area, whose eroded stone pillars can rise hundreds of metres above the valleys.",
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Zhangjiajie_National_Forest_Park.jpg/1280px-Zhangjiajie_National_Forest_Park.jpg",
-  "lat": 29.3323,
-  "lng": 110.4261,
-  "difficulty": 7,
-  "continent": "Asia",
-  "country": "China",
-  "sets": [],
-  "difficultyWhy": "p.58·fb506·K0·iso128 → 49.6 → 7",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
  },
  {
   "id": "zugspitze-summit",
@@ -2862,23 +2809,6 @@
   "kind": "area"
  },
  {
-  "id": "lencois-maranhenses",
-  "short": "Lençóis Maranhenses",
-  "clue": "Lençóis Maranhenses",
-  "fact": "Rainwater pools between the dunes for months, creating islands of sand and fishing lakes of pure fresh water.",
-  "lat": -2.4833,
-  "lng": -43.1333,
-  "difficulty": 9,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Len%C3%A7%C3%B3is_Maranhenses_2018.jpg/1280px-Len%C3%A7%C3%B3is_Maranhenses_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-  "country": "Brazil",
-  "continent": "South America",
-  "sets": [],
-  "difficultyWhy": "p.63·fb1704·K0·iso528 → 137.7 → 9",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
   "id": "forbidden-city-beijing",
   "clue": "Forbidden City",
   "fact": "Ming and Qing emperors lived inside these walls from 1420 to 1924, and the surviving complex still covers 72 hectares across some 980 buildings.",
@@ -3357,26 +3287,6 @@
   "extentType": "polygon"
  },
  {
-  "id": "lake-bled",
-  "short": "Lake Bled",
-  "clue": "Lake Bled",
-  "fact": "Slovenia's only natural island sits in this Alpine lake and carries a pilgrimage church reached by traditional pletna boats.",
-  "lat": 46.364444444444,
-  "lng": 14.094722222222,
-  "difficulty": 4,
-  "image": "https://upload.wikimedia.org/wikipedia/commons/0/01/Aerial_image_of_Lake_Bled_(view_from_the_southwest).jpg",
-  "country": "Slovenia",
-  "continent": "Europe",
-  "sets": [
-   "Lakes",
-   "The Alps"
-  ],
-  "difficultyWhy": "p.74·fb309·K0·iso1 → 13.1 → 4",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
   "id": "crater-lake",
   "short": "Crater Lake",
   "clue": "Crater Lake",
@@ -3474,25 +3384,6 @@
   "extentType": "polygon"
  },
  {
-  "id": "lake-balkhash",
-  "short": "Lake Balkhash",
-  "clue": "Lake Balkhash",
-  "fact": "A narrow strait divides this endorheic Kazakh lake into a fresher western half and a saltier eastern half.",
-  "lat": 46.54083333333333,
-  "lng": 74.8788888888889,
-  "difficulty": 8,
-  "image": "https://upload.wikimedia.org/wikipedia/commons/0/0c/STS039-085-00E_Lake_Balkhash%2C_Kazakhstan_April_1991.jpg",
-  "country": "Kazakhstan",
-  "continent": "Asia",
-  "sets": [
-   "Lakes"
-  ],
-  "difficultyWhy": "p.31·fb186·K0·iso334 → 91.8 → 8",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
   "id": "yellowstone-national-park",
   "short": "Yellowstone National Park",
   "clue": "Yellowstone National Park",
@@ -3545,25 +3436,6 @@
    "African Safari"
   ],
   "difficultyWhy": "p.63·fb343·K0·iso191 → 59.2 → 7",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
-  "id": "masai-mara",
-  "short": "Maasai Mara",
-  "clue": "Maasai Mara National Reserve",
-  "fact": "This Kenyan reserve adjoins Tanzania's Serengeti and is a major stage of the annual wildebeest migration.",
-  "lat": -1.49,
-  "lng": 35.14,
-  "difficulty": 7,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Trees_and_savanna%2C_Northern_Mara%2C_Kenya.jpg/1280px-Trees_and_savanna%2C_Northern_Mara%2C_Kenya.jpg",
-  "country": "Kenya",
-  "continent": "Africa",
-  "sets": [
-   "African Safari"
-  ],
-  "difficultyWhy": "p.52·fb386·K0·iso41 → 63.0 → 7",
   "category": "city",
   "kind": "extent",
   "extentType": "polygon"
@@ -4943,23 +4815,6 @@
   "category": "city",
   "kind": "area",
   "extentKm": 340
- },
- {
-  "id": "guilin-karst",
-  "short": "Guilin Karst",
-  "clue": "Guilin Karst",
-  "fact": "Between Guilin and Yangshuo the Li River threads a forest of limestone towers, the karst landscape printed on China's 20-yuan banknote. The towers are the eroded floor of a tropical sea that covered the region some 300 million years ago.",
-  "lat": 24.95,
-  "lng": 110.45,
-  "difficulty": 8,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Li_River_and_mountains_in_Yangshuo_County%2C_Guilin38.jpg/1280px-Li_River_and_mountains_in_Yangshuo_County%2C_Guilin38.jpg",
-  "country": "China",
-  "continent": "Asia",
-  "sets": [],
-  "difficultyWhy": "p.55·fb889·K0·iso137 → 91.3 → 8",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
  },
  {
   "id": "huangshan",
@@ -6482,8 +6337,8 @@
   "short": "Aral Sea",
   "clue": "Aral Sea, Central Asia",
   "fact": "Once the world’s fourth-largest lake at about 68,000 km², the Aral has shrunk to roughly a tenth of that since the 1960s, when its two feeder rivers were diverted to irrigate cotton. Its old port of Muynak now sits over 100 km from the shore, its fishing fleet rusting in sand.",
-  "lat": 45.0,
-  "lng": 60.0,
+  "lat": 45,
+  "lng": 60,
   "difficulty": 5,
   "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Graveyard_of_ships_%28431543%29.jpg/1280px-Graveyard_of_ships_%28431543%29.jpg",
   "country": "Kazakhstan",
@@ -7933,63 +7788,6 @@
   "extentType": "line"
  },
  {
-  "id": "tian-shan",
-  "short": "Tian Shan",
-  "clue": "Tian Shan, Central Asia",
-  "fact": "Sacred in Tengrism, the range's second-highest peak is Khan Tengri, \"Lord of the Spirits\"; its highest, Jengish Chokusu in Kyrgyzstan, reaches 7,439 metres.",
-  "lat": 41.76492,
-  "lng": 79.45253,
-  "difficulty": 10,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Tian_Shan_in_Kyrgyzstan_01.jpg/1280px-Tian_Shan_in_Kyrgyzstan_01.jpg",
-  "country": "China, Kyrgyzstan, Uzbekistan, and Tajikistan",
-  "continent": "Asia",
-  "sets": [
-   "Mountains"
-  ],
-  "difficultyWhy": "p.61·fb3232·K0·iso266 → 236.2 → 10",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "line"
- },
- {
-  "id": "altai-mountains",
-  "short": "Altai Mountains",
-  "clue": "Altai Mountains",
-  "fact": "Russia, China, Mongolia and Kazakhstan meet in these mountains, where the Irtysh and the Ob rise; Belukha, at 4,506 metres, is the highest summit.",
-  "lat": 48.23295,
-  "lng": 90.3439,
-  "difficulty": 8,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Altai_reserve._The_object_of_UNESCO_world_heritage_site_Golden_mountains_of_Altai.jpg/1280px-Altai_reserve._The_object_of_UNESCO_world_heritage_site_Golden_mountains_of_Altai.jpg",
-  "country": "Mongolia and Russia",
-  "continent": "Asia",
-  "sets": [
-   "Mountains"
-  ],
-  "difficultyWhy": "p.59·fb1112·K0·iso536 → 103.0 → 8",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "line"
- },
- {
-  "id": "drakensberg",
-  "short": "Drakensberg",
-  "clue": "Drakensberg",
-  "fact": "The eastern rim of the Great Escarpment around southern Africa's high plateau, it runs for more than 1,000 km and climbs to 3,482 metres on the border of South Africa and Lesotho.",
-  "lat": -28.82408,
-  "lng": 28.91969,
-  "difficulty": 8,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/South_Africa_-_Drakensberg_%2816261357780%29.jpg/1280px-South_Africa_-_Drakensberg_%2816261357780%29.jpg",
-  "country": "Lesotho and South Africa",
-  "continent": "Africa",
-  "sets": [
-   "Mountains"
-  ],
-  "difficultyWhy": "p.52·fb137·K1·iso235 → 88.7 → 8",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "line"
- },
- {
   "id": "great-dividing-range",
   "short": "Great Dividing Range",
   "clue": "Great Dividing Range",
@@ -8004,44 +7802,6 @@
    "Mountains"
   ],
   "difficultyWhy": "p.49·fb983·K0·iso94 → 113.2 → 9",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "line"
- },
- {
-  "id": "ethiopian-highlands",
-  "short": "Ethiopian Highlands",
-  "clue": "Ethiopian Highlands",
-  "fact": "Nicknamed the Roof of Africa, it is the continent's largest continuous area at its elevation, with little ground below 1,500 metres, and the Great Rift Valley cuts it diagonally in two.",
-  "lat": 10.99934,
-  "lng": 38.87751,
-  "difficulty": 6,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Simien-Gebirge.JPG/1280px-Simien-Gebirge.JPG",
-  "country": "Ethiopia",
-  "continent": "Africa",
-  "sets": [
-   "Mountains"
-  ],
-  "difficultyWhy": "p.37·fb194·K0·iso220 → 28.0 → 6",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "line"
- },
- {
-  "id": "southern-alps",
-  "short": "Southern Alps",
-  "clue": "Southern Alps",
-  "fact": "Running along much of New Zealand's South Island, the range carries the Main Divide between the eastern and West Coast catchments and peaks at Aoraki / Mount Cook, 3,724 metres.",
-  "lat": -43.90798,
-  "lng": 169.68213,
-  "difficulty": 8,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Southern_Alps_from_Douglas_Peak_to_Mount_Cook_in_morning_light.jpg/1280px-Southern_Alps_from_Douglas_Peak_to_Mount_Cook_in_morning_light.jpg",
-  "country": "New Zealand",
-  "continent": "Oceania",
-  "sets": [
-   "Mountains"
-  ],
-  "difficultyWhy": "p.36·fb690·K0·iso895 → 98.2 → 8",
   "category": "city",
   "kind": "extent",
   "extentType": "line"
@@ -8183,23 +7943,6 @@
   "extentType": "polygon"
  },
  {
-  "id": "bab-el-mandeb",
-  "short": "Bab-el-Mandeb",
-  "clue": "Bab-el-Mandeb, Djibouti and Yemen 🇩🇯🇾🇪",
-  "fact": "Its Arabic name means \"Gate of Grief\", a nod to the perils of the roughly 30 km gap between Arabia and Africa that every ship entering the Red Sea from the south must pass.",
-  "lat": 12.583333333333,
-  "lng": 43.333333333333,
-  "difficulty": 7,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Bab-el-Mandeb_Seen_From_Midchannel_%28cropped%29.jpg/1280px-Bab-el-Mandeb_Seen_From_Midchannel_%28cropped%29.jpg",
-  "country": "Djibouti",
-  "continent": "Africa",
-  "sets": [],
-  "difficultyWhy": "p.65·fb117·K1·iso186 → 66.6 → 7 · median rescore (spike check)",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
   "id": "taiwan-strait",
   "short": "Taiwan Strait",
   "clue": "Taiwan Strait, China and Taiwan 🇨🇳🇹🇼",
@@ -8232,40 +7975,6 @@
   "category": "city",
   "kind": "extent",
   "extentType": "polygon"
- },
- {
-  "id": "oresund",
-  "short": "Øresund",
-  "clue": "Øresund, Denmark and Sweden 🇩🇰🇸🇪",
-  "fact": "Since 2000 a road and rail link has crossed this strait between Copenhagen and Malmö: a bridge out to the artificial island of Peberholm, then a tunnel that keeps clear of shipping and Copenhagen Airport's flight paths.",
-  "lat": 55.75,
-  "lng": 12.75,
-  "difficulty": 5,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Oresund_bridge_%28Unsplash%29.jpg/1280px-Oresund_bridge_%28Unsplash%29.jpg",
-  "country": "Denmark",
-  "continent": "Europe",
-  "sets": [],
-  "difficultyWhy": "p.41·fb83·K0·iso302 → 15.3 → 5",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
-  "id": "kiel-canal",
-  "short": "Kiel Canal",
-  "clue": "Kiel Canal",
-  "fact": "Opened in 1895, this 98 km cut across Schleswig-Holstein links the North Sea to the Baltic and, by number of ships, is the busiest artificial waterway in the world.",
-  "lat": 53.883333333333,
-  "lng": 9.1333333333333,
-  "difficulty": 6,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/2023-12-25_Maureen_S_at_Kiel_Canal%2C_stern.jpg/1280px-2023-12-25_Maureen_S_at_Kiel_Canal%2C_stern.jpg",
-  "country": "Germany",
-  "continent": "Europe",
-  "sets": [],
-  "difficultyWhy": "p.50·fb293·K0·iso68 → 34.5 → 6",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "line"
  },
  {
   "id": "erie-canal",
@@ -8348,23 +8057,6 @@
   "continent": "North America",
   "sets": [],
   "difficultyWhy": "p.29·fb202·K0·iso173 → 31.7 → 6",
-  "category": "city",
-  "kind": "extent",
-  "extentType": "polygon"
- },
- {
-  "id": "bass-strait",
-  "short": "Bass Strait",
-  "clue": "Bass Strait",
-  "fact": "This strait between Tasmania and mainland Australia is named after George Bass, who with Matthew Flinders sailed right around Tasmania in 1798 to prove it was an island.",
-  "lat": -40,
-  "lng": 146,
-  "difficulty": 8,
-  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Point_Nepean_facing_Bass_Strait.jpg/1280px-Point_Nepean_facing_Bass_Strait.jpg",
-  "country": "Australia",
-  "continent": "Oceania",
-  "sets": [],
-  "difficultyWhy": "p.41·fb676·K0·iso259 → 90.2 → 8",
   "category": "city",
   "kind": "extent",
   "extentType": "polygon"

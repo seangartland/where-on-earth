@@ -24,7 +24,7 @@ test('small Draw pool is extent-only and keeps the main pool untouched', () => {
     'extent:lake-chad',
   ];
   const ids = new Set(small.targets.map((target) => target.id));
-  assert.equal(small.targets.length, 33); // 29 + Albemarle Sound, Delaware Bay, Long Island Sound, and San Francisco Bay (waters wave, 2026-12-08)
+  assert.equal(small.targets.length, 28);
   assert.ok(excluded.every((id) => !ids.has(id)));
   assert.ok(['extent:socotra', 'extent:shetland', 'extent:reunion'].every((id) => ids.has(id)));
   const mainIds = new Set(main.targets.map((target) => target.id));

@@ -31,7 +31,8 @@ test('there is no landforms pool', async () => {
 
 test('mountain ranges are in the bank but out of the landmark pool', async () => {
   const { PACK_MOUNTAIN_RANGE_IDS } = await import('../src/meta/pack-mountain-ranges.js');
-  const byId = new Map(landmarks.map((item) => [item.id, item]));
+  const retainedLandmarks = [...landmarks, ...load('locations-bank-quarantine.json')];
+  const byId = new Map(retainedLandmarks.map((item) => [item.id, item]));
   assert.equal(PACK_MOUNTAIN_RANGE_IDS.size, 19);
   assert.ok([...PACK_MOUNTAIN_RANGE_IDS].every((id) => byId.has(id)));
   const pool = landmarkPackPool(landmarks);
@@ -41,8 +42,9 @@ test('mountain ranges are in the bank but out of the landmark pool', async () =>
 
 test('waterways are extent entries in the bank but out of the landmark pool', async () => {
   const { PACK_WATERS_IDS } = await import('../src/meta/pack-waters.js');
-  const extents = load('extents.json');
-  const byId = new Map(landmarks.map((item) => [item.id, item]));
+  const extents = { ...load('extents.json'), ...load('extents-quarantine.json') };
+  const retainedLandmarks = [...landmarks, ...load('locations-bank-quarantine.json')];
+  const byId = new Map(retainedLandmarks.map((item) => [item.id, item]));
   assert.ok(PACK_WATERS_IDS.size > 0);
   assert.ok([...PACK_WATERS_IDS].every((id) => byId.get(id)?.kind === 'extent' && extents[id]?.type === byId.get(id).extentType));
   assert.ok(landmarkPackPool(landmarks).every((item) => !PACK_WATERS_IDS.has(item.id)));

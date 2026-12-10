@@ -168,6 +168,7 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
 
 export { process };
 
+if (globalThis.process.argv[1] && new URL(globalThis.process.argv[1], 'file:').href === import.meta.url) {
 const sourceRecords = EXTENTS_ONLY ? extentRecords() : [...countryRecords(), ...extentRecords(), ...stateRecords(), ...provinceRecords()];
 const records = sourceRecords.map((record) => {
   const processed = process(record);
@@ -274,3 +275,4 @@ const lines = [
 ];
 fs.writeFileSync(REPORT, `${lines.join('\n')}\n`);
 console.log(`Wrote ${targets.length} main targets and ${smallTargets.length} small extent targets`);
+}

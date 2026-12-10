@@ -14,6 +14,9 @@
 // thumb.wikimedia.org image, so the bank loses one entry, one image
 // reference, one unique URL, and one thumb count, and the quarantine gains
 // the same; all union totals are unchanged.
+// Updated 2026-12-09 for the extents chop follow-on: seventeen retained
+// landmark records moved from the active bank to the quarantine bank. Their
+// image URLs remain in the four-file inventory, so union totals are unchanged.
 export const EXPECTED_INVENTORY_SNAPSHOT = {
   perFile: {
     'assets/locations.json': {
@@ -23,16 +26,16 @@ export const EXPECTED_INVENTORY_SNAPSHOT = {
       hostCounts: { 'thumb.wikimedia.org': 627, 'upload.wikimedia.org': 156, 'commons.wikimedia.org': 19 },
     },
     'assets/locations-bank.json': {
-      entries: 478,
-      imageReferences: 477,
-      exactUniqueUrls: 477,
-      hostCounts: { 'thumb.wikimedia.org': 393, 'upload.wikimedia.org': 77, 'commons.wikimedia.org': 7 },
+      entries: 461,
+      imageReferences: 460,
+      exactUniqueUrls: 460,
+      hostCounts: { 'thumb.wikimedia.org': 378, 'upload.wikimedia.org': 75, 'commons.wikimedia.org': 7 },
     },
     'assets/locations-bank-quarantine.json': {
-      entries: 245,
-      imageReferences: 245,
-      exactUniqueUrls: 238,
-      hostCounts: { 'thumb.wikimedia.org': 188, 'upload.wikimedia.org': 37, 'commons.wikimedia.org': 13 },
+      entries: 262,
+      imageReferences: 262,
+      exactUniqueUrls: 255,
+      hostCounts: { 'thumb.wikimedia.org': 203, 'upload.wikimedia.org': 39, 'commons.wikimedia.org': 13 },
     },
     'assets/trivia-bank.json': {
       entries: 1303,
