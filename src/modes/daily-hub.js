@@ -2,7 +2,7 @@ import { DAILY_HUB_FLAGSHIP } from '../core/config.js';
 import { formatDailyDate, localDateKey } from '../core/format.js';
 import { readJSON, writeJSON } from '../core/storage.js';
 import { STREAK_KEY } from '../core/config.js';
-import { fetchSketchSession, readLocalDailyDrawSession, readSketchLastSave, sketchState, openDailySketch } from './daily-draw.js';
+import { fetchSketchSession, readLocalDailyDrawSession, readSketchLastSave, resetDailySketchIfRequested, sketchState, openDailySketch } from './daily-draw.js';
 
 const FLAGSHIP_CACHE_KEY = 'where-on-earth-daily-flagship-v1';
 const FLAGSHIP_CACHE_MS = 24 * 60 * 60 * 1000;
@@ -125,6 +125,11 @@ export function createDailyHub({ state, startPin, reviewPin }) {
 
   function render() {
     const today = localDateKey();
+    // ?reset-today=1 must clear the local session before the background
+    // session fetch below reads it, or that fetch can finish after
+    // openDailySketch's reset and write the cleared session straight back
+    // (2026-12-10, Thadd's replay link).
+    resetDailySketchIfRequested(today);
     const localSketch = sketchState(readLocalDailyDrawSession(today), readSketchLastSave(today));
     const local = () => dailyHubModel({ pin: pinState(state.daily, today), sketch: localSketch, streak: readJSON(STREAK_KEY), flagship: cachedFlagship(today) || DAILY_HUB_FLAGSHIP });
     date.textContent = formatDailyDate(today);
