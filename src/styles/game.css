@@ -1603,8 +1603,8 @@ body.game-stats #hud { opacity: 0; }
 .sketch-gallery-empty { margin: 0; color: rgba(var(--rgb-muted),.65); font-size: var(--fs-small); }
 .sketch-gallery-link { padding: 0; border: 0; background: transparent; color: #9ceefb; font: inherit; text-decoration: underline; cursor: pointer; }
 .pp-pack-section { margin-top: 8px; border: 1px solid rgba(var(--rgb-line),.12); border-radius: 12px; overflow: hidden; background: rgba(var(--rgb-line),.025); }
-@font-face { font-family: 'Oswald'; src: url('../../assets/oswald-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Luckiest Guy'; src: url('../../assets/luckiest-guy.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Oswald'; src: url('../../assets/oswald-bold.woff2') format('woff2'); font-weight: 700; font-display: optional; }
+@font-face { font-family: 'Luckiest Guy'; src: url('../../assets/luckiest-guy.woff2') format('woff2'); font-weight: 400; font-display: optional; }
 .logotype { text-transform: uppercase; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; letter-spacing: .01em; -webkit-text-stroke: 1.6px #1E4E9C; text-shadow: 0 2px 0 #1E4E9C, 0 4px 10px rgba(0,0,0,.45); }
 #pack-heading.logotype, #pp-title.logotype, #survival-result-title.logotype { color: #F6EDD8; }
 #pack-heading.logotype { font-size: 32px; }
