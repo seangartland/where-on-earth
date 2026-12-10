@@ -43,6 +43,18 @@ const MULTIPART_QUARANTINE_IDS = new Set([
   'country:New Zealand',
   'state:nunavut',
   'state:newfoundland-and-labrador',
+  'country:United States',
+  'country:Canada',
+  'country:Japan',
+  'country:Italy',
+  'country:Greece',
+  'country:Turkey',
+  'country:Scotland',
+  'country:Papua New Guinea',
+  'country:Azerbaijan',
+  'country:Equatorial Guinea',
+  'country:Timor-Leste',
+  'country:Palestine',
 ]);
 const DISPLAY_NAME_OVERRIDES = {
   'country:Georgia': 'Republic of Georgia',
@@ -191,13 +203,25 @@ const records = sourceRecords.map((record) => {
   if (processed.id === 'country:Denmark') {
     return { ...processed, eligible: false, exclusion: 'outline is Greenland; Denmark proper arrives with Draw v2' };
   }
-  // Quarantined until Draw v2 (Sean, 2026-12-08): the scored outline
-  // is a minority of the place, or the wrong piece entirely, so the
-  // target misrepresents it today. Indonesia scores Kalimantan only
-  // (28 percent), the Philippines Luzon only (36), Malaysia scores
-  // East Malaysia instead of the peninsula, New Zealand the South
-  // Island only (56), Nunavut the mainland only (42), and
-  // Newfoundland and Labrador scores Labrador, not the island.
+  // Quarantined until Draw v2 (Sean, 2026-12-08 and 2026-12-10): the
+  // scored outline is a minority of the place, or the wrong piece entirely,
+  // so the target misrepresents it today. Indonesia scores Kalimantan only
+  // (28 percent), the Philippines Luzon only (36), Malaysia scores East
+  // Malaysia instead of the peninsula, New Zealand the South Island only
+  // (56), Nunavut the mainland only (42), and Newfoundland and Labrador
+  // scores Labrador, not the island.
+  // United States excludes Alaska.
+  // Canada excludes Baffin and the Arctic.
+  // Japan scores Honshu only.
+  // Italy excludes Sicily and Sardinia.
+  // Greece excludes Crete.
+  // Turkey excludes Thrace.
+  // Scotland scores the mainland only.
+  // Papua New Guinea is multipart.
+  // Azerbaijan excludes Nakhchivan.
+  // Equatorial Guinea scores the mainland only.
+  // Timor-Leste is multipart.
+  // Palestine scores one piece of two.
   if (MULTIPART_QUARANTINE_IDS.has(processed.id)) {
     return { ...processed, eligible: false, exclusion: 'scored outline misrepresents the place; quarantined until Draw v2' };
   }
@@ -209,13 +233,26 @@ const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
 const previousTargets = previous?.targets || [];
 const extents2Ids = new Set(Object.keys(extents).slice(153).map((id) => `extent:${id}`));
 const sourceIds = new Set(sourceRecords.map((record) => record.id));
+// The existing-targets guard permits only Sean's explicitly approved 2026-12-10
+// multipart removals. Every other pre-existing source target must remain
+// byte-for-byte identical, and each approved removal must actually be absent.
 const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((target) => sourceIds.has(target.id) && !extents2Ids.has(target.id)).every((target) => {
   const next = targets.find((candidate) => candidate.id === target.id);
+  if (MULTIPART_QUARANTINE_IDS.has(target.id)) return !next;
   return next && EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
     ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
     : JSON.stringify(next[field]) === JSON.stringify(target[field]));
 });
-if (!existingTargetsIdentical) throw new Error('an existing draw target changed');
+if (!existingTargetsIdentical) {
+  const changedIds = previousTargets.filter((target) => sourceIds.has(target.id) && !extents2Ids.has(target.id)).filter((target) => {
+    const next = targets.find((candidate) => candidate.id === target.id);
+    if (MULTIPART_QUARANTINE_IDS.has(target.id)) return Boolean(next);
+    return !next || !EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
+      ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
+      : JSON.stringify(next[field]) === JSON.stringify(target[field]));
+  }).map((target) => target.id);
+  throw new Error(`an existing draw target changed: ${changedIds.join(', ')}`);
+}
 const baselineTargets = targets.filter((target) => target.areaKm2 >= PREVIOUS_MIN_AREA);
 const addedTargets = targets.filter((target) => target.areaKm2 < PREVIOUS_MIN_AREA);
 const classCounts = (items) => Object.fromEntries(['country', 'extent', 'state'].map((source) => [source, items.filter((item) => item.source === source).length]));
@@ -266,8 +303,8 @@ const lines = [
   '## Multipart rule', '',
   `Every newly eligible 5,000-25,000 km2 record uses its largest connected outer component, with holes filled, and requires a main-part share of at least ${(MIN_MAIN_PART_SHARE * 100).toFixed(0)}%. This applies to countries, extents, and states.`, '',
   '## Additive-only proof', '',
-  `PASS: all ${baselineTargets.length} pre-existing targets retain identical ids, areas, centroids, bounding caps, and silhouettes; configured display-name overrides are allowed. The regeneration adds ${addedTargets.length} targets only.`, '',
-  `Diff summary: +${classCounts(addedTargets).country} countries, +${classCounts(addedTargets).extent} extents, +${classCounts(addedTargets).state} states; 0 removed; configured display-name changes only.`, '',
+  `PASS: all pre-existing targets except the ${MULTIPART_QUARANTINE_IDS.size} approved multipart quarantines retain identical ids, areas, centroids, bounding caps, and silhouettes; configured display-name overrides are allowed. The regeneration retains ${baselineTargets.length} baseline targets and ${addedTargets.length} lower-floor targets.`, '',
+  `Diff summary: ${MULTIPART_QUARANTINE_IDS.size} approved multipart removals; configured display-name changes only.`, '',
   '## Verification', '',
   '- `node --test "test/*.mjs"`: see final verification run.',
   '- `node --check build/make-draw-targets.mjs`: see final verification run.',

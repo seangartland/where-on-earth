@@ -866,8 +866,18 @@ export function openPackPlacement(type, cards, returnTo) {
   if (!steps.length) { openPassport(returnTo); return; }
   for (const pack of [...PASSPORT_PACKS, { type: 'everything-else' }]) ppPackOpen.set(pack.type, pack.type === type);
   openPassport(returnTo, new Map(steps.map((step) => [step.id, step])));
+  // Placement reads page and slot geometry immediately. Open the dex settled,
+  // rather than sampling the cover-to-page slide while it is in progress.
+  passportScreen.classList.add('pp-pack-placement');
   openPassportPage('postcards', false);
-  playPackPlacement({ scroller: ppEls.pages.postcards, steps, onEnd: () => ppEls.close.focus({ preventScroll: true }) });
+  playPackPlacement({
+    scroller: ppEls.pages.postcards,
+    steps,
+    onEnd: () => {
+      passportScreen.classList.remove('pp-pack-placement');
+      ppEls.close.focus({ preventScroll: true });
+    },
+  });
 }
 
 function closePassport(refocus = true) {

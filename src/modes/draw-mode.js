@@ -20,6 +20,7 @@ const POOL_SOURCES = {
   main: 'assets/draw-targets.json',
   small: 'assets/draw-targets-small.json',
 };
+const POOL_LOAD_TIMEOUT_MS = 15_000;
 let host;
 let pool = [];
 const pools = new Map();
@@ -46,6 +47,25 @@ function saveAttempt(target, stroke, score) {
 
 function bestScore() {
   try { return Math.max(0, Number.parseInt(localStorage.getItem(BEST_KEY), 10) || 0); } catch { return 0; }
+}
+
+// The reveal remains visible while its score and friends request are pending.
+// Reset every round-specific surface before exposing it for the next round.
+function resetRevealCard() {
+  roundFriendsWidget?.destroy();
+  roundFriendsWidget = null;
+  ui.revealName.textContent = '';
+  ui.score.textContent = 'Scoring…';
+  ui.components.replaceChildren();
+  ui.best.textContent = '';
+  ui.best.hidden = true;
+  ui.revealFriends.replaceChildren();
+}
+
+function resetResultRoundFriends() {
+  roundFriendsWidget?.destroy();
+  roundFriendsWidget = null;
+  ui.resultRoundFriends.replaceChildren();
 }
 
 function nextRound() {
@@ -187,8 +207,9 @@ function reveal(target, stroke) {
   document.getElementById('draw-controls').hidden = true;
   const path = document.getElementById('draw-path'); path.classList.add('submitted');
   path.style.fill = `${drawInkColor()}47`;
+  resetRevealCard();
   ui.reveal.hidden = false; ui.reveal.classList.add('waiting');
-  ui.revealName.textContent = target.name; ui.score.textContent = 'Scoring…'; ui.components.innerHTML = '';
+  ui.revealName.textContent = target.name;
   startDrawRevealSequence({
     calculateScore: () => scoreDrawing(stroke.vectors, target),
     frame: (onArrival) => frameDrawingReveal(target, stroke.vectors, onArrival),
@@ -276,6 +297,7 @@ function showResultRound(slot) {
   resultsSlot = slot;
   renderResultPills();
   host.clearReveal();
+  resetResultRoundFriends();
   renderResultCard(entry, entry.score);
   renderRoundDrawing(entry.target, entry.points, drawInkColor());
   mountRoundFriends(entry, true);
@@ -322,7 +344,38 @@ export function startDrawMode(poolSource = activePoolSource) {
 // where tapping Review bounced straight back to the Daily hub.
 export async function getDrawPool(source = 'main') {
   if (pools.has(source)) return pools.get(source);
-  return (await poolLoads.get(source)) || [];
+  return loadDrawPool(source);
+}
+
+function loadDrawPool(source) {
+  const pending = poolLoads.get(source);
+  if (pending) return pending;
+  const url = POOL_SOURCES[source];
+  if (!url) return Promise.reject(new Error(`Unknown draw pool: ${source}`));
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), POOL_LOAD_TIMEOUT_MS);
+  const entry = source === 'main' ? ui?.entry : ui?.smallEntry;
+  const load = fetch(url, { signal: controller.signal })
+    .then((response) => {
+      if (!response.ok) throw new Error(`Could not load draw pool (${response.status})`);
+      return response.json();
+    })
+    .then((data) => {
+      const targets = data.targets || [];
+      pools.set(source, targets);
+      if (source === 'main') pool = targets;
+      if (entry) entry.disabled = targets.length < 5;
+      return targets;
+    })
+    .catch((error) => {
+      // A failed request must not poison this page session: a later tap can retry.
+      if (poolLoads.get(source) === load) poolLoads.delete(source);
+      if (entry) entry.disabled = true;
+      throw error;
+    })
+    .finally(() => clearTimeout(timeout));
+  poolLoads.set(source, load);
+  return load;
 }
 
 export function initDrawMode(main) {
@@ -375,15 +428,8 @@ export function initDrawMode(main) {
       dismissDrawExplainer();
     }
   });
-  Object.entries(POOL_SOURCES).forEach(([source, url]) => {
-    const entry = source === 'main' ? ui.entry : ui.smallEntry;
-    poolLoads.set(source, fetch(url).then((response) => response.json()).then((data) => {
-      const targets = data.targets || [];
-      pools.set(source, targets);
-      if (source === 'main') pool = targets;
-      entry.disabled = targets.length < 5;
-      return targets;
-    }).catch(() => []));
+  Object.keys(POOL_SOURCES).forEach((source) => {
+    loadDrawPool(source).catch(() => {});
   });
 }
 

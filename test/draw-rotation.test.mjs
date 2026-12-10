@@ -44,10 +44,10 @@ test('B1: rotationWeight is 1 within 15 degrees, a linear ramp to 0 at 90, 0 bey
   }
 });
 
-test('B2: perfect tracings of Chile, Italy, Crete, Lake Malawi rotated on the sphere score the design table (+/- 2)', () => {
+test('B2: perfect tracings of Chile, Portugal, Crete, Lake Malawi rotated on the sphere score the design table (+/- 2)', () => {
   const expected = {
     Chile: { 15: 1000, 20: 933, 30: 800, 45: 600, 90: 49, 180: 594 },
-    Italy: { 15: 1000, 20: 933, 30: 800, 45: 600, 90: 164, 180: 422 },
+    Portugal: { 15: 1000, 20: 933, 30: 800, 45: 600, 90: 228, 180: 717 },
     Crete: { 15: 1000, 20: 933, 30: 800, 45: 600, 90: 165, 180: 644 },
     'Lake Malawi': { 15: 1000, 20: 933, 30: 800, 45: 600, 90: 129, 180: 831 },
   };

@@ -81,29 +81,40 @@ export function createDailyHub({ state, startPin, reviewPin }) {
   const date = screen.querySelector('.daily-hub-date');
   const streak = screen.querySelector('.daily-hub-streak');
   const cards = screen.querySelector('.daily-hub-cards');
+  let sketchLoading = false;
+  let currentModel = null;
   screen.querySelector('.daily-hub-close').addEventListener('click', () => screen.dispatchEvent(new CustomEvent('daily-hub-close')));
 
   // Play, Resume, and Review are all the same call: openDailySketch loads
   // whatever session is stored for today and starts, continues, or (once
   // all five rounds are in) immediately shows it as already complete.
   async function openSketch() {
-    screen.hidden = true;
+    if (sketchLoading) return;
+    sketchLoading = true;
+    if (currentModel) renderCards(currentModel);
     try {
       const { getDrawPool } = await import('./draw-mode.js');
       await openDailySketch({ date: localDateKey(), targets: await getDrawPool() });
     } catch {
-      screen.hidden = false; // Draw pool failed to load; stay on the hub.
+      // Keep the hub available when the pool or session cannot open.
+    } finally {
+      sketchLoading = false;
+      // nextRound hides the hub after a successful open. On failure this
+      // restores the normal action without changing today's hub state.
+      if (!screen.hidden && currentModel) renderCards(currentModel);
     }
   }
 
   function renderCards(model) {
+    currentModel = model;
     streak.classList.toggle('is-kept', model.kept);
     streak.querySelector('b').textContent = model.streak ? `${model.streak} day streak` : 'Start a streak';
     streak.querySelector('span').textContent = model.kept ? '✓ Kept for today' : 'Complete either game today';
     cards.replaceChildren(...model.games.map((game) => {
       const card = document.createElement('article');
       card.className = `daily-hub-card ${game.id}${game.flagship ? ' is-flagship' : ''}${game.state.kind === 'complete' ? ' is-complete' : ''}`;
-      card.innerHTML = `<div><p class="daily-hub-game">${game.emoji} ${game.name}</p><p class="daily-hub-state">${stateCopy(game.state)}</p>${syncCopy(game.state) ? `<p class="daily-hub-sync">${syncCopy(game.state)}</p>` : ''}</div><button type="button" class="daily-hub-action">${actionCopy(game.state)}</button>`;
+      const isLoading = game.id === 'sketch' && sketchLoading;
+      card.innerHTML = `<div><p class="daily-hub-game">${game.emoji} ${game.name}</p><p class="daily-hub-state"${isLoading ? ' aria-live="polite"' : ''}>${isLoading ? 'Loading Sketch…' : stateCopy(game.state)}</p>${syncCopy(game.state) ? `<p class="daily-hub-sync">${syncCopy(game.state)}</p>` : ''}</div><button type="button" class="daily-hub-action"${isLoading ? ' disabled aria-busy="true"' : ''}>${isLoading ? 'Loading…' : actionCopy(game.state)}</button>`;
       card.querySelector('button').addEventListener('click', () => {
         if (game.id === 'pin') (game.state.kind === 'complete' ? reviewPin : startPin)();
         else openSketch();

@@ -1654,6 +1654,7 @@ body.game-passport #hud { opacity: 0; }
 .pp-book { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .pp-page { position: absolute; inset: 0; box-sizing: border-box; visibility: hidden; pointer-events: none; opacity: 0; transform: translateX(100%); transition: transform .22s ease-out, opacity .18s ease-out, visibility .22s; }
 .pp-page.is-active { visibility: visible; pointer-events: auto; opacity: 1; transform: translateX(0); }
+.passport-screen.pp-pack-placement .pp-page { transition: none; }
 .pp-cover { padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + 14px); overflow: hidden; background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.09), transparent 55%), repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px), linear-gradient(165deg, #1b3a78 0%, #122b5e 48%, #0b1c43 100%); color: #f6edd8; }
 .pp-cover::before { position: absolute; inset: 6px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; content: ''; pointer-events: none; }
 .pp-cover .icon-close { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 9px); right: 12px; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.07); color: rgba(246,237,216,.8); font-size: 26px; line-height: 1; }

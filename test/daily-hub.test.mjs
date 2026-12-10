@@ -41,7 +41,11 @@ test('Sketch device-only status is rendered and clears after sync', () => {
 test('daily-hub.js wires the Sketch card to openDailySketch, not a placeholder', () => {
   const source = readFileSync(new URL('../src/modes/daily-hub.js', import.meta.url), 'utf8');
   assert.match(source, /import \{[^}]*openDailySketch[^}]*\} from '\.\/daily-draw\.js'/);
+  assert.match(source, /if \(sketchLoading\) return;/);
+  assert.match(source, /Loading Sketch…/);
+  assert.match(source, /disabled aria-busy="true"/);
   assert.match(source, /await openDailySketch\(\{ date: localDateKey\(\), targets: await getDrawPool\(\) \}\)/);
+  assert.doesNotMatch(source, /screen\.hidden = true;\s*try \{/);
   assert.doesNotMatch(source, /showSketchPlaceholder/);
   // Play, Resume, and Review share one action: the hub only branches on
   // game.id, never on game.state.kind, before calling the Sketch opener.

@@ -51,7 +51,7 @@ test('zero-valued components contribute their weighted zero without special casi
 });
 
 test('a target silhouette drawn on the globe keeps an accurate location across hemispheres', () => {
-  for (const name of ['Estonia', 'Argentina', 'United States', 'Australia']) {
+  for (const name of ['Estonia', 'Argentina', 'Madagascar', 'Australia']) {
     const target = drawTargets.targets.find((candidate) => candidate.name === name);
     assert.ok(target, `missing ${name} from draw pool`);
     const result = scoreDrawing(target.silhouette.map(lonLatToGlobeVector), target, { resolution: 16 });
