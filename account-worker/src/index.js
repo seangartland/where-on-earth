@@ -3,7 +3,7 @@ import { bearer, emailOTP } from 'better-auth/plugins';
 import { createSender } from './sender.js';
 import { evaluateFlagshipWeekly, readFlagshipConfig } from './flagship.js';
 import { pruneDailyDrawSessions } from './place-bests.js';
-import { handleFriends, inviteLandingPage } from './friends.js';
+import { getCanonicalDrawTargets, handleFriends, inviteLandingPage } from './friends.js';
 import { getSync, postSync } from './sync.js';
 import { issueTransferCode, redeemTransferCode } from './transfer.js';
 
@@ -301,6 +301,9 @@ export default {
     }
     if (url.pathname === '/v1/daily/flagship/evaluate' && request.method === 'POST') {
       return json(request, await evaluateFlagshipWeekly(env));
+    }
+    if (url.pathname === '/v1/daily/draw/canonical' && request.method === 'GET') {
+      return getCanonicalDrawTargets(request, env);
     }
     if (url.pathname.startsWith('/v1/friends/invite/') && request.method === 'GET') {
       return inviteLandingPage(env, decodeURIComponent(url.pathname.slice('/v1/friends/invite/'.length)));

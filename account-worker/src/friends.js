@@ -253,6 +253,15 @@ function validDrawTargets(value) {
     && new Set(value).size === 5 && value.every((id) => typeof id === 'string' && (LOCATION_PATTERN.test(id) || DRAW_TARGET_PATTERN.test(id)));
 }
 
+// This is deliberately public: the response is only a date and five target
+// ids, so signed-out players can join the same day without account data.
+export async function getCanonicalDrawTargets(request, env) {
+  const date = new URL(request.url).searchParams.get('date');
+  if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
+  const row = await env.DB.prepare('SELECT target_ids FROM daily_draw_canonical_days WHERE local_date = ?').bind(date).first();
+  return json({ date, targetIds: row ? JSON.parse(row.target_ids) : null });
+}
+
 function normalizeDrawRound(value) {
   if (!value || !Number.isInteger(value.slot) || value.slot < 0 || value.slot > 4
     || !Array.isArray(value.points) || value.points.length > 800) return null;
@@ -282,9 +291,24 @@ async function writeDrawSession(request, env, id) {
   if (incoming.some((round) => !round) || new Set(incoming.map((round) => round.slot)).size !== incoming.length) {
     return json({ code: 'INVALID_DRAW_SESSION' }, 400);
   }
-  await profile(env, id);
   const existing = await env.DB.prepare(`SELECT local_date, seed_version, target_ids, rounds, total, started_at, completed_at
     FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?`).bind(id, input.date).first();
+  // Existing personal sessions always win for that player. For a new
+  // session, INSERT OR IGNORE makes concurrent first opens converge. Re-read after
+  // the insert so the losing request adopts the winner rather than writing a
+  // divergent personal session.
+  if (!existing) {
+    await env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_canonical_days
+      (local_date, target_ids, created_at) VALUES (?, ?, ?)`)
+      .bind(input.date, JSON.stringify(input.targetIds), now).run();
+    const canonical = await env.DB.prepare('SELECT target_ids FROM daily_draw_canonical_days WHERE local_date = ?').bind(input.date).first();
+    if (canonical.target_ids !== JSON.stringify(input.targetIds)) {
+      return json({ code: 'DRAW_SESSION_LOCKED', session: {
+        date: input.date, targetIds: JSON.parse(canonical.target_ids), rounds: [], startedAt: now,
+      } }, 409);
+    }
+  }
+  await profile(env, id);
   if (existing && (existing.seed_version !== input.seedVersion || existing.target_ids !== JSON.stringify(input.targetIds))) {
     return json({ code: 'DRAW_SESSION_LOCKED', session: drawSessionShape(existing) }, 409);
   }

@@ -36,7 +36,7 @@ class LocalD1 {
 
 const MIGRATIONS = ['0001_init.sql', '0002_auth_exchange.sql', '0003_friends.sql', '0004_daily_trust.sql',
   '0005_traveler_progression.sql', '0006_achievement_community.sql', '0007_progression_integrity.sql',
-  '0008_referral_credits.sql', '0010_draw_ink.sql', '0011_daily_draw_sessions.sql', '0013_place_bests_and_draw_retention.sql'];
+  '0008_referral_credits.sql', '0010_draw_ink.sql', '0011_daily_draw_sessions.sql', '0013_place_bests_and_draw_retention.sql', '0014_daily_draw_canonical_days.sql'];
 const TOKEN = 'tokenForTheSketchSaveE2E';
 const USER = 'sketch-player';
 

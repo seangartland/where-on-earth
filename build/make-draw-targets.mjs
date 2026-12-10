@@ -13,6 +13,8 @@ const MAX_AREA = Number(globalThis.process.env.DRAW_TARGETS_MAX_AREA || Infinity
 const EXTENTS_ONLY = globalThis.process.env.DRAW_TARGETS_EXTENTS_ONLY === '1';
 const SKIP_EXISTING_CHECK = globalThis.process.env.DRAW_TARGETS_SKIP_EXISTING_CHECK === '1';
 const PREVIOUS_MIN_AREA = 25000;
+// Midday pool deploys are safe for already-started and canonical Sketch days;
+// do not rely on this pool alone to preserve a day already dealt.
 // The Russia standard (Sean, 2026-12-05): any target whose drawable area exceeds
 // Russia's (about 17.1 million km2) is ineligible for the Draw pool, regardless of
 // name. This supersedes the editorial Russia/Antarctica exclusion below as the

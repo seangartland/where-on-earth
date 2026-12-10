@@ -36,6 +36,12 @@ test('0011 Daily Draw sessions migration is idempotent', () => {
   assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'daily_draw_sessions'").get().name, 'daily_draw_sessions');
 });
 
+test('0014 canonical Sketch days migration is idempotent', () => {
+  const db = new DatabaseSync(':memory:');
+  apply(db, ['0014_daily_draw_canonical_days.sql', '0014_daily_draw_canonical_days.sql']);
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'daily_draw_canonical_days'").get().name, 'daily_draw_canonical_days');
+});
+
 test('0012 flagship config migration is idempotent and rejects an unknown game id', () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');

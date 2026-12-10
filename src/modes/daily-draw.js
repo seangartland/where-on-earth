@@ -335,6 +335,11 @@ export async function saveDailyDrawSession(session) {
       if (response?.newBestTargets) merged.newBestTargets = [...new Set([...(merged.newBestTargets || []), ...response.newBestTargets])];
       return merged;
     } catch (error) {
+      // A concurrent first open established a different canonical day. Its
+      // ids are safe to adopt before any round has been drawn.
+      if (error?.code === 'DRAW_SESSION_LOCKED' && error?.data?.session?.targetIds) {
+        return saveLocalSession(withSyncPending(error.data.session, false));
+      }
       recordSketchSave(session?.date, 'failed', saveFailureNote(error));
       return saveLocalSession(withSyncPending(session, true));
     }
@@ -349,6 +354,15 @@ export async function fetchDailyDrawFriends(date) {
   return response?.friends || [];
 }
 
+// Public by design: canonical day ids are not account data, and guests need
+// them too so a pool deploy cannot split the day between guests and members.
+export async function fetchCanonicalDrawIds(date) {
+  const { accountApi: api } = await import('../account/api.js');
+  const response = await api(`/v1/daily/draw/canonical?${new URLSearchParams({ date })}`, { timeoutMs: 3000 });
+  return Array.isArray(response?.targetIds) && response.targetIds.length === DAILY_DRAW_ROUNDS
+    ? response.targetIds.filter((id) => typeof id === 'string') : null;
+}
+
 
 // Called by the Daily hub after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
@@ -360,15 +374,17 @@ export async function openDailySketch({ date, targets }) {
   const alreadyComplete = Boolean(stored?.completedAt || stored?.completed_at || stored?.complete);
   const byId = new Map(targets.map((target) => [target.id, target]));
   const storedIds = stored?.targetIds || stored?.targets;
-  let ids = storedIds || dailyDrawIds(date, targets, DRAW_SEED_VERSION, await sketchServedIds(date));
+  let canonicalIds = null;
+  if (!storedIds) {
+    try { canonicalIds = await fetchCanonicalDrawIds(date); } catch { /* Seed locally when offline. */ }
+  }
+  let ids = storedIds || canonicalIds || dailyDrawIds(date, targets, DRAW_SEED_VERSION, await sketchServedIds(date));
   // Only an unfinished session heals. A completed day stands as played,
   // even if one of its targets later leaves the pool.
   const unfinished = stored && !stored.completedAt && !stored.completed_at && !stored.complete;
   const healed = unfinished && ids.some((id) => !byId.has(id))
     ? healSessionTargetIds(ids, targets, date, await sketchServedIds(date)) : null;
   if (healed) ids = healed.ids;
-  const selected = ids.map((id) => byId.get(id)).filter(Boolean);
-  if (selected.length !== DAILY_DRAW_ROUNDS) throw new Error('Sketch targets are unavailable');
   let session = stored || {
     date,
     seedVersion: DAILY_DRAW_SESSION_VERSION,
@@ -385,6 +401,11 @@ export async function openDailySketch({ date, targets }) {
     };
   }
   session = await syncDailySketchOnOpen(session, !stored || healed || session.syncPending);
+  // A simultaneous first writer may lose the canonical insert. The worker
+  // returns the winning ids, which we adopt before the player can draw.
+  if (!stored && session?.targetIds?.join('\u0000') !== ids.join('\u0000')) ids = session.targetIds;
+  const selected = ids.map((id) => byId.get(id)).filter(Boolean);
+  if (selected.length !== DAILY_DRAW_ROUNDS) throw new Error('Sketch targets are unavailable');
   let friendsPromise = null;
   const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
   const { startDailyDrawSession } = await import('./draw-mode.js');
