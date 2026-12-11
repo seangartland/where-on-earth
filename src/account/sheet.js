@@ -710,9 +710,13 @@ function ensureSheet() {
 export async function openAccountSheet(trigger) {
   returnFocus = trigger || document.activeElement;
   ensureSheet();
+  const session = readAccountSession();
+  // Paint this view before unhiding: the panel keeps whatever was last in
+  // it (friends, profile), and unhiding first flashed that old view while
+  // the network calls ran.
+  render(session?.sessionToken ? 'signed-in' : 'email', session || {});
   sheet.hidden = false;
   pendingFriendToken = await readPendingFriendToken();
-  const session = readAccountSession();
   if (!session?.sessionToken) {
     render('email', session || {});
     enableGoogle();
@@ -723,6 +727,7 @@ export async function openAccountSheet(trigger) {
 export async function openProfileSheet(trigger) {
   returnFocus = trigger || document.activeElement;
   ensureSheet();
+  sheet.querySelector('.account-panel').innerHTML = '<p class="account-copy">Loading profile…</p>';
   sheet.hidden = false;
   await openTravelerProfile();
 }
