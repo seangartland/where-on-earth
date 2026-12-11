@@ -11,11 +11,11 @@ html {
 }
 
 :root {
-  --mail-paper: linear-gradient(165deg, #faf3e1, #f0e4c6);
+  --mail-paper: linear-gradient(165deg, #efe5cc, #e2d3b0);
   --mail-ink: #22355c;
   --mail-ink-2: rgba(52,72,96,.78);
   --mail-gold: #b27c20;
-  --mail-stamp: #fffdf6;
+  --mail-stamp: #f4ead2;
   --mail-ring: 2px solid rgba(52,72,96,.45);
 
   /* Dark palette: one gold, the near-whites, and the muted text / border
@@ -1672,53 +1672,53 @@ body.game-passport #hud { opacity: 0; }
 .pp-cover .xp-bar-fill { background: #e7bf72; }
 .pp-cover-prompt { margin: 13px 0 6px; color: rgba(246,237,216,.7); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 .pp-page-edges { position: relative; border: 1px solid rgba(101,78,38,.25); border-radius: 7px; overflow: hidden; box-shadow: 0 4px 10px rgba(5,12,29,.2); }
-.pp-page-edges button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 43px; padding: 0 12px; border: 0; border-top: 1px solid rgba(101,78,38,.22); background: #fffdf6; color: #22355c; font: inherit; font-size: 14px; font-weight: 800; text-align: left; cursor: pointer; }
+.pp-page-edges button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 43px; padding: 0 12px; border: 0; border-top: 1px solid rgba(101,78,38,.22); background: #e9dfc6; color: #22355c; font: inherit; font-size: 14px; font-weight: 800; text-align: left; cursor: pointer; }
 .pp-page-edges button:first-child { border-top: 0; }
-.pp-page-edges button:nth-child(even) { background: #f6edd8; }
+.pp-page-edges button:nth-child(even) { background: #ddd0b2; }
 .pp-page-edges b { margin-left: 5px; color: #7a5f36; font-size: 19px; line-height: 0; }
 .pp-page-edges small { color: rgba(34,53,92,.65); font-size: 11px; font-weight: 800; }
-.pp-paper { overflow-y: auto; padding: 0 18px calc(env(safe-area-inset-bottom, 0px) + 34px); background: var(--mail-paper); color: #22355c; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.pp-page-bar { position: sticky; z-index: 2; top: 0; display: grid; grid-template-columns: 37px 1fr 37px; align-items: center; height: 58px; margin: 0 -18px 18px; padding: 0 12px; border-bottom: 1px solid rgba(101,78,38,.22); background: rgba(255,253,246,.96); }
-.pp-page-bar h2 { margin: 0; color: #22355c; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; font-size: 22px; font-weight: 400; letter-spacing: -.03em; text-align: center; }
-.pp-page-back, .pp-page-bar .icon-close { width: 37px; height: 37px; padding: 0; border: 0; background: transparent; color: #22355c; font: 30px/1 sans-serif; cursor: pointer; }
+.pp-paper { inset: calc(env(safe-area-inset-top, 0px) + 8px) 10px calc(env(safe-area-inset-bottom, 0px) + 8px); overflow-y: auto; padding: 0 18px calc(env(safe-area-inset-bottom, 0px) + 34px); border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 14px; background: var(--mail-paper); box-shadow: 0 18px 60px rgba(0,0,0,.52); color: var(--mail-ink); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pp-page-bar { position: sticky; z-index: 2; top: 0; display: grid; grid-template-columns: 37px 1fr 37px; align-items: center; height: 58px; margin: 0 -18px 18px; padding: 0 12px; border-bottom: 1px solid rgba(101,78,38,.22); background: var(--mail-stamp); }
+.pp-page-bar h2 { margin: 0; color: var(--mail-ink); font-family: 'Luckiest Guy', 'Arial Black', sans-serif; font-size: 22px; font-weight: 400; letter-spacing: -.03em; text-align: center; }
+.pp-page-back, .pp-page-bar .icon-close { width: 37px; height: 37px; padding: 0; border: 0; background: transparent; color: var(--mail-ink); font: 30px/1 sans-serif; cursor: pointer; }
 .pp-page-bar .icon-close { font-size: 25px; }
-.pp-page-eyebrow { margin: 0 0 7px; color: #7a5f36; font-size: 10px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
-.pp-paper .pp-pack-progress { margin: 0 0 12px; color: rgba(34,53,92,.72); }
+.pp-page-eyebrow { margin: 0 0 7px; color: var(--mail-gold); font-size: 10px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+.pp-paper .pp-pack-progress { margin: 0 0 12px; color: var(--mail-ink-2); }
 .pp-paper .sketch-gallery { margin-top: 0; padding-top: 0; border-top: 0; }
 .pp-paper .sketch-gallery h3 { display: none; }
-.pp-paper .sketch-gallery-entry { border-color: rgba(101,78,38,.22); background: #fffdf6; }
-.pp-paper .sketch-gallery-head, .pp-paper .sketch-gallery-rounds p, .pp-paper .sketch-gallery-empty { color: rgba(34,53,92,.72); }
-.pp-paper .sketch-gallery-head strong { color: #7a5f36; }
+.pp-paper .sketch-gallery-entry { border-color: rgba(101,78,38,.22); background: var(--mail-stamp); }
+.pp-paper .sketch-gallery-head, .pp-paper .sketch-gallery-rounds p, .pp-paper .sketch-gallery-empty { color: var(--mail-ink-2); }
+.pp-paper .sketch-gallery-head strong { color: var(--mail-gold); }
 .pp-paper .sketch-gallery-drawing { background: #eaf0f4; }
 .pp-paper .sketch-gallery-link { color: #1e4e9c; }
 .pp-paper .text-button { color: #1e4e9c; }
 .pp-paper .pp-toolbar { top: 58px; margin: 0 0 8px; padding: 4px 0; background: transparent; }
-.pp-paper .pp-filters-pill { border-color: rgba(101,78,38,.3); background: #fffdf6; color: #22355c; }
-.pp-paper .pp-filters-summary { color: rgba(34,53,92,.6); }
-.pp-paper .pp-empty, .pp-paper .pp-shown { color: rgba(34,53,92,.65); }
+.pp-paper .pp-filters-pill { border-color: rgba(101,78,38,.3); background: var(--mail-stamp); color: var(--mail-ink); }
+.pp-paper .pp-filters-summary { color: var(--mail-ink-2); }
+.pp-paper .pp-empty, .pp-paper .pp-shown { color: var(--mail-ink-2); }
 .pp-paper .traveler-stats { border-color: rgba(30,78,156,.2); }
 .pp-paper .traveler-friends { margin-bottom: 22px; }
 
 /* Passport achievement seals use category-specific stamp rings with a navy
    monogram and gold ladder chip on the Passport's cream paper. */
-.pp-ach-count { margin: 0 0 14px; color: rgba(34,53,92,.72); font-size: 13px; font-weight: 700; }
+.pp-ach-count { margin: 0 0 14px; color: var(--mail-ink-2); font-size: 13px; font-weight: 700; }
 .pp-ach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 8px; padding: 2px 1px 20px; margin: 0; list-style: none; }
 .pp-ach-badge { min-width: 0; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.pp-ach-name { display: block; margin: 7px auto 0; max-width: 102px; color: #22355c; font-size: 11px; font-weight: 800; line-height: 1.15; }
-.pp-ach-badge.locked .pp-ach-name { color: #8d97a8; }
-.pp-ach-badge.secret .pp-ach-name { color: #8d97a8; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.pp-ach-name { display: block; margin: 7px auto 0; max-width: 102px; color: var(--mail-ink); font-size: 11px; font-weight: 800; line-height: 1.15; }
+.pp-ach-badge.locked .pp-ach-name { color: var(--mail-ink-2); }
+.pp-ach-badge.secret .pp-ach-name { color: var(--mail-ink-2); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
 .pp-ach-medal { width: 72px; height: 72px; margin: 0 auto; display: grid; place-items: center; color: #4c7081; filter: drop-shadow(0 3px 0 rgba(40,53,60,.15)); }
 .pp-ach-badge.locked .pp-ach-medal, .pp-ach-medal.locked { color: #aeb3b6; filter: none; }
 .pp-ach-medal svg { width: 100%; height: 100%; overflow: visible; }
 .pp-ach-seal-precision { color: #a94d43; } .pp-ach-seal-breadth { color: #537752; } .pp-ach-seal-seasonal { color: #8b6450; }
-.pp-ach-seal-outer, .pp-ach-seal-middle, .pp-ach-seal-inner { fill: #fff9e9; stroke: currentColor; }
+.pp-ach-seal-outer, .pp-ach-seal-middle, .pp-ach-seal-inner { fill: var(--mail-stamp); stroke: currentColor; }
 .pp-ach-seal-outer { stroke-width: 2.4; } .pp-ach-seal-middle { stroke-width: 1.25; } .pp-ach-seal-inner { fill: none; stroke-width: 1.25; stroke-dasharray: 2 2; }
 .pp-ach-seal-seasonal .pp-ach-seal-outer { stroke-dasharray: 4 1.8; } .pp-ach-seal-breadth .pp-ach-seal-middle { stroke-dasharray: 1.5 1.5; }
 .pp-ach-stampword { fill: currentColor; font-size: 6.5px; font-weight: 900; letter-spacing: .12em; }
-.pp-ach-monogram { fill: #102a43; font-family: Arial, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: .02em; }
-.pp-ach-tier circle { fill: #d79e31; stroke: #fff9e9; stroke-width: 2px; } .pp-ach-tier text { fill: #fff; font-family: Georgia, serif; font-size: 9px; font-weight: 900; }
+.pp-ach-monogram { fill: var(--mail-ink); font-family: Arial, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: .02em; }
+.pp-ach-tier circle { fill: var(--mail-gold); stroke: var(--mail-stamp); stroke-width: 2px; } .pp-ach-tier text { fill: #fff; font-family: Georgia, serif; font-size: 9px; font-weight: 900; }
 .pp-ach-badge.locked .pp-ach-seal { color: #9da3a4; } .pp-ach-badge.locked .pp-ach-seal-outer, .pp-ach-badge.locked .pp-ach-seal-middle { fill: #eeeeea; } .pp-ach-badge.locked .pp-ach-monogram { fill: #727a7d; } .pp-ach-badge.locked .pp-ach-tier circle { fill: #999; }
-.ach-modal-screen { z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); background: linear-gradient(145deg, #54798a, #25485d); }
+.ach-modal-screen { z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); background: rgba(5,12,29,.72); }
 .ach-modal-scrim { position: absolute; inset: 0; }
 .ach-modal { position: relative; z-index: 1; width: 100%; max-width: 360px; box-sizing: border-box; padding: 20px 24px 26px; border: 1px solid #bba77f; border-radius: 18px; background: radial-gradient(circle at 50% 5%, #fffdf6, transparent 35%), #faf3e1; box-shadow: 0 15px 28px rgba(12,38,49,.3); color: #102a43; text-align: center; }
 .ach-modal .icon-close { position: absolute; z-index: 2; right: 10px; top: 10px; width: 30px; height: 30px; font-size: 20px; color: #102a43; }
