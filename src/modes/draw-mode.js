@@ -20,7 +20,7 @@ const POOL_SOURCES = {
   main: 'assets/draw-targets.json',
   small: 'assets/draw-targets-small.json',
 };
-const POOL_LOAD_TIMEOUT_MS = 15_000;
+const POOL_LOAD_TIMEOUT_MS = 30_000;
 let host;
 let pool = [];
 const pools = new Map();

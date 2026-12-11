@@ -47,7 +47,7 @@ export function drawRoundPoints(score) {
 
 export function sketchState(session, lastSave = null) {
   const rounds = Array.isArray(session?.rounds) ? session.rounds : [];
-  const completed = Boolean(session?.completedAt || session?.completed_at || session?.completed);
+  const completed = rounds.length >= 5 && Boolean(session?.completedAt || session?.completed_at || session?.completed || session?.complete);
   const total = Number(session?.total ?? session?.totalScore ?? session?.total_score) || 0;
   const state = completed
     ? { kind: 'complete', rounds: 5, total }
@@ -138,14 +138,21 @@ function mergeSessions(local, remote) {
   if (!remote) return local;
   const rounds = new Map();
   for (const round of [...(remote.rounds || []), ...(local.rounds || [])]) rounds.set(Number(round.slot), round);
-  return {
+  const mergedRounds = [...rounds.values()].sort((a, b) => Number(a.slot) - Number(b.slot));
+  const merged = {
     ...remote,
     ...local,
     targetIds: local.targetIds || remote.targetIds || remote.targets,
-    rounds: [...rounds.values()].sort((a, b) => Number(a.slot) - Number(b.slot)),
+    rounds: mergedRounds,
     completedAt: local.completedAt || local.completed_at || remote.completedAt || remote.completed_at,
     total: local.total ?? remote.total ?? remote.totalScore ?? remote.total_score,
   };
+  // Invariant, enforced where every path merges: no five rounds, not complete.
+  if (mergedRounds.length < DAILY_DRAW_ROUNDS) {
+    delete merged.complete; delete merged.completed; delete merged.completedAt; delete merged.completed_at;
+    merged.total = mergedRounds.reduce((sum, round) => sum + (round.total || 0), 0);
+  }
+  return merged;
 }
 
 export function dailyDrawNeedsSync(local, remote) {
@@ -239,7 +246,11 @@ export async function fetchDailyDrawFriends(date) {
 // them too so a pool deploy cannot split the day between guests and members.
 export async function fetchCanonicalDrawIds(date) {
   const { accountApi: api } = await import('../account/api.js');
-  const response = await api(`/v1/daily/draw/canonical?${new URLSearchParams({ date })}`, { timeoutMs: 3000 });
+  // This one request gates the whole game. A phone on a slow network needs
+  // real time and one retry, not a 3 second cliff that bounces to the hub.
+  let response;
+  try { response = await api(`/v1/daily/draw/canonical?${new URLSearchParams({ date })}`, { timeoutMs: 15000 }); }
+  catch { response = await api(`/v1/daily/draw/canonical?${new URLSearchParams({ date })}`, { timeoutMs: 15000 }); }
   return Array.isArray(response?.targetIds) && response.targetIds.length === DAILY_DRAW_ROUNDS
     ? response.targetIds.filter((id) => typeof id === 'string') : null;
 }
@@ -263,6 +274,11 @@ export async function openDailySketch({ date, targets }) {
   }
   // A completed day opened again is a review, not a finish: onResults below
   // must not re-save, re-award a postcard, or re-advance the streak.
+  // A completed flag without five rounds is a repair artifact, not a game.
+  if (stored && (stored.rounds || []).length < DAILY_DRAW_ROUNDS) {
+    const { complete, completed, completedAt, completed_at, ...rest } = stored;
+    stored = { ...rest, total: (stored.rounds || []).reduce((sum, round) => sum + (round.total || 0), 0) };
+  }
   const alreadyComplete = Boolean(stored?.completedAt || stored?.completed_at || stored?.complete);
   const byId = new Map(targets.map((target) => [target.id, target]));
   const ids = canonicalIds;

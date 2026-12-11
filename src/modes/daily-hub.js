@@ -82,6 +82,7 @@ export function createDailyHub({ state, startPin, reviewPin }) {
   const streak = screen.querySelector('.daily-hub-streak');
   const cards = screen.querySelector('.daily-hub-cards');
   let sketchLoading = false;
+  let sketchError = '';
   let currentModel = null;
   screen.querySelector('.daily-hub-close').addEventListener('click', () => screen.dispatchEvent(new CustomEvent('daily-hub-close')));
 
@@ -91,12 +92,15 @@ export function createDailyHub({ state, startPin, reviewPin }) {
   async function openSketch() {
     if (sketchLoading) return;
     sketchLoading = true;
+    sketchError = '';
     if (currentModel) renderCards(currentModel);
     try {
       const { getDrawPool } = await import('./draw-mode.js');
       await openDailySketch({ date: localDateKey(), targets: await getDrawPool() });
-    } catch {
-      // Keep the hub available when the pool or session cannot open.
+    } catch (error) {
+      // Never bounce silently: the card says what failed so a player can
+      // report it and a retry is obviously worth tapping.
+      sketchError = `Could not open Sketch: ${error?.code || error?.message || 'unknown error'}. Tap to retry.`;
     } finally {
       sketchLoading = false;
       // nextRound hides the hub after a successful open. On failure this
@@ -114,7 +118,7 @@ export function createDailyHub({ state, startPin, reviewPin }) {
       const card = document.createElement('article');
       card.className = `daily-hub-card ${game.id}${game.flagship ? ' is-flagship' : ''}${game.state.kind === 'complete' ? ' is-complete' : ''}`;
       const isLoading = game.id === 'sketch' && sketchLoading;
-      card.innerHTML = `<div><p class="daily-hub-game">${game.emoji} ${game.name}</p><p class="daily-hub-state"${isLoading ? ' aria-live="polite"' : ''}>${isLoading ? 'Loading Sketch…' : stateCopy(game.state)}</p>${syncCopy(game.state) ? `<p class="daily-hub-sync">${syncCopy(game.state)}</p>` : ''}</div><button type="button" class="daily-hub-action"${isLoading ? ' disabled aria-busy="true"' : ''}>${isLoading ? 'Loading…' : actionCopy(game.state)}</button>`;
+      card.innerHTML = `<div><p class="daily-hub-game">${game.emoji} ${game.name}</p><p class="daily-hub-state"${isLoading ? ' aria-live="polite"' : ''}>${isLoading ? 'Loading Sketch…' : (game.id === 'sketch' && sketchError ? sketchError : stateCopy(game.state))}</p>${syncCopy(game.state) ? `<p class="daily-hub-sync">${syncCopy(game.state)}</p>` : ''}</div><button type="button" class="daily-hub-action"${isLoading ? ' disabled aria-busy="true"' : ''}>${isLoading ? 'Loading…' : actionCopy(game.state)}</button>`;
       card.querySelector('button').addEventListener('click', () => {
         if (game.id === 'pin') (game.state.kind === 'complete' ? reviewPin : startPin)();
         else openSketch();
