@@ -303,7 +303,9 @@ export default {
       return json(request, await evaluateFlagshipWeekly(env));
     }
     if (url.pathname === '/v1/daily/draw/canonical' && request.method === 'GET') {
-      return getCanonicalDrawTargets(request, env);
+      const response = await getCanonicalDrawTargets(request, env);
+      for (const [key, value] of Object.entries(cors(request))) response.headers.set(key, value);
+      return response;
     }
     if (url.pathname.startsWith('/v1/friends/invite/') && request.method === 'GET') {
       return inviteLandingPage(env, decodeURIComponent(url.pathname.slice('/v1/friends/invite/'.length)));
