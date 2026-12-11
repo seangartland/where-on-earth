@@ -59,8 +59,7 @@ export function sketchState(session, lastSave = null) {
 
 // The outcome of the most recent server save attempt, kept apart from the
 // session record so a save that never produced a storable session still
-// leaves a trace. Holds no token, drawing, or account data. The Daily hub
-// shows its note on the Sketch card until a later save succeeds.
+// leaves a trace. Holds no token, drawing, or account data.
 function recordSketchSave(date, outcome, note = '') {
   try {
     localStorage.setItem(DRAW_LAST_SAVE_KEY, JSON.stringify({ at: new Date().toISOString(), date: date || localDateKey(), outcome, note }));
@@ -106,7 +105,7 @@ function localSessions() {
 
 function localSession(date) { return localSessions()[date] || null; }
 
-// The hub can describe today's Sketch entirely from this device before any
+// Today's Sketch can be described entirely from this device before any
 // account request settles. The remote read below merges into this record.
 export function readLocalDailyDrawSession(date) { return localSession(date); }
 
@@ -259,7 +258,7 @@ export async function fetchDailyDrawFriends(date) {
 export async function fetchCanonicalDrawIds(date) {
   const { accountApi: api } = await import('../account/api.js');
   // This one request gates the whole game. A phone on a slow network needs
-  // real time and one retry, not a 3 second cliff that bounces to the hub.
+  // real time and one retry, not a 3 second cliff that bounces back home.
   let response;
   try { response = await api(`/v1/daily/draw/canonical?${new URLSearchParams({ date })}`, { timeoutMs: 15000 }); }
   catch { response = await api(`/v1/daily/draw/canonical?${new URLSearchParams({ date })}`, { timeoutMs: 15000 }); }
@@ -268,7 +267,7 @@ export async function fetchCanonicalDrawIds(date) {
 }
 
 
-// Called by the Daily hub after its Draw pool has loaded. Existing target ids
+// Called by the Daily Sketch launcher after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {
   resetDailySketchIfRequested(date);

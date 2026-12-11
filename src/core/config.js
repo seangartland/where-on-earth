@@ -58,10 +58,6 @@ export const ACCOUNTS_ENABLED = new URLSearchParams(location.search).get('accoun
 export const EXPEDITIONS_HIDDEN = true;
 export const ACCOUNT_API = 'https://api.where-on.earth';
 
-// The weekly metric job owns this value. Pin remains the launch default until
-// it has enough completed-session data to promote Sketch.
-export const DAILY_HUB_FLAGSHIP = 'pin';
-
 // ?reset=daily (main.js drops today's saved game and strips the query; the
 // boot fetches then skip the HTTP cache).
 export const RESET_DAILY = new URLSearchParams(location.search).get('reset') === 'daily';

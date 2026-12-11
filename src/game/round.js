@@ -100,7 +100,6 @@ export function hideScreens() {
   if (drawUi) drawUi.hidden = true;
   if (drawReveal) drawReveal.hidden = true;
   if (drawResults) drawResults.hidden = true;
-  for (const el of document.querySelectorAll('.daily-hub-screen, .daily-hub-placeholder')) el.hidden = true;
   state.drawInk = false;
   state.drawStrokeActive = false;
   host.reviewEls.screen.hidden = true;

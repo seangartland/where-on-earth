@@ -1,7 +1,7 @@
 // The shared Daily streak writer (Sean, 2026-12-06). Pin and Sketch both
-// finish through here so one local streak record serves the Daily hub.
+// finish through here so one local streak record serves both games.
 // Lives outside daily-game.js so daily-draw.js can use it without an
-// import cycle through the hub.
+// import cycle through daily-game.js.
 import { STREAK_KEY } from '../core/config.js';
 import { localYesterday } from '../core/format.js';
 import { readJSON, writeJSON } from '../core/storage.js';

@@ -33,7 +33,7 @@ import { expeditionRun } from './expeditions.js';
 import { endless } from './endless.js';
 import { isSignedIn } from '../account/session.js';
 import { bannerId } from '../account/banners.js';
-import { createDailyHub } from './daily-hub.js';
+import { launchDailySketch, refreshDailySplit } from './daily-split.js';
 import { finishStreakForDate, streakText } from './daily-streak.js';
 
 let applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin;
@@ -44,7 +44,6 @@ let nextGameTime;
 let nextGameSub;
 let countdownDay;
 let reviewRounds;
-let dailyHub;
 
 // The friends overlay, for a signed-in accounts build only; null otherwise.
 function loadFriendLayer() {
@@ -476,22 +475,11 @@ export function startGame() {
   } else showRound();
 }
 
-export async function openDailyHub() {
-  if (!dailyHub) return;
-  clearReveal();
-  hideScreens();
-  state.gameMode = 'daily-hub';
-  document.body.className = 'game-results daily-hub-open';
-  dailyHub.screen.hidden = false;
-  await dailyHub.render();
-}
-
+// Deep links (/pin, /sketch, ?intent=) go straight to the game: there is
+// no Daily middle screen anymore.
 export async function openDailyIntent(intent) {
-  await openDailyHub();
-  if (intent === 'pin') {
-    dailyHub.screen.hidden = true;
-    startGame();
-  } else if (intent === 'sketch') await dailyHub.openSketch();
+  if (intent === 'pin') startGame();
+  else if (intent === 'sketch') await launchDailySketch();
 }
 
 // ---------------------------------------------------------------------------
@@ -516,7 +504,7 @@ export function openNewDaily() {
   survival.active = false;
   endless.active = false;
   loadDaily();
-  dailyHub?.screen.setAttribute('hidden', '');
+  refreshDailySplit();
   clearReveal();
   hideScreens();
   state.gameMode = 'start';
@@ -768,13 +756,7 @@ export function initDailyGame(main) {
   ({ applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin,
     makeBadgeTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints,
     frameAnswerCenteredRevealPoints, safeStrip } = main);
-  dailyHub = createDailyHub({
-    state,
-    startPin: () => { dailyHub.screen.hidden = true; startGame(); },
-    reviewPin: () => { dailyHub.screen.hidden = true; showResults(); },
-  });
-  dailyHub.screen.addEventListener('daily-hub-close', () => openNewDaily());
-  gameEls.play.addEventListener('click', openDailyHub);
+  gameEls.play.addEventListener('click', startGame);
   gameEls.share.addEventListener('click', () => shareResult(shareText()));
 }
 

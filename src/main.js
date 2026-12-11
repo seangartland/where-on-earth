@@ -86,11 +86,11 @@ import {
   passportEntry, collectionsEntry, bindPostcard, postcardShareText, passportMysterySlot, openPassport, openPackPlacement,
 } from './meta/passport.js';
 import { setExtentPostcards } from './meta/extent-postcards.js';
-import { setupDailySplit } from './modes/daily-split.js';
+import { setupDailySplit, refreshDailySplit } from './modes/daily-split.js';
 
 if (window.__boot) window.__boot('3D engine loaded');
 
-setupDailySplit();
+setupDailySplit({ onPin: () => startGame() });
 
 // URL shortcut: ?reset=daily drops today's saved game (keeps passport, streak
 // and history) so the daily is rebuilt from the current locations.json. Runs
@@ -410,6 +410,7 @@ function goHome() {
   state.targetDist = 3;
   syncPassport();
   syncDailyButton();
+  refreshDailySplit();
   if (isRecsHome) setupRecsHome();
   syncPackButton();
 }

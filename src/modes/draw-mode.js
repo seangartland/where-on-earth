@@ -254,7 +254,7 @@ function reveal(target, stroke) {
 // The results screen is the globe screen (MOCKUP-RESULTS.html): a header
 // with the day total, a round selector, and one card for the selected round,
 // whose globe shows its truth outline and exactly one drawing. Reached at
-// the end of a day and from the Daily hub Review alike.
+// the end of a day and when a completed day is reopened alike.
 function showResults() {
   endDrawInteraction(); host.clearReveal(); host.hideScreens(); state.gameMode = 'draw-results';
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
@@ -355,12 +355,12 @@ export function startDrawMode(poolSource = activePoolSource) {
   beginDrawSession();
 }
 
-// The Daily hub reads the loaded main pool to build openDailySketch's
+// The Daily Sketch launcher reads the loaded main pool to build openDailySketch's
 // targets; it does not fetch assets/draw-targets.json a second time. The
-// hub can call this before the pool's own fetch (kicked off at boot) has
+// launcher can call this before the pool's own fetch (kicked off at boot) has
 // resolved, so it awaits that same in-flight load instead of reading an
 // empty snapshot: that race, not a data defect, was the Sketch Review bug
-// where tapping Review bounced straight back to the Daily hub.
+// where tapping Review bounced straight back home.
 export async function getDrawPool(source = 'main') {
   if (pools.has(source)) return pools.get(source);
   return loadDrawPool(source);
