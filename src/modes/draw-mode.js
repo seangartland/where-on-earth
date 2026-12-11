@@ -18,14 +18,12 @@ const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
 const POOL_SOURCES = {
   main: 'assets/draw-targets.json',
-  small: 'assets/draw-targets-small.json',
 };
 const POOL_LOAD_TIMEOUT_MS = 30_000;
 let host;
 let pool = [];
 const pools = new Map();
 const poolLoads = new Map();
-let activePoolSource = 'main';
 let session = [];
 let results = [];
 let round = 0;
@@ -338,14 +336,13 @@ function dismissDrawExplainer() {
   ui.entry.focus();
 }
 
-export function startDrawMode(poolSource = activePoolSource) {
+export function startDrawMode() {
   dailySession = null; resultsSlot = null;
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
   totalsFriendsWidget?.destroy(); totalsFriendsWidget = null;
   ui?.again && (ui.again.hidden = false);
-  pool = pools.get(poolSource) || [];
+  pool = pools.get('main') || [];
   if (pool.length < 5) return;
-  activePoolSource = poolSource;
   if (shouldShowDrawExplainer()) {
     markDrawExplainerSeen();
     ui.explainer.hidden = false;
@@ -373,7 +370,7 @@ function loadDrawPool(source) {
   if (!url) return Promise.reject(new Error(`Unknown draw pool: ${source}`));
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), POOL_LOAD_TIMEOUT_MS);
-  const entry = source === 'main' ? ui?.entry : ui?.smallEntry;
+  const entry = ui?.entry;
   const load = fetch(url, { signal: controller.signal })
     .then((response) => {
       if (!response.ok) throw new Error(`Could not load draw pool (${response.status})`);
@@ -400,7 +397,7 @@ function loadDrawPool(source) {
 export function initDrawMode(main) {
   host = main;
   ui = {
-    entry: document.getElementById('draw-hub-entry'), smallEntry: document.getElementById('draw-small-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
+    entry: document.getElementById('draw-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
     score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), best: document.getElementById('draw-best'), next: document.getElementById('draw-next'),
     results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'), resultLabel: document.getElementById('draw-result-label'),
     resultBest: document.getElementById('draw-result-best'), resultXp: document.getElementById('draw-result-xp'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'),
@@ -410,8 +407,7 @@ export function initDrawMode(main) {
     allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
-  ui.entry.addEventListener('click', () => startDrawMode('main'));
-  ui.smallEntry.addEventListener('click', () => startDrawMode('small'));
+  ui.entry.addEventListener('click', () => startDrawMode());
   ui.next.addEventListener('click', nextRound);
   ui.resultRounds.addEventListener('click', (event) => {
     const pill = event.target.closest('[data-slot]');

@@ -118,7 +118,6 @@
         <button id="play-button" class="is-gold" type="button"><img class="panel-slice" src="assets/blue-marble-2k.jpg" alt="" aria-hidden="true"><span class="panel-info"><span class="mode-name">Daily</span><small class="mode-desc">Loading…</small></span></button>
         <button id="pack-button" type="button" disabled><img class="panel-slice" src="assets/blue-marble-2k.jpg" alt="" aria-hidden="true"><img class="panel-packobj" src="assets/pack-world-capitals-static.webp" alt="" aria-hidden="true"><span class="panel-info"><span class="mode-name">Packs</span><small class="mode-desc">2 ready</small></span></button>
         <button id="survival-hub-button" type="button"><img class="panel-slice" src="assets/blue-marble-2k.jpg" alt="" aria-hidden="true"><span class="panel-info"><span class="mode-name">Practice</span><small class="mode-desc">Free play</small></span></button>
-        <button id="extent-test-entry" class="extent-test-entry" type="button" hidden disabled><span class="mode-name">Extent test</span><small id="extent-test-count" class="mode-desc"></small><span>Start</span></button>
         <button id="pvp-button" type="button" disabled hidden><span class="mode-name">Challenge</span><small class="mode-desc">Play a friend</small></button>
       </div>
       <button id="expeditions-button" class="entry-pending" type="button" hidden><span class="mode-name">Weekly Expedition</span></button>
@@ -127,7 +126,6 @@
 
     <section id="round-screen" class="screen round-screen" hidden>
       <header class="round-header glass">
-        <button id="extent-test-quit" class="extent-test-quit" type="button" hidden>Quit</button>
         <div class="round-meta"><span id="round-number">Round 1 of 5</span><span id="round-weight">1×</span><p id="daily-date" class="daily-date" hidden></p></div>
         <p id="survival-streak" class="survival-streak" aria-live="polite">0 survived</p>
         <h2 id="clue"></h2>
@@ -237,14 +235,6 @@
         <p id="survival-share-status" role="status"></p>
       </div>
     </section>
-    <section id="extent-test-results-screen" class="screen results-screen" hidden>
-      <div class="survival-results-card extent-test-results glass">
-        <p class="eyebrow">Extent test complete</p>
-        <h2 id="extent-test-total" class="logotype">0</h2>
-        <p id="extent-test-rounds" class="survival-summary">0 rounds played</p>
-        <button id="extent-test-home" class="primary primary--gold" type="button">Back home</button>
-      </div>
-    </section>
   </main>
   <section id="survival-hub" class="expedition-picker" hidden>
     <div class="expedition-panel" role="dialog" aria-modal="true" aria-labelledby="survival-hub-heading">
@@ -253,9 +243,7 @@
       <p id="hub-intro">Play freely. Practice records visits and bests, but postcards are earned in the Daily, the pack and Expeditions.</p>
       <div class="expedition-list" id="hub-main-list">
         <button id="draw-hub-entry" class="expedition-choice" type="button" disabled><span><strong>Draw the Shape</strong><small>Position the globe, then draw each named place.</small></span><span class="badge">›</span></button>
-        <button id="draw-small-hub-entry" class="expedition-choice" type="button" disabled><span><strong>Small Extents (test)</strong><small>Temporary test: draw named small extents.</small></span><span class="badge">›</span></button>
         <button id="survival-styles-entry" class="expedition-choice" type="button"><span><strong>Survival</strong><small>Endless runs in three styles: cities &amp; places, tap the country, trivia clues.</small></span><span class="badge">›</span></button>
-        <button id="extent-hub-entry" class="expedition-choice" type="button"><span><strong>Extent locations</strong><small>Rivers, seas, deserts and ranges. Pin each one on the globe.</small></span><span class="badge">›</span></button>
         <button id="blackout-button" class="expedition-choice" type="button" disabled><span><strong>Country Blackout</strong><small>Find every country in a region. One miss ends the run.</small><small data-hub-best="blackout"></small></span><span class="badge">›</span></button>
       </div>
       <div id="hub-survival-view" hidden>

@@ -46,7 +46,6 @@ import { scoreGuess } from './game/scoring.js';
 import { setExtentData } from './game/extents.js';
 import { initDrawInteraction, refreshDrawPreview } from './game/draw-interaction.js';
 import { initDrawMode } from './modes/draw-mode.js';
-import { extentTest, initExtentTest, extentTestRoundHeader, extentTestRecordGuess, extentTestRevealCard, extentTestNext } from './modes/extent-test.js';
 import { shareResult } from './game/share.js';
 import {
   survival, initSurvival, startSurvival, enterSurvival, survivalRoundHeader, survivalRecordGuess, survivalRevealCard, survivalNext,
@@ -213,7 +212,6 @@ const roundHost = {
   saveDaily, runHaul, showPostcardSummary, recordVisit, applyCardTier, isVisited,
   trivia, triviaRoundHeader, triviaRecordGuess, triviaNext,
   pack, packRoundHeader, packRecordGuess, packIsLastCard, packNext,
-  extentTest, extentTestRoundHeader, extentTestRecordGuess, extentTestRevealCard, extentTestNext,
   get reviewEls() { return reviewEls; },
 };
 initRound(roundHost);
@@ -395,7 +393,6 @@ function goHome() {
   expeditionRun.active = false;
   trivia.active = false;
   pack.active = false;
-  extentTest.active = false;
   expeditionPicker.hidden = true;
   blackoutPicker.hidden = true;
   pvpLeave();
@@ -895,7 +892,6 @@ const extentsP = getJSON('assets/extents.json').then((data) => setExtentData(dat
 getJSON('assets/extent-postcards/manifest.json').then(setExtentPostcards).catch(() => {});
 const landmarksP = Promise.all([getJSON('assets/locations-bank.json'), extentsP]).then(([data]) => {
   state.landmarks = Array.isArray(data) ? data : [];
-  initExtentTest(modeHost);
   syncPassport();
   updateExpeditionEntry();
   syncPackButton();
