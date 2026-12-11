@@ -19,3 +19,40 @@ build/extent-sources-wave1b/
 .venv-extents2b/
 tools/image-mirror/.runs/
 .build-venv-wave4r/
+
+# Verification/review screenshots are scratch (2026-12-11 purge). Existing
+# tracked capture harnesses and JSON in these folders stay tracked; new
+# capture output here is never committed. Under shots/ only images are
+# ignored, so new harnesses/JSON can still land, and the kept mockup and
+# photo-cache folders are exempt.
+/build/shots/
+/build/review-shots/
+/build/stats-shots/
+/shots-ach/
+/shots-ach-build/
+/shots-c/
+/shots-customize/
+/shots-customize-build/
+/shots-customize-fix/
+/shots-customize-sections/
+/shots-greenland/
+/shots-home-align/
+/shots-home-bundle/
+/shots-hub-speed/
+/shots-icons/
+/shots-overlap/
+/shots-pack-bare/
+/shots-pack-ui/
+/shots-results-rebuild/
+/shots-results-viewer/
+/shots-review-bar/
+/shots-seals-build/
+/shots-sketch-review/
+/spike/shots/
+/shots/**/*.png
+/shots/**/*.jpg
+/shots/**/*.jpeg
+/shots/**/*.webp
+!/shots/postcard-front-options/**
+!/shots/pinpoint-options/**
+!/shots/pack-thumb-review/.img-cache/**
