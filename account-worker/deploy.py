@@ -168,6 +168,12 @@ def deploy():
     checked("PUT", f"/accounts/{ACCOUNT_ID}/workers/scripts/{WORKER}", body,
             f"multipart/form-data; boundary={boundary}")
     checked("POST", f"/accounts/{ACCOUNT_ID}/workers/scripts/{WORKER}/subdomain", {"enabled": True})
+    # The script upload does not carry cron triggers, and wrangler.jsonc is
+    # not what deploys this worker: production held only the weekly cron
+    # until 2026-12-11, so the daily Sketch points prune never ran. Set
+    # both schedules here, matching wrangler.jsonc.
+    checked("PUT", f"/accounts/{ACCOUNT_ID}/workers/scripts/{WORKER}/schedules",
+            [{"cron": "0 10 * * 1"}, {"cron": "0 3 * * *"}])
     subdomain = checked("GET", f"/accounts/{ACCOUNT_ID}/workers/subdomain")["result"]["subdomain"]
     url = f"https://{WORKER}.{subdomain}.workers.dev"
     save({"url": url, "deployed_at": int(time.time()), "optional_bindings": sorted(configured)})

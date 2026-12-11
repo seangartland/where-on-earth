@@ -78,10 +78,29 @@ function saveFailureNote(error) {
   return [error?.code || 'UNKNOWN', error?.status || ''].filter(Boolean).join(' ').replace(/[^\w ]/g, '').slice(0, 40);
 }
 
+// Past drawings are not kept (Sean, 2026-12-11: no past-day Sketch
+// gallery). Points live only for the player's current local day, where
+// results and friends need them; scores, components, totals, and every
+// other field of a past session stay exactly as stored.
+export function stripPastSketchPoints(sessions, today = localDateKey()) {
+  let changed = false;
+  for (const [date, session] of Object.entries(sessions || {})) {
+    if (date >= today || !Array.isArray(session?.rounds)) continue;
+    for (const round of session.rounds) {
+      if (Array.isArray(round?.points) && round.points.length) { round.points = []; changed = true; }
+    }
+  }
+  return changed;
+}
+
 function localSessions() {
   try {
     const saved = JSON.parse(localStorage.getItem(DRAW_SESSION_KEY) || '{}');
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    const sessions = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    // Strip on read and persist at once, so an old drawing does not sit in
+    // storage waiting for the next save.
+    if (stripPastSketchPoints(sessions)) localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
+    return sessions;
   } catch { return {}; }
 }
 
@@ -121,6 +140,7 @@ export function saveLocalSession(session) {
     if (session.syncPending) saved.syncPending = true;
     else delete saved.syncPending;
     sessions[session.date] = saved;
+    stripPastSketchPoints(sessions);
     localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
     return saved;
   } catch { /* local storage is optional, like Pin's storage wrapper. */ }
@@ -172,14 +192,6 @@ export async function syncDailySketchOnOpen(session, shouldSave, save = saveDail
 // Keep the lane-1 contract isolated here. Session flow and writes land below.
 export async function fetchSketchSession(date) {
   return getDailyDrawSession(date);
-}
-
-export async function fetchSketchSessions() {
-  const { isSignedIn, readAccountSession } = await import('../account/session.js');
-  if (!isSignedIn()) return [];
-  const { accountApi } = await import('../account/api.js');
-  const response = await accountApi('/v1/daily/draw/sessions', { token: readAccountSession()?.sessionToken });
-  return Array.isArray(response?.sessions) ? response.sessions : [];
 }
 
 export async function getDailyDrawSession(date) {

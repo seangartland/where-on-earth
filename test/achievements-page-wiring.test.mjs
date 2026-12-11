@@ -5,9 +5,9 @@ import test from 'node:test';
 const passport = readFileSync(new URL('../src/meta/passport.js', import.meta.url), 'utf8');
 const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 'utf8');
 
-test('the cover has a fifth page edge that opens the Achievements page', () => {
+test('the cover has a fourth page edge that opens the Achievements page', () => {
   const edgeButtons = [...passport.matchAll(/data-pp-open="(\w+)"/g)].map((match) => match[1]);
-  assert.deepEqual(edgeButtons, ['postcards', 'sketch', 'friends', 'record', 'achievements']);
+  assert.deepEqual(edgeButtons, ['postcards', 'friends', 'record', 'achievements']); // Sketch gallery cut, Sean 2026-12-11
   assert.match(passport, /data-pp-page="achievements"/);
 });
 

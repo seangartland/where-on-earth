@@ -122,52 +122,64 @@ export function changedSketchBestTargets(targetIds, rounds, previousBests) {
   return changed;
 }
 
+// The server does not know a player's timezone, and local_date is the
+// player's own date: at 03:00 UTC, yesterday's UTC date is still today
+// for players far west. So points are stripped only from dates before
+// UTC yesterday, which is nobody's current day. The client, which knows
+// the player's date, strips its own past days at once.
 export function pruneCutoffDate(nowMs) {
   return utcDate(nowMs - DAY);
 }
 
+export function stripSketchPoints(rounds) {
+  return (Array.isArray(rounds) ? rounds : []).map((round) => ({ ...round, points: [] }));
+}
+
+// Past drawings are not kept (Sean, 2026-12-11: no past-day Sketch
+// gallery). This used to delete old session rows outright; now the row
+// stays with its scores, components, and total, and only the drawing
+// points go. Bests and completions are captured first, in the same
+// batch as the strip, so a pre-feature row loses nothing durable.
 export async function pruneDailyDrawSessions(env, nowMs = Date.now()) {
   const cutoff = pruneCutoffDate(nowMs);
   let captured = 0;
-  let deleted = 0;
-  // Phase 1: capture durable state from rows about to be pruned.
+  let stripped = 0;
   for (;;) {
     const rows = await env.DB.prepare(`SELECT account_id, local_date, target_ids, rounds, total, completed_at
-      FROM daily_draw_sessions WHERE local_date < ? ORDER BY local_date, account_id LIMIT 50`)
+      FROM daily_draw_sessions WHERE local_date < ? AND rounds LIKE '%"points":[[%'
+      ORDER BY local_date, account_id LIMIT 50`)
       .bind(cutoff).all();
     const batch = rows.results || [];
     if (!batch.length) break;
     const statements = [];
+    let progress = 0;
     for (const row of batch) {
+      let targets = [];
+      let rounds = null;
+      try { targets = JSON.parse(row.target_ids); } catch { targets = []; }
+      try { rounds = JSON.parse(row.rounds); } catch { rounds = null; }
+      // Unparseable rounds are left exactly as they are: guessing here
+      // could take scores with the points.
+      if (!Array.isArray(rounds)) continue;
       if (row.completed_at) {
         statements.push(env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_completions
           (account_id, local_date, total, completed_at) VALUES (?, ?, ?, ?)`)
           .bind(row.account_id, row.local_date, row.total ?? 0, row.completed_at));
       }
-      let targets = [];
-      let rounds = [];
-      try { targets = JSON.parse(row.target_ids); } catch { targets = []; }
-      try { rounds = JSON.parse(row.rounds); } catch { rounds = []; }
       for (const round of rounds) {
         const targetId = targets[round?.slot];
         if (!targetId) continue;
         statements.push(sketchBestStatement(env, row.account_id, targetId, normalizeSketchRound(round), row.local_date, round.slot, nowMs));
       }
+      statements.push(env.DB.prepare(`UPDATE daily_draw_sessions SET rounds = ?
+        WHERE account_id = ? AND local_date = ?`)
+        .bind(JSON.stringify(stripSketchPoints(rounds)), row.account_id, row.local_date));
       captured += 1;
+      progress += 1;
     }
     if (statements.length) await env.DB.batch(statements);
-    if (batch.length < 50) break;
+    stripped += progress;
+    if (!progress || batch.length < 50) break;
   }
-  // Phase 2: delete only after capture has committed.
-  for (;;) {
-    const rows = await env.DB.prepare(`SELECT rowid FROM daily_draw_sessions WHERE local_date < ? ORDER BY local_date, account_id LIMIT 100`)
-      .bind(cutoff).all();
-    const batch = (rows.results || []).map((row) => row.rowid);
-    if (!batch.length) break;
-    const placeholders = batch.map(() => '?').join(', ');
-    const result = await env.DB.prepare(`DELETE FROM daily_draw_sessions WHERE rowid IN (${placeholders})`).bind(...batch).run();
-    deleted += Number(result.meta?.changes) || 0;
-    if (batch.length < 100) break;
-  }
-  return { cutoff, captured, deleted };
+  return { cutoff, captured, stripped };
 }

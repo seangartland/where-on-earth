@@ -1,7 +1,7 @@
 import { dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
 import { DEFAULT_SEAL, levelForXp, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
-import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, readPlaceBest, readPlaceBests, sketchBestStatement } from './place-bests.js';
+import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, sketchBestStatement, stripSketchPoints } from './place-bests.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -363,7 +363,10 @@ async function writeDrawSession(request, env, id) {
   }
   const merged = new Map((existing ? JSON.parse(existing.rounds) : []).map((round) => [round.slot, round]));
   for (const round of incoming) merged.set(round.slot, round);
-  const rounds = [...merged.values()].sort((a, b) => a.slot - b.slot);
+  // A late sync of a day that is nobody's today keeps its scores but
+  // cannot put the drawings back (see pruneDailyDrawSessions).
+  const mergedRounds = [...merged.values()].sort((a, b) => a.slot - b.slot);
+  const rounds = input.date < pruneCutoffDate(now) ? stripSketchPoints(mergedRounds) : mergedRounds;
   const total = rounds.reduce((sum, round) => sum + round.total, 0);
   const completedAt = rounds.length === 5 ? (existing?.completed_at || now) : null;
   const targets = input.targetIds;

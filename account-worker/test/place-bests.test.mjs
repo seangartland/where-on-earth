@@ -211,7 +211,7 @@ test('pin bests exposed on daily friends payload and pin/sketch coexist per targ
   assert.deepEqual(rows.results.map(r => ({ game: r.game, best_total: r.best_total })), [{ game: 'pin', best_total: 1000 }, { game: 'sketch', best_total: 500 }]);
 });
 
-test('prune captures bests/completions/served then deletes old sessions; flagship stable; recent-served survives', async () => {
+test('prune captures bests/completions then strips old points, keeping the row; flagship stable', async () => {
   const env = await fixture();
   await addUser(env, 'a'); await name(env, 'a', 'Ana');
   const now = Date.parse('2026-12-09T12:00:00.000Z');
@@ -234,9 +234,13 @@ test('prune captures bests/completions/served then deletes old sessions; flagshi
   const res = await pruneDailyDrawSessions(env, now);
   assert.equal(res.cutoff, '2026-12-08');
 
-  // D-2 gone, D-1/D kept
-  const remaining = (await env.DB.prepare('SELECT local_date FROM daily_draw_sessions ORDER BY local_date').all()).results.map(r => r.local_date);
-  assert.deepEqual(remaining, [d1, d0]);
+  // Every row kept (Sean, 2026-12-11); only D-2's drawing points go.
+  const remaining = (await env.DB.prepare('SELECT local_date, rounds, total FROM daily_draw_sessions ORDER BY local_date').all()).results;
+  assert.deepEqual(remaining.map(r => r.local_date), [d2, d1, d0]);
+  assert.deepEqual(JSON.parse(remaining[0].rounds), [{ slot: 0, points: [], location: 800, shape: 700, size: 600, total: 710 }]);
+  assert.equal(remaining[0].total, 710);
+  assert.deepEqual(JSON.parse(remaining[1].rounds)[0].points, [[1, 2]]);
+  assert.deepEqual(JSON.parse(remaining[2].rounds)[0].points, [[1, 2]]);
 
   // best captured from pruned session
   const best = await env.DB.prepare("SELECT best_total, location_score, achieved_date FROM place_bests WHERE account_id='a' AND game='sketch' AND target_id='extent:iberia'").first();
@@ -244,16 +248,9 @@ test('prune captures bests/completions/served then deletes old sessions; flagshi
   assert.equal(best.location_score, 800);
   assert.equal(best.achieved_date, d2);
 
-  // completion and served captured
+  // completion captured
   const comp = await env.DB.prepare('SELECT local_date FROM daily_draw_completions WHERE account_id=?').bind('a').first();
   assert.equal(comp.local_date, d2);
-  const served = await env.DB.prepare('SELECT local_date FROM daily_draw_served WHERE account_id=?').bind('a').first();
-  assert.equal(served.local_date, d2);
-
-  // recent-served still returns pruned targets
-  const recent = await get(env, 'a', `/v1/daily/draw/recent-served?date=${d0}`);
-  assert.equal(recent.status, 200);
-  assert.equal(recent.body.targetIds.includes('extent:iberia'), true);
 
   // flagship stable (uses completions table); history includes pruned day
   const after = await computeFlagshipMetric(env, now);
@@ -263,7 +260,7 @@ test('prune captures bests/completions/served then deletes old sessions; flagshi
 
   // idempotent rerun
   const res2 = await pruneDailyDrawSessions(env, now);
-  assert.equal(res2.deleted, 0);
+  assert.equal(res2.stripped, 0);
   const best2 = await env.DB.prepare("SELECT best_total FROM place_bests WHERE account_id='a' AND game='sketch' AND target_id='extent:iberia'").first();
   assert.equal(best2.best_total, 710);
 });
@@ -281,11 +278,11 @@ test('prune keeps D-1/D for timezone safety and never prunes completions', async
   await env.DB.prepare(`INSERT INTO daily_draw_served (account_id, local_date, target_ids, created_at) VALUES ('a','2020-01-01','[]',1)`).run();
   await pruneDailyDrawSessions(env, now);
   const remaining = (await env.DB.prepare('SELECT local_date FROM daily_draw_sessions ORDER BY local_date').all()).results.map(r=>r.local_date);
-  assert.deepEqual(remaining, ['2026-12-08','2026-12-09','2026-12-10']);
+  assert.deepEqual(remaining, ['2026-12-06','2026-12-08','2026-12-09','2026-12-10']); // rows are never deleted now
   const comp = await env.DB.prepare("SELECT COUNT(*) AS n FROM daily_draw_completions WHERE local_date='2020-01-01'").first();
   assert.equal(comp.n, 1);
   const servedOld = await env.DB.prepare("SELECT COUNT(*) AS n FROM daily_draw_served WHERE local_date='2020-01-01'").first();
-  assert.equal(servedOld.n, 0); // >31 days old
+  assert.equal(servedOld.n, 1); // served history retired with set-in-stone; prune does not touch it
 });
 
 test('normalizeSketchRound unscales legacy but preserves current', () => {

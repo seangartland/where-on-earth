@@ -5,7 +5,6 @@ import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../src/core/l
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const passport = read('../src/meta/passport.js');
-const gallery = read('../src/meta/daily-sketch-gallery.js');
 const sheet = read('../src/account/sheet.js');
 const css = read('../src/styles/game.css');
 
@@ -28,11 +27,10 @@ test('an unknown count is a dash, a real zero stays zero', () => {
 });
 
 test('no Passport page container ships blank and no edge count is a hardcoded 0', () => {
-  for (const key of ['identity', 'dex', 'sketch', 'friends', 'record', 'achievements']) {
+  for (const key of ['identity', 'dex', 'friends', 'record', 'achievements']) {
     assert.match(passport, new RegExp(`data-pp="${key}"[^>]*>\\$\\{loadingSkeletonHtml`), key);
   }
   assert.doesNotMatch(passport, /data-pp="edge-friends">0</);
-  assert.doesNotMatch(passport, /data-pp="edge-sketch">0/);
 });
 
 test('friends fetch in parallel with identity, skeleton before the await, failure is not 0', () => {
@@ -50,10 +48,6 @@ test('friends fetch in parallel with identity, skeleton before the await, failur
 test('loaded pages stay up on revisit: skeletons only when nothing is in hand', () => {
   assert.match(passport, /if \(!ppLoaded\.identity\) \{/);
   assert.match(passport, /if \(!ppLoaded\.friends\) box\.innerHTML = loadingSkeletonHtml/);
-  assert.doesNotMatch(passport, /ppEls\.sketch\.replaceChildren\(\)/);
-  assert.match(gallery, /hadGallery/);
-  assert.match(gallery, /if \(!hadGallery\) host\.innerHTML = loadingSkeletonHtml/);
-  assert.match(gallery, /return null;/);
 });
 
 test('account sheet never fakes an empty friends list on a failed fetch', () => {

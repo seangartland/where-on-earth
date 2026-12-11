@@ -22,7 +22,6 @@ import { renderXpBar, rewardLabel } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
 import { extentPostcardFor } from './extent-postcards.js';
 import { placeBestLine } from '../game/place-best.js';
-import { mountSketchGallery } from './daily-sketch-gallery.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { achievementBadgeSvg, achievementModalViewModel, isSecretHidden } from './achievement-badges.mjs';
 
@@ -650,12 +649,6 @@ function renderPassportPage(held = null) {
     items: data.everythingElse, collected: data.everythingElse.length,
   }, false);
   ppShelf.els.dex.replaceChildren(frag);
-  // No clear here: mountSketchGallery paints a skeleton only when nothing
-  // is in hand, keeps the loaded gallery up while it refreshes, and
-  // returns null on failure, so the edge count is never a false 0.
-  mountSketchGallery(ppEls.sketch).then((gallery) => {
-    if (gallery) ppEls.edgeSketch.textContent = `${gallery.querySelectorAll('.sketch-gallery-entry').length} played`;
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -678,7 +671,7 @@ function hasRealPhoto(item) {
 // The identity section heads the cover (seal, name, title, level, XP bar,
 // Customize). The Record page carries only the 7-stat grid, and Achievements
 // is its own paged book page (Sean, 2026-12-06, splitting it out of Record;
-// see NOTE-PAGE.md), reachable from the cover's fifth page edge. Customize
+// see NOTE-PAGE.md), reachable from the cover's fourth page edge. Customize
 // still opens in the account sheet and returns here; the achievement cabinet
 // is gone, folded into the Achievements page. Friend profiles keep their own
 // sheet page and their own achievements list. Signed-out players simply get
@@ -1566,7 +1559,6 @@ export function initPassport(main) {
       <p class="pp-cover-prompt">Open a page</p>
       <nav class="pp-page-edges" aria-label="Passport pages">
         <button type="button" data-pp-open="postcards"><span>Postcards <b>›</b></span><small data-pp="edge-postcards"></small></button>
-        <button type="button" data-pp-open="sketch"><span>Sketch <b>›</b></span><small data-pp="edge-sketch">-</small></button>
         <button type="button" data-pp-open="friends"><span>Friends <b>›</b></span><small data-pp="edge-friends">-</small></button>
         <button type="button" data-pp-open="record"><span>Record <b>›</b></span><small>7 stats</small></button>
         <button type="button" data-pp-open="achievements"><span>Achievements <b>›</b></span><small data-pp="edge-achievements">-</small></button>
@@ -1580,7 +1572,6 @@ export function initPassport(main) {
       <p class="pp-empty" data-pp="empty" hidden>No stamps match these filters yet.</p>
       <div class="pp-dex-wrap" data-pp="dex" data-pp-list data-pp-accordion>${loadingSkeletonHtml('postcards', 'cards')}</div>
     </div></section>
-    <section class="pp-paper pp-page" data-pp-page="sketch" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Sketch</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Your sketch gallery</p><div data-pp="sketch">${loadingSkeletonHtml('your sketches', 'cards')}</div></section>
     <section class="pp-paper pp-page" data-pp-page="friends" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Friends</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Travel companions</p><div data-pp="friends">${loadingSkeletonHtml('friends')}</div></section>
     <section class="pp-paper pp-page" data-pp-page="record" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Record</h2><button class="icon-close" aria-label="Close passport">×</button></header><div data-pp="record">${loadingSkeletonHtml('your record')}</div></section>
     <section class="pp-paper pp-page" data-pp-page="achievements" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Achievements</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport</p><p class="pp-ach-count" data-pp="ach-count"></p><div class="pp-ach-grid" data-pp="achievements">${loadingSkeletonHtml('achievements', 'badges')}</div></section>
@@ -1596,12 +1587,10 @@ export function initPassport(main) {
     collections: passportScreen.querySelector('[data-pp="collections"]'),
     identity: passportScreen.querySelector('[data-pp="identity"]'),
     friends: passportScreen.querySelector('[data-pp="friends"]'),
-    sketch: passportScreen.querySelector('[data-pp="sketch"]'),
     record: passportScreen.querySelector('[data-pp="record"]'),
     achievements: passportScreen.querySelector('[data-pp="achievements"]'),
     achCount: passportScreen.querySelector('[data-pp="ach-count"]'),
     edgePostcards: passportScreen.querySelector('[data-pp="edge-postcards"]'),
-    edgeSketch: passportScreen.querySelector('[data-pp="edge-sketch"]'),
     edgeFriends: passportScreen.querySelector('[data-pp="edge-friends"]'),
     edgeAchievements: passportScreen.querySelector('[data-pp="edge-achievements"]'),
     pages: Object.fromEntries([...passportScreen.querySelectorAll('.pp-page')].map((page) => [page.dataset.ppPage, page])),

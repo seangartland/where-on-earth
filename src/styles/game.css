@@ -1601,21 +1601,6 @@ body.game-stats #hud { opacity: 0; }
 .pp-slot.is-mystery .pp-slot-photo { border-color: rgba(214,220,232,.16); }
 .pp-slot.is-mystery .pp-slot-name { color: rgba(214,220,232,.4); letter-spacing: .1em; text-align: center; }
 .pp-pack-progress { margin: 7px 40px 12px 0; color: rgba(var(--rgb-muted),.68); font-size: var(--fs-small); font-weight: 700; font-variant-numeric: tabular-nums; }
-.sketch-gallery { margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(var(--rgb-line),.16); }
-.sketch-gallery h3 { margin: 0 0 10px; color: #eef2ff; font-size: var(--fs-head); }
-.sketch-gallery-content { display: grid; gap: 12px; }
-.sketch-gallery-entry { padding: 12px; border: 1px solid rgba(var(--rgb-line),.16); border-radius: 14px; background: rgba(150,110,255,.06); }
-.sketch-gallery-head { display: flex; justify-content: space-between; gap: 12px; color: rgba(var(--rgb-muted),.72); font-size: var(--fs-caption); }
-.sketch-gallery-head strong { color: #f7df9e; font-variant-numeric: tabular-nums; }
-.sketch-gallery-rounds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.sketch-gallery-rounds p { min-height: 2.5em; margin: 0 0 4px; overflow: hidden; color: rgba(234,246,255,.8); font-size: 9px; font-weight: 700; line-height: 1.25; text-overflow: ellipsis; }
-.sketch-gallery-drawing { display: block; width: 100%; aspect-ratio: 10 / 7; border-radius: 6px; background: #111a30; }
-.sketch-gallery-truth { fill: rgba(103,232,255,.12); stroke: #67e8ff; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.sketch-gallery-ink { fill: none; stroke: #f3a6dc; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-/* A drawing that landed far from (or at a very different scale to) its target sits in its own dashed panel beside the truth. */
-.sketch-gallery-apart { fill: rgba(243,166,220,.08); stroke: #f3a6dc; stroke-width: 1; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
-.sketch-gallery-empty { margin: 0; color: rgba(var(--rgb-muted),.65); font-size: var(--fs-small); }
-.sketch-gallery-link { padding: 0; border: 0; background: transparent; color: #9ceefb; font: inherit; text-decoration: underline; cursor: pointer; }
 .pp-pack-section { margin-top: 8px; border: 1px solid rgba(var(--rgb-line),.12); border-radius: 12px; overflow: hidden; background: rgba(var(--rgb-line),.025); }
 @font-face { font-family: 'Oswald'; src: url('../../assets/oswald-bold.woff2') format('woff2'); font-weight: 700; font-display: optional; }
 @font-face { font-family: 'Luckiest Guy'; src: url('../../assets/luckiest-guy.woff2') format('woff2'); font-weight: 400; font-display: optional; }
@@ -1698,13 +1683,6 @@ body.game-passport #hud { opacity: 0; }
 .pp-page-bar .icon-close { font-size: 25px; }
 .pp-page-eyebrow { margin: 0 0 7px; color: var(--mail-gold); font-size: 10px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
 .pp-paper .pp-pack-progress { margin: 0 0 12px; color: var(--mail-ink-2); }
-.pp-paper .sketch-gallery { margin-top: 0; padding-top: 0; border-top: 0; }
-.pp-paper .sketch-gallery h3 { display: none; }
-.pp-paper .sketch-gallery-entry { border-color: rgba(101,78,38,.22); background: var(--mail-stamp); }
-.pp-paper .sketch-gallery-head, .pp-paper .sketch-gallery-rounds p, .pp-paper .sketch-gallery-empty { color: var(--mail-ink-2); }
-.pp-paper .sketch-gallery-head strong { color: var(--mail-gold); }
-.pp-paper .sketch-gallery-drawing { background: #eaf0f4; }
-.pp-paper .sketch-gallery-link { color: #1e4e9c; }
 .pp-paper .text-button { color: #1e4e9c; }
 .pp-paper .pp-toolbar { top: 58px; margin: 0 0 8px; padding: 4px 0; background: transparent; }
 .pp-paper .pp-filters-pill { border-color: rgba(101,78,38,.3); background: var(--mail-stamp); color: var(--mail-ink); }
