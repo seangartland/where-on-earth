@@ -1,4 +1,5 @@
 import { fetchSketchSessions } from '../modes/daily-draw.js';
+import { loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAW_TARGETS_URL = 'assets/draw-targets.json';
@@ -182,6 +183,10 @@ function galleryEntry(session) {
 }
 
 export async function mountSketchGallery(host) {
+  // Loaded gallery stays up while a reopen refreshes behind it; only a
+  // first load paints the skeleton, and it does so before any await.
+  const hadGallery = Boolean(host.querySelector('.sketch-gallery'));
+  if (!hadGallery) host.innerHTML = loadingSkeletonHtml('your sketches', 'cards');
   const section = document.createElement('section');
   section.className = 'sketch-gallery';
   section.setAttribute('aria-labelledby', 'sketch-gallery-title');
@@ -189,7 +194,6 @@ export async function mountSketchGallery(host) {
   const content = document.createElement('div');
   content.className = 'sketch-gallery-content';
   section.append(content);
-  host.append(section);
   try {
     const [sessions, targets] = await Promise.all([fetchSketchSessions(), drawTargets()]);
     const entries = sketchGalleryModel(sessions, targets);
@@ -204,7 +208,9 @@ export async function mountSketchGallery(host) {
       empty.append(link, '.'); content.append(empty);
     }
   } catch {
-    section.remove();
+    if (!hadGallery) host.innerHTML = loadingErrorHtml('your sketches');
+    return null;
   }
+  host.replaceChildren(section);
   return section;
 }

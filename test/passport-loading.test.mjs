@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../src/core/loading-skeleton.mjs';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const passport = read('../src/meta/passport.js');
+const gallery = read('../src/meta/daily-sketch-gallery.js');
+const sheet = read('../src/account/sheet.js');
+const css = read('../src/styles/game.css');
+
+test('skeleton carries aria-live Loading copy and hidden shapes', () => {
+  const html = loadingSkeletonHtml('friends');
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /Loading friends…/);
+  assert.match(html, /aria-hidden="true"/);
+  assert.match(loadingSkeletonHtml('achievements', 'badges'), /is-badges/);
+  assert.match(loadingSkeletonHtml('x', 'nope'), /is-rows/);
+  assert.match(loadingErrorHtml('friends'), /Could not load friends/);
+});
+
+test('an unknown count is a dash, a real zero stays zero', () => {
+  assert.equal(knownCount(null), '-');
+  assert.equal(knownCount(undefined), '-');
+  assert.equal(knownCount(NaN), '-');
+  assert.equal(knownCount(0), '0');
+  assert.equal(knownCount(2), '2');
+});
+
+test('no Passport page container ships blank and no edge count is a hardcoded 0', () => {
+  for (const key of ['identity', 'dex', 'sketch', 'friends', 'record', 'achievements']) {
+    assert.match(passport, new RegExp(`data-pp="${key}"[^>]*>\\$\\{loadingSkeletonHtml`), key);
+  }
+  assert.doesNotMatch(passport, /data-pp="edge-friends">0</);
+  assert.doesNotMatch(passport, /data-pp="edge-sketch">0/);
+});
+
+test('friends fetch in parallel with identity, skeleton before the await, failure is not 0', () => {
+  assert.match(passport, /renderPassportIdentity\(\);\s*\n\s*renderPassportFriends\(\);/);
+  const friends = passport.slice(passport.indexOf('async function renderPassportFriends'), passport.indexOf('// Achievements: its own'));
+  assert.ok(friends.indexOf("loadingSkeletonHtml('friends')") < friends.indexOf('await listFriends()'));
+  assert.match(friends, /loadingErrorHtml\('friends'\)/);
+  assert.match(friends, /knownCount\(null\)/);
+  assert.doesNotMatch(friends, /catch \{ box\.innerHTML = ''; \}/);
+  // identity no longer gates friends behind its own early return
+  const identity = passport.slice(passport.indexOf('async function renderPassportIdentity'), passport.indexOf('async function renderPassportFriends'));
+  assert.doesNotMatch(identity, /renderPassportFriends\(\)/);
+});
+
+test('loaded pages stay up on revisit: skeletons only when nothing is in hand', () => {
+  assert.match(passport, /if \(!ppLoaded\.identity\) \{/);
+  assert.match(passport, /if \(!ppLoaded\.friends\) box\.innerHTML = loadingSkeletonHtml/);
+  assert.doesNotMatch(passport, /ppEls\.sketch\.replaceChildren\(\)/);
+  assert.match(gallery, /hadGallery/);
+  assert.match(gallery, /if \(!hadGallery\) host\.innerHTML = loadingSkeletonHtml/);
+  assert.match(gallery, /return null;/);
+});
+
+test('account sheet never fakes an empty friends list on a failed fetch', () => {
+  assert.doesNotMatch(sheet, /friendsState = \{ me: \{\}, friends: \[\] \}/);
+  assert.doesNotMatch(sheet, /friendsState = \{ me: \{ displayName: '', sharePins: true \}, friends: \[\] \}/);
+  assert.match(sheet, /loadingSkeletonHtml\('friends'\)/);
+  assert.match(sheet, /loadingErrorHtml\('friends'\)/);
+});
+
+test('skeleton reuses the profile shimmer in mail paper tones', () => {
+  assert.match(css, /\.loading-skeleton i \{[^}]*var\(--mail-ink\)[^}]*var\(--mail-stamp\)[^}]*profile-loader-shimmer/);
+});

@@ -23,6 +23,7 @@ import { renderAvatar } from '../account/avatar.js';
 import { extentPostcardFor } from './extent-postcards.js';
 import { placeBestLine } from '../game/place-best.js';
 import { mountSketchGallery } from './daily-sketch-gallery.js';
+import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { achievementBadgeSvg, achievementModalViewModel, isSecretHidden } from './achievement-badges.mjs';
 
 let host = null;
@@ -649,10 +650,11 @@ function renderPassportPage(held = null) {
     items: data.everythingElse, collected: data.everythingElse.length,
   }, false);
   ppShelf.els.dex.replaceChildren(frag);
-  ppEls.sketch.replaceChildren();
+  // No clear here: mountSketchGallery paints a skeleton only when nothing
+  // is in hand, keeps the loaded gallery up while it refreshes, and
+  // returns null on failure, so the edge count is never a false 0.
   mountSketchGallery(ppEls.sketch).then((gallery) => {
-    const count = gallery?.querySelectorAll('.sketch-gallery-entry').length || 0;
-    ppEls.edgeSketch.textContent = `${count} played`;
+    if (gallery) ppEls.edgeSketch.textContent = `${gallery.querySelectorAll('.sketch-gallery-entry').length} played`;
   });
 }
 
@@ -696,19 +698,30 @@ function ppDateLabel(ts) {
 let identityCatalog = null;
 // The Achievements page's own data, for the modal a badge tap opens.
 let achievementsState = { definitions: [], earned: new Map() };
+// What has actually loaded this session. A page with data in hand keeps it
+// up while a reopen refreshes behind it (no skeleton flash on revisit); a
+// page without paints its skeleton before any await (Sean, 2026-12-11).
+const ppLoaded = { identity: false, friends: false };
 
 async function renderPassportIdentity() {
   const box = ppEls?.identity;
   if (!box) return;
   if (!ACCOUNTS_ENABLED || !isSignedIn()) {
+    ppLoaded.identity = false;
     box.innerHTML = '';
-    if (ppEls.friends) ppEls.friends.innerHTML = '';
-    if (ppEls.achievements) { ppEls.achievements.innerHTML = ''; ppEls.achCount.textContent = ''; ppEls.edgeAchievements.textContent = ''; }
+    const signedOut = '<p class="loading-error">Sign in to see this page of your passport.</p>';
+    if (ppEls.record) ppEls.record.innerHTML = signedOut;
+    if (ppEls.achievements) { ppEls.achievements.innerHTML = signedOut; ppEls.achCount.textContent = ''; ppEls.edgeAchievements.textContent = knownCount(null); }
     return;
+  }
+  if (!ppLoaded.identity) {
+    box.innerHTML = loadingSkeletonHtml('your profile');
+    ppEls.record.innerHTML = loadingSkeletonHtml('your record');
+    ppEls.achievements.innerHTML = loadingSkeletonHtml('achievements', 'badges');
   }
   try {
     const profile = await progression();
-    if (!profile) { box.innerHTML = ''; return; }
+    if (!profile) throw new Error('no profile');
     const sheet = await import('../account/sheet.js');
     identityCatalog = sheet.IDENTITY_CATALOG;
     const earned = new Map((profile.achievements || []).map((item) => [item.id, item]));
@@ -724,17 +737,32 @@ async function renderPassportIdentity() {
     box.querySelector('.account-customize')?.addEventListener('click', (event) => sheet.openCustomizerSheet(event.currentTarget));
     renderAchievementsPage(definitions, earned);
     ppEls.edgeAchievements.textContent = `${earned.size.toLocaleString()} / ${definitions.length.toLocaleString()}`;
-  } catch { box.innerHTML = ''; }
-  renderPassportFriends();
+    ppLoaded.identity = true;
+  } catch {
+    // Keep loaded pages up on a failed refresh; only a first load that
+    // fails swaps its skeletons for plain error words.
+    if (!ppLoaded.identity) {
+      box.innerHTML = loadingErrorHtml('your profile');
+      ppEls.record.innerHTML = loadingErrorHtml('your record');
+      ppEls.achievements.innerHTML = loadingErrorHtml('achievements');
+    }
+  }
 }
 
 async function renderPassportFriends() {
   const box = ppEls?.friends;
   if (!box) return;
-  if (!ACCOUNTS_ENABLED || !isSignedIn()) { box.innerHTML = ''; return; }
+  if (!ACCOUNTS_ENABLED || !isSignedIn()) {
+    ppLoaded.friends = false;
+    box.innerHTML = '<p class="loading-error">Sign in to see this page of your passport.</p>';
+    ppEls.edgeFriends.textContent = knownCount(null);
+    return;
+  }
+  if (!ppLoaded.friends) box.innerHTML = loadingSkeletonHtml('friends');
   try {
     const data = await listFriends();
-    const friends = data?.friends || [];
+    if (!data || !Array.isArray(data.friends)) throw new Error('no friends data');
+    const friends = data.friends;
     const sheet = await import('../account/sheet.js');
     box.innerHTML = `<section class="traveler-friends pp-friends"><div class="traveler-section-head"><h3>Friends</h3><span>${friends.length}</span></div><ul class="friends-page-list">${friends.length ? friends.map((friend) => `<li class="friend-page-item" data-friend-id="${ppEsc(friend.friendId)}"><button class="friend-page-row traveler-card" data-card="${ppEsc(bannerId(friend.loadout?.cardId))}" type="button"><span class="friend-page-seal"></span><span class="traveler-identity"><strong class="pp-friend-name"></strong><span class="pp-friend-title"></span></span><b>Level ${Number(friend.level) || 1}</b></button></li>`).join('') : '<li class="account-friends-empty">No friends yet. Invite someone to compare Daily pins.</li>'}</ul><button class="text-button pp-add-friends" type="button">Add friends</button></section>`;
     box.querySelectorAll('.friend-page-item').forEach((item) => {
@@ -747,8 +775,14 @@ async function renderPassportFriends() {
       row.addEventListener('click', () => sheet.openFriendProfile(friend.friendId, row));
     });
     box.querySelector('.pp-add-friends')?.addEventListener('click', (event) => sheet.openFriendsSheet(event.currentTarget));
-    ppEls.edgeFriends.textContent = friends.length.toLocaleString();
-  } catch { box.innerHTML = ''; }
+    ppEls.edgeFriends.textContent = knownCount(friends.length);
+    ppLoaded.friends = true;
+  } catch {
+    // A swallowed failure here is what left Sean's cover reading Friends 0
+    // (2026-12-11): the edge was hardcoded 0 and nothing ever replaced it.
+    // Now the count stays a dash until a fetch actually lands.
+    if (!ppLoaded.friends) { box.innerHTML = loadingErrorHtml('friends'); ppEls.edgeFriends.textContent = knownCount(null); }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -832,7 +866,12 @@ export function openPassport(returnTo = passportReturn, held = null) {
   passportReturn = typeof returnTo === 'function' ? returnTo : null;
   ppShelf.accordion.clear(); // every group starts collapsed on each open (Sean, 2026-10-22)
   renderPassportPage(held);
+  // Identity and friends fetch in parallel, each painting its skeleton
+  // synchronously first. Friends used to wait behind the progression
+  // fetch (and never ran at all when it came back empty), so the cover
+  // sat on its hardcoded 0.
   renderPassportIdentity();
+  renderPassportFriends();
   host.gameEls.start.hidden = true;
   passportScreen.hidden = false;
   document.body.className = 'game-passport';
@@ -1523,14 +1562,14 @@ export function initPassport(main) {
     <section class="pp-cover pp-page is-active" data-pp-page="cover">
       <button class="icon-close" aria-label="Close passport">×</button>
       <header class="pp-cover-head"><span class="pp-cover-seal" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4.6 4.6 22 0 26M20 7c-4.6 4.6-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span><h2 id="pp-title" class="passport-wordmark">Passport</h2></header>
-      <div data-pp="identity"></div>
+      <div data-pp="identity">${loadingSkeletonHtml('your profile')}</div>
       <p class="pp-cover-prompt">Open a page</p>
       <nav class="pp-page-edges" aria-label="Passport pages">
         <button type="button" data-pp-open="postcards"><span>Postcards <b>›</b></span><small data-pp="edge-postcards"></small></button>
-        <button type="button" data-pp-open="sketch"><span>Sketch <b>›</b></span><small data-pp="edge-sketch">0 played</small></button>
-        <button type="button" data-pp-open="friends"><span>Friends <b>›</b></span><small data-pp="edge-friends">0</small></button>
+        <button type="button" data-pp-open="sketch"><span>Sketch <b>›</b></span><small data-pp="edge-sketch">-</small></button>
+        <button type="button" data-pp-open="friends"><span>Friends <b>›</b></span><small data-pp="edge-friends">-</small></button>
         <button type="button" data-pp-open="record"><span>Record <b>›</b></span><small>7 stats</small></button>
-        <button type="button" data-pp-open="achievements"><span>Achievements <b>›</b></span><small data-pp="edge-achievements"></small></button>
+        <button type="button" data-pp-open="achievements"><span>Achievements <b>›</b></span><small data-pp="edge-achievements">-</small></button>
       </nav>
     </section>
     <section class="pp-paper pp-page" data-pp-page="postcards" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Postcards</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport collection</p><p class="pp-pack-progress" data-pp="pack-progress"></p><div class="pp-progress" data-pp="progress"></div><div data-pp="shelf-view">
@@ -1539,12 +1578,12 @@ export function initPassport(main) {
         ${ppFilterControls('pp-filters')}
       </div>
       <p class="pp-empty" data-pp="empty" hidden>No stamps match these filters yet.</p>
-      <div class="pp-dex-wrap" data-pp="dex" data-pp-list data-pp-accordion></div>
+      <div class="pp-dex-wrap" data-pp="dex" data-pp-list data-pp-accordion>${loadingSkeletonHtml('postcards', 'cards')}</div>
     </div></section>
-    <section class="pp-paper pp-page" data-pp-page="sketch" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Sketch</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Your sketch gallery</p><div data-pp="sketch"></div></section>
-    <section class="pp-paper pp-page" data-pp-page="friends" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Friends</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Travel companions</p><div data-pp="friends"></div></section>
-    <section class="pp-paper pp-page" data-pp-page="record" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Record</h2><button class="icon-close" aria-label="Close passport">×</button></header><div data-pp="record"></div></section>
-    <section class="pp-paper pp-page" data-pp-page="achievements" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Achievements</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport</p><p class="pp-ach-count" data-pp="ach-count"></p><div class="pp-ach-grid" data-pp="achievements"></div></section>
+    <section class="pp-paper pp-page" data-pp-page="sketch" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Sketch</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Your sketch gallery</p><div data-pp="sketch">${loadingSkeletonHtml('your sketches', 'cards')}</div></section>
+    <section class="pp-paper pp-page" data-pp-page="friends" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Friends</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Travel companions</p><div data-pp="friends">${loadingSkeletonHtml('friends')}</div></section>
+    <section class="pp-paper pp-page" data-pp-page="record" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Record</h2><button class="icon-close" aria-label="Close passport">×</button></header><div data-pp="record">${loadingSkeletonHtml('your record')}</div></section>
+    <section class="pp-paper pp-page" data-pp-page="achievements" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Achievements</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport</p><p class="pp-ach-count" data-pp="ach-count"></p><div class="pp-ach-grid" data-pp="achievements">${loadingSkeletonHtml('achievements', 'badges')}</div></section>
   </div>`;
   document.getElementById('game').appendChild(passportScreen);
   host.passportScreenEl = passportScreen;

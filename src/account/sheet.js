@@ -5,6 +5,7 @@ import { ACCOUNT_API } from '../core/config.js';
 import { avatarName, renderAvatar, sealConfig } from './avatar.js';
 import { bannerId } from './banners.js';
 import { DRAW_INKS, isOutlineOwned, syncDrawInk } from '../game/draw-ink.js';
+import { loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 
 let sheet;
 let returnFocus;
@@ -167,7 +168,9 @@ async function loadFriends(saved, message = '') {
     render('signed-in', saved);
     if (message) status(message);
   } catch (error) {
-    friendsState = { me: { displayName: '', sharePins: true }, friends: [] };
+    // Unknown, not empty: a fake { friends: [] } here stuck around and
+    // rendered a false Friends 0 everywhere after (2026-12-11).
+    friendsState = undefined;
     render('signed-in', saved);
     status(error.message || 'Could not load friends', true);
   }
@@ -757,13 +760,16 @@ export async function openCustomizerSheet(trigger) {
 export async function openFriendsSheet(trigger) {
   returnFocus = trigger || document.activeElement;
   ensureSheet();
-  sheet.hidden = false;
-  if (!friendsState) {
-    try { friendsState = await friendApi('/v1/friends'); } catch { friendsState = { me: {}, friends: [] }; }
-  }
   const panel = sheet.querySelector('.account-panel');
   panel.dataset.view = 'friends';
-  panel.innerHTML = `<button class="icon-close account-friends-back" aria-label="Back">×</button><p class="eyebrow">Where on Earth account</p><h2 id="account-title">Friends</h2>${friendsSectionHtml()}`;
+  const head = '<button class="icon-close account-friends-back" aria-label="Back">×</button><p class="eyebrow">Where on Earth account</p><h2 id="account-title">Friends</h2>';
+  if (!friendsState) panel.innerHTML = head + loadingSkeletonHtml('friends');
+  sheet.hidden = false;
+  panel.querySelector('.account-friends-back')?.addEventListener('click', () => closeAccountSheet());
+  if (!friendsState) {
+    try { friendsState = await friendApi('/v1/friends'); } catch { friendsState = undefined; }
+  }
+  panel.innerHTML = head + (friendsState ? friendsSectionHtml() : loadingErrorHtml('friends'));
   panel.querySelector('.account-friends-back').addEventListener('click', () => closeAccountSheet());
   mountFriendSeals();
   bind(readAccountSession() || {});
