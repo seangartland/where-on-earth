@@ -139,14 +139,18 @@ export function stripSketchPoints(rounds) {
 // gallery). This used to delete old session rows outright; now the row
 // stays with its scores, components, and total, and only the drawing
 // points go. Bests and completions are captured first, in the same
-// batch as the strip, so a pre-feature row loses nothing durable.
+// batch as the strip, so a pre-feature row loses nothing durable. The
+// points check reads the JSON, not its text: older rows store spaced
+// JSON a LIKE on the compact form would miss (found 2026-12-11).
 export async function pruneDailyDrawSessions(env, nowMs = Date.now()) {
   const cutoff = pruneCutoffDate(nowMs);
   let captured = 0;
   let stripped = 0;
   for (;;) {
     const rows = await env.DB.prepare(`SELECT account_id, local_date, target_ids, rounds, total, completed_at
-      FROM daily_draw_sessions WHERE local_date < ? AND rounds LIKE '%"points":[[%'
+      FROM daily_draw_sessions WHERE local_date < ?
+        AND EXISTS (SELECT 1 FROM json_each(rounds)
+          WHERE json_array_length(json_extract(value, '$.points')) > 0)
       ORDER BY local_date, account_id LIMIT 50`)
       .bind(cutoff).all();
     const batch = rows.results || [];

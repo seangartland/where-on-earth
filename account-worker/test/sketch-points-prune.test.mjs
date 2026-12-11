@@ -42,6 +42,9 @@ test('prune strips past points, keeps rows, scores, bests, and completions', asy
   const env = fixture();
   const now = Date.parse('2026-12-11T03:00:00.000Z');
   await seed(env, '2026-12-08', 5);
+  // Older rows store spaced JSON; the prune must still see their points.
+  await env.DB.prepare("UPDATE daily_draw_sessions SET rounds = ? WHERE local_date = '2026-12-08'")
+    .bind(JSON.stringify([ROUND], null, 1)).run();
   await seed(env, '2026-12-10'); // UTC yesterday: still today far west
   await seed(env, '2026-12-11');
   const result = await pruneDailyDrawSessions(env, now);
