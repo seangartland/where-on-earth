@@ -43,12 +43,12 @@ test('Afghanistan-adjacent globe strokes frame near the target without the mirro
   assert.ok(frame.radiusDeg < 25, `unexpected wide reveal: ${frame.radiusDeg}`);
 });
 
-test('opposite-side drawing uses the target-favored frame', () => {
+test('far drawing frames drawing and truth together when a hemisphere can', () => {
   const target = drawTargets.find((candidate) => candidate.name === 'Afghanistan');
   const stroke = [[-115, 33], [-112, 33], [-112, 35], [-115, 35]].map(lonLatToGlobeVector);
   const frame = solveDrawRevealCap(target, stroke);
-  assert.ok(degreesBetween(frame.center, target.boundingCap.center) < 1e-8);
-  assert.equal(frame.radiusDeg, target.boundingCap.radiusDeg + 4);
+  assert.ok(frame.radiusDeg > target.boundingCap.radiusDeg + 25, `should widen past the old give-up rule: ${frame.radiusDeg}`);
+  assert.ok(frame.radiusDeg <= 84);
 });
 
 test('globe-convention stroke decoding does not mirror Afghanistan across Greenwich', () => {
@@ -69,14 +69,11 @@ test('real Dominican Republic framing crosses the asset cap into globe space', (
   assert.ok(frame.radiusDeg < 25, `unexpected wide reveal: ${frame.radiusDeg}`);
 });
 
-test('real Dominican Republic far drawing retains the target-favored globe frame', () => {
+test('real Dominican Republic far drawing frames both in one hemisphere', () => {
   const farStroke = [[70, 18], [72, 18], [72, 20], [70, 20]].map(lonLatToGlobeVector);
   const frame = solveGlobeDrawRevealCap(dominicanRepublic, farStroke);
-  const [lon, lat] = globeVectorToLonLat(frame.center);
-  assert.ok(Math.abs(lon + 70) < 3, `framed longitude ${lon} should be near Dominican Republic`);
-  assert.ok(Math.abs(lat - 19) < 3, `framed latitude ${lat} should be near Dominican Republic`);
-  assert.ok(frame.radiusDeg < 25, `unexpected wide reveal: ${frame.radiusDeg}`);
-  assert.equal(frame.radiusDeg, dominicanRepublic.boundingCap.radiusDeg + 4);
+  assert.ok(frame.radiusDeg > dominicanRepublic.boundingCap.radiusDeg + 25);
+  assert.ok(frame.radiusDeg <= 84);
 });
 
 // draw-mode.js persists stroke vectors (globe-local) as lon/lat, and later
