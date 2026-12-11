@@ -87,6 +87,7 @@ function render(state, values = {}) {
       <section class="account-friends" aria-labelledby="account-friends-title">
         <h3 id="account-friends-title">Friends</h3>
         <label class="account-share-row"><span><strong>Share my Daily pins with friends</strong><small>Turning this off also stops you seeing friends' pins.</small></span><input class="account-share-input" type="checkbox" ${me.sharePins !== false ? 'checked' : ''}><span class="account-toggle" aria-hidden="true"></span></label>
+        <button class="primary account-add-friends" type="button">Add friends</button>
       </section>
       <button class="text-button account-link-device" type="button">Link another device</button>
       <p class="account-status" aria-live="polite"></p>
@@ -548,6 +549,7 @@ function bind(values) {
     render('email', {});
     enableGoogle();
   });
+  sheet.querySelector('.account-add-friends')?.addEventListener('click', (event) => openFriendsSheet(event.currentTarget));
   sheet.querySelector('.account-link-device')?.addEventListener('click', async (event) => {
     const button = event.currentTarget;
     loading(button, true, 'Getting code...');
