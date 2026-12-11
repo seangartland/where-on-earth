@@ -4,8 +4,8 @@ import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../src/game/dr
 import { selectDrawTargets } from '../src/game/draw-selection.js';
 import { readFileSync } from 'node:fs';
 import { angularDistance, globeVectorToLonLat, lonLatToGlobeVector, lonLatToVector, vectorToLonLat } from '../src/game/draw-geometry.js';
-import { solveDrawRevealCap, solveGlobeDrawRevealCap } from '../src/game/draw-reveal-framing.js';
-import { startDrawRevealSequence } from '../src/game/draw-reveal-sequence.js';
+import { drawRevealPlan, solveDrawRevealCap, solveGlobeDrawRevealCap } from '../src/game/draw-reveal-framing.js';
+import { createAntipodalRevealSequence, startDrawRevealSequence } from '../src/game/draw-reveal-sequence.js';
 
 test('draw sessions contain five diverse targets with no repeated country', () => {
   const targets = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: String(i), source: i < 7 ? 'country' : 'extent', country: i < 7 ? `C${i}` : null, areaKm2: 30000 + i * 10000, boundingCap: { radiusDeg: 10 + i * 3 } }));
@@ -74,6 +74,62 @@ test('real Dominican Republic far drawing frames both in one hemisphere', () => 
   const frame = solveGlobeDrawRevealCap(dominicanRepublic, farStroke);
   assert.ok(frame.radiusDeg > dominicanRepublic.boundingCap.radiusDeg + 25);
   assert.ok(frame.radiusDeg <= 84);
+});
+
+test('draw reveal decision distinguishes a fit, antipodal sequence, and reduced motion', () => {
+  const target = { boundingCap: { center: lonLatToVector([-4, 40]), radiusDeg: 3 } };
+  const nearby = [[-3, 40], [-2, 41]].map(lonLatToGlobeVector);
+  const antipodal = [[174, -41], [175, -40]].map(lonLatToGlobeVector);
+  assert.equal(drawRevealPlan(target, nearby).kind, 'fit');
+  assert.equal(drawRevealPlan(target, antipodal).kind, 'antipodal');
+  assert.equal(drawRevealPlan(target, antipodal, 4, true).kind, 'reduced-motion');
+});
+
+test('antipodal reveal cancellation clears its pending leg and supersedes earlier sequences', () => {
+  const timers = [];
+  const cleared = [];
+  const events = new Map();
+  const eventTarget = {
+    addEventListener: (name, fn) => events.set(name, fn),
+    removeEventListener: (name) => events.delete(name),
+  };
+  const plan = { targetCap: 'target', wideCap: 'wide', drawingCap: 'drawing' };
+  const calls = [];
+  const make = () => createAntipodalRevealSequence({
+    plan, eventTarget,
+    frameCap: (cap, arrived) => { calls.push(cap); if (cap === 'target') arrived(); },
+    onTargetArrival: () => calls.push('arrived'),
+    setTimer: (fn) => { timers.push(fn); return timers.length; },
+    clearTimer: (id) => cleared.push(id),
+  });
+  make().start();
+  make().start();
+  assert.deepEqual(calls, ['target', 'arrived', 'target', 'arrived']);
+  assert.deepEqual(cleared, [1]);
+  events.get('pointerdown')();
+  assert.deepEqual(cleared, [1, 2]);
+  timers[1]();
+  assert.deepEqual(calls, ['target', 'arrived', 'target', 'arrived']);
+});
+
+test('a touch before antipodal camera arrival cancels the journey but still delivers the round once', () => {
+  const events = new Map();
+  const eventTarget = {
+    addEventListener: (name, fn) => events.set(name, fn),
+    removeEventListener: (name) => events.delete(name),
+  };
+  const calls = [];
+  let arrival = null;
+  createAntipodalRevealSequence({
+    plan: { targetCap: 'target', wideCap: 'wide', drawingCap: 'drawing' }, eventTarget,
+    frameCap: (cap, arrived) => { calls.push(cap); arrival = arrived; },
+    onTargetArrival: () => calls.push('round-delivered'),
+    setTimer: () => 1, clearTimer: () => {},
+  }).start();
+  events.get('pointerdown')(); // drag before the camera ever arrives
+  assert.deepEqual(calls, ['target', 'round-delivered']);
+  arrival(); // a late camera arrival must not deliver the round twice
+  assert.deepEqual(calls, ['target', 'round-delivered']);
 });
 
 // draw-mode.js persists stroke vectors (globe-local) as lon/lat, and later

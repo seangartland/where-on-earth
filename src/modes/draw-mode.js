@@ -1,9 +1,9 @@
 import { state } from '../core/state.js';
 import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
-import { startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
+import { createAntipodalRevealSequence, startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector } from '../game/draw-geometry.js';
-import { solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
+import { assetCapToGlobeCap, drawRevealPlan, solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 import { DRAW_INKS, drawInkColor } from '../game/draw-ink.js';
@@ -199,7 +199,29 @@ function showTruth(target, onComplete) {
 }
 
 function frameDrawingReveal(target, vectors, onArrival) {
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const plan = drawRevealPlan(target, vectors, 4, reducedMotion);
+  if (plan.kind === 'antipodal') {
+    const globePlan = Object.fromEntries(Object.entries(plan).map(([key, value]) => [key, value?.center ? assetCapToGlobeCap(value) : value]));
+    createAntipodalRevealSequence({
+      plan: globePlan,
+      frameCap: (cap, arrived) => host.frameRevealCap(cap, undefined, arrived),
+      onTargetArrival: () => onArrival?.(),
+    }).start();
+    return;
+  }
   host.frameRevealCap(solveGlobeDrawRevealCap(target, vectors), undefined, onArrival);
+}
+
+function finishDrawReveal(target, stroke, score) {
+  const entry = { target, score, slot: round - 1, points: stroke.vectors.map(globeVectorToLonLat) };
+  results.push(entry);
+  if (dailySession) dailySession.onRound?.({ target, score, drawing: stroke.vectors.map(globeVectorToLonLat), round });
+  else saveAttempt(target, stroke, score);
+  renderRoundScores(score);
+  renderBestLine(target, ui.best);
+  ui.reveal.classList.remove('waiting'); ui.next.textContent = round === session.length ? 'See results' : 'Next round';
+  mountRoundFriends(entry);
 }
 
 function reveal(target, stroke) {
@@ -210,25 +232,22 @@ function reveal(target, stroke) {
   resetRevealCard();
   ui.reveal.hidden = false; ui.reveal.classList.add('waiting');
   ui.revealName.textContent = target.name;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const plan = drawRevealPlan(target, stroke.vectors, 4, reducedMotion);
+  if (plan.kind === 'antipodal') {
+    const score = scoreDrawing(stroke.vectors, target);
+    frameDrawingReveal(target, stroke.vectors, () => {
+      showTruth(target, () => {});
+      finishDrawReveal(target, stroke, score);
+    });
+    return;
+  }
   startDrawRevealSequence({
     calculateScore: () => scoreDrawing(stroke.vectors, target),
+    // Normal and reduced-motion reveals retain the established single frame.
     frame: (onArrival) => frameDrawingReveal(target, stroke.vectors, onArrival),
     showTruth: (onComplete) => showTruth(target, onComplete),
-    showScore: (score) => {
-    const entry = { target, score, slot: round - 1, points: stroke.vectors.map(globeVectorToLonLat) };
-    results.push(entry);
-    if (dailySession) dailySession.onRound?.({
-      target,
-      score,
-      drawing: stroke.vectors.map(globeVectorToLonLat),
-      round,
-    });
-    else saveAttempt(target, stroke, score);
-    renderRoundScores(score);
-    renderBestLine(target, ui.best);
-    ui.reveal.classList.remove('waiting'); ui.next.textContent = round === session.length ? 'See results' : 'Next round';
-    mountRoundFriends(entry);
-    },
+    showScore: (score) => finishDrawReveal(target, stroke, score),
   });
 }
 

@@ -18,6 +18,7 @@ import { fadeElement } from '../core/dom.js';
 import { formatKm, countryKey, regionKey, flagForLocation } from '../core/format.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
 import { nearestExtentPoint } from '../game/extents.js';
+import { cancelDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { ANSWER_COLOR, latLngToVec3, _UP, _RIGHT, setGlobeQuaternion, camera, globe, pointers, projectToScreen } from './scene.js';
 import { showCountryOutline, clearCountryOutline, showRegionOutline, clearRegionOutline, showExtentOutline, clearExtentOutline } from './outlines.js';
 import { pins, correctPin, LAND_T, HOME_PITCH, nearAngle } from './pin.js';
@@ -315,6 +316,7 @@ export function resetFlyoverExtras() {
 }
 
 export function clearReveal() {
+  cancelDrawRevealSequence();
   travelAnimation = null;
   northUpRevealToken += 1;
   travelHead.visible = false;

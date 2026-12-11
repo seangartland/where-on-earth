@@ -311,7 +311,10 @@ test('results open on the last round played and paint through the shared helpers
   // One chip mount for the live reveal and the results card, never a fork.
   assert.equal(modeSource.match(/mountDrawFriendChips\(/g).length, 1);
   assert.match(body(modeSource, 'function mountRoundFriends('), /const slot = Number\(entry\.slot\);/);
-  assert.match(body(modeSource, 'function reveal('), /mountRoundFriends\(entry\)/);
+  // The live reveal mounts chips through finishDrawReveal, the one finish
+  // both the normal and antipodal reveal paths share.
+  assert.match(body(modeSource, 'function finishDrawReveal('), /mountRoundFriends\(entry\)/);
+  assert.equal(body(modeSource, 'function reveal(').match(/finishDrawReveal\(target, stroke, score\)/g).length, 2);
 });
 
 test('the separate round viewer is retired: no list-to-viewer screen, no Back to results', () => {
