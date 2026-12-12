@@ -3,7 +3,7 @@
 // Pure data and math, no DOM: the client imports it through avatar.js and
 // the account worker imports it directly (account-worker/src/progression.js).
 export const SEAL_DISC_COLORS = Object.freeze({
-  navy: '#1e4e9c', burgundy: '#7a2230', forest: '#1f4d3a', charcoal: '#2b2f36',
+  navy: '#3056C4', burgundy: '#A83248', forest: '#2E9E6B', charcoal: '#6F7887',
   pink: '#FF4D8D', orange: '#FF8A3D', gold: '#FFC93D', blue: '#3D7BFF',
   violet: '#9D6BFF', lime: '#8CE83D', red: '#FF3B30', cyan: '#22C7D6',
 });

@@ -6,9 +6,12 @@ import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
 import { drawInkColor } from './draw-ink.js';
-import { contrastTextColor } from '../account/seal-palette.js';
 import { facingPathData } from './draw-projection.js';
 
+// A light casing around the coloured line and seal discs on the globe: the
+// terrain can match any ink, so near-white separates the shape from it. The
+// line itself stays the player's colour at full strength.
+const LIGHT_CASING = 'drop-shadow(0 0 1.5px rgba(246,237,216,.9))';
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
 const SNAP_PX = 30;
@@ -58,7 +61,7 @@ function setMoveLabel(text, accessibleLabel) {
 // limb: the path is culled there and the start dot hides behind the globe.
 function renderPath(points = screenPoints, close = false, facing = null) {
   const ink = (storedVectors && storedInk) || drawInkColor();
-  ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 2px color-mix(in srgb, ${ink} 50%, transparent))`;
+  ui.path.style.stroke = ink; ui.path.style.filter = LIGHT_CASING;
   if (!points.length) {
     ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); ui.closeFg.setAttribute('d', '');
     return;
@@ -237,12 +240,10 @@ export function renderStoredDrawPaths(layers = []) {
   const tags = document.createElementNS(SVG_NS, 'g');
   for (const layer of layers.filter((item) => item.vectors?.length)) {
     const tone = layer.selected ? 'is-selected' : 'is-quiet';
-    // Dark discs (navy, burgundy, forest, charcoal) get a light halo so the
-    // line still reads on the dark globe.
-    const dark = contrastTextColor(layer.color) === '#ffffff';
     const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('class', `draw-stored-path ${tone}${dark ? ' is-dark' : ''}`);
+    path.setAttribute('class', `draw-stored-path ${tone}`);
     path.style.stroke = layer.color;
+    path.style.filter = LIGHT_CASING;
     path.style.fill = layer.selected ? `${layer.color}47` : 'none';
     const tag = document.createElementNS(SVG_NS, 'g');
     tag.setAttribute('class', `draw-seal-tag ${tone}`);

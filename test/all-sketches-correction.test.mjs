@@ -253,7 +253,7 @@ test('draw-mode drops friend summaries for a round the player already left', () 
 test('one seal palette: at least ten distinct discs, the originals intact, shared by client and worker', () => {
   assert.ok(Object.keys(SEAL_DISC_COLORS).length >= 10);
   assert.equal(new Set(Object.values(SEAL_DISC_COLORS).map((hex) => hex.toLowerCase())).size, Object.keys(SEAL_DISC_COLORS).length);
-  assert.deepEqual({ navy: SEAL_DISC_COLORS.navy, burgundy: SEAL_DISC_COLORS.burgundy, forest: SEAL_DISC_COLORS.forest, charcoal: SEAL_DISC_COLORS.charcoal }, { navy: '#1e4e9c', burgundy: '#7a2230', forest: '#1f4d3a', charcoal: '#2b2f36' });
+  assert.deepEqual({ navy: SEAL_DISC_COLORS.navy, burgundy: SEAL_DISC_COLORS.burgundy, forest: SEAL_DISC_COLORS.forest, charcoal: SEAL_DISC_COLORS.charcoal }, { navy: '#3056C4', burgundy: '#A83248', forest: '#2E9E6B', charcoal: '#6F7887' });
   assert.deepEqual([...WORKER_DISCS], Object.keys(SEAL_DISC_COLORS));
   for (const disc of Object.keys(SEAL_DISC_COLORS)) assert.equal(validateSeal({ disc }, new Set())?.disc, disc);
   // No second copy of the hex list anywhere it used to live.

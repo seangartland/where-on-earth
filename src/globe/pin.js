@@ -66,15 +66,16 @@ export function makeBadgeTexture(kind, round = 0, text = '', discColor) {
 }
 
 // A friend's initial medallion: a square texture holding a filled disc with a
-// dark rim and a dark bold initial. Without a seal disc, the white fill takes
-// the sprite tint. A seal disc carries its own fill and cream initials.
+// light rim and a bold initial. Without a seal disc, the white fill takes the
+// sprite tint and keeps the dark backing. A seal disc carries its own fill,
+// cream initials, and a cream rim so it reads on any terrain.
 function makeMedallionTexture(text, discColor) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
   g.beginPath();
   g.arc(64, 64, 58, 0, Math.PI * 2);
-  g.fillStyle = 'rgba(3,10,22,.9)';
+  g.fillStyle = discColor ? 'rgba(246,237,216,.95)' : 'rgba(3,10,22,.9)';
   g.fill();
   g.beginPath();
   g.arc(64, 64, 51, 0, Math.PI * 2);

@@ -84,7 +84,7 @@ body {
 .draw-clue-note[hidden] { display: none; }
 .draw-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .draw-path, .draw-close-path, .draw-close-fg { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--draw-ink, #FF4D8D) 50%, transparent)); }
+.draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; }
 /* The closing gap must never read as part of the player's own ink in any
    shipped color, over bright or dark terrain: a dark casing underneath a
    white dash reads as a guide against both. */
@@ -1982,10 +1982,10 @@ body.game-review #hud { opacity: 0; }
 .draw-stored-path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .draw-stored-path.is-selected { stroke-width: 4; }
 .draw-stored-path.is-quiet { stroke-width: 2.25; opacity: .42; }
-.draw-stored-path.is-dark { filter: drop-shadow(0 0 1.5px rgba(246,237,216,.85)); }
+
 .draw-path.is-cut, .draw-stored-path.is-cut { fill: none !important; }
 .draw-seal-tag { pointer-events: none; }
-.draw-seal-tag circle { stroke: rgba(5,12,29,.7); stroke-width: 1.5; }
+.draw-seal-tag circle { stroke: rgba(246,237,216,.9); stroke-width: 1.5; }
 .draw-seal-tag.is-quiet { opacity: .55; }
 .draw-seal-tag text { font: 850 10px system-ui, sans-serif; }
 .draw-seal-tag.is-selected text { font-size: 11px; }
