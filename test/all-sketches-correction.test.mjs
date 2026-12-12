@@ -308,6 +308,8 @@ test('one contrast helper serves chips, globe seal tags, and seal initials', () 
   assert.match(source('../src/modes/daily-draw-friends.js'), /import \{ contrastTextColor \} from '\.\.\/account\/seal-palette\.js';/);
   assert.match(source('../src/modes/daily-draw-friends.js'), /--seal-text:\$\{contrastTextColor\(ink\)\}/);
   assert.match(source('../src/account/avatar.js'), /fill: contrastTextColor\(SEAL_DISCS\[config\.disc\], '#f6edd8', '#21152f'\)/);
+  // The Pin friend pin medallion is a seal too.
+  assert.match(source('../src/globe/pin.js'), /g\.fillStyle = discColor \? contrastTextColor\(discColor, '#f6edd8', '#21152f'\) : '#1a1206';/);
   // Seal initials stay cream on the dark discs and flip dark on bright ones.
   assert.equal(contrastTextColor(SEAL_DISC_COLORS.navy, '#f6edd8', '#21152f'), '#f6edd8');
   assert.equal(contrastTextColor(SEAL_DISC_COLORS.lime, '#f6edd8', '#21152f'), '#21152f');

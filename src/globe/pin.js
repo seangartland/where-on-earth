@@ -7,6 +7,7 @@
 // and outline line materials that resize() keeps at the canvas resolution.
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
+import { contrastTextColor } from '../account/seal-palette.js';
 import { DEG, FOV, MIN_DIST, PITCH_LIMIT, MAX_SPIN, TAP_MAX_MS, GUESS_TAP_MAX_MS, TAP_MAX_MOVE } from '../core/config.js';
 import { clamp } from '../core/math.js';
 import { state, viewInputLocked } from '../core/state.js';
@@ -79,7 +80,7 @@ function makeMedallionTexture(text, discColor) {
   g.arc(64, 64, 51, 0, Math.PI * 2);
   g.fillStyle = discColor || '#fff';
   g.fill();
-  g.fillStyle = discColor ? '#f6edd8' : '#1a1206';
+  g.fillStyle = discColor ? contrastTextColor(discColor, '#f6edd8', '#21152f') : '#1a1206';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = discColor && text.length === 2 ? '900 52px sans-serif' : '900 72px sans-serif';
