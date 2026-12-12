@@ -6,6 +6,7 @@ import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
 import { drawInkColor } from './draw-ink.js';
+import { facingPathData } from './draw-projection.js';
 
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
@@ -25,6 +26,7 @@ let onSubmit = null;
 // it like the live stroke, so it follows the camera and is not overwritten.
 let storedVectors = null;
 let storedInk = null; // a friend's chip color on the results screen, else the player's ink
+let storedDrawings = [];
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
@@ -136,7 +138,7 @@ function syncButtons() {
 }
 
 function clear() {
-  storedVectors = null; storedInk = null; completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
+  storedVectors = null; storedInk = null; storedDrawings = []; ui?.stored?.replaceChildren(); completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
   state.drawInk = false;
   setMoveLabel('Draw', 'Draw');
@@ -147,17 +149,43 @@ function clear() {
   syncButtons();
 }
 
+function projected(vector) {
+  return projectToScreen(vector?.isVector3 ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
+}
+
 function projectStored() {
   return storedVectors.map((vector) => {
-    const point = projectToScreen(vector?.isVector3 ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
+    const point = projected(vector);
     return [point.x, point.y];
-  });
+  }).filter((_, index) => projected(storedVectors[index]).facing);
+}
+
+function refreshStoredDrawings() {
+  ui.stored.replaceChildren();
+  for (const drawing of storedDrawings) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('class', `draw-path submitted${drawing.selected ? ' is-selected' : ' is-quiet'}`);
+    path.setAttribute('d', facingPathData(drawing.vectors, projected));
+    path.style.stroke = drawing.color;
+    path.style.fill = 'none';
+    ui.stored.append(path);
+    const anchor = projected(drawing.anchor || drawing.vectors[0]);
+    if (!anchor.facing) continue;
+    const tag = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tag.setAttribute('class', `draw-seal-tag${drawing.selected ? ' is-selected' : ' is-quiet'}`);
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', anchor.x); circle.setAttribute('cy', anchor.y); circle.setAttribute('r', drawing.selected ? 13 : 11); circle.style.fill = drawing.color;
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('x', anchor.x); label.setAttribute('y', anchor.y + 4); label.setAttribute('text-anchor', 'middle'); label.style.fill = drawing.textColor; label.textContent = drawing.initials;
+    tag.append(circle, label); ui.stored.append(tag);
+  }
 }
 
 export function refreshDrawPreview() {
+  if (storedDrawings.length && state.gameMode === 'draw-results') { refreshStoredDrawings(); return; }
   if (storedVectors && ['draw-reveal', 'draw-results'].includes(state.gameMode)) {
-    const points = projectStored();
-    renderPath(points, points.length > 2);
+    ui.path.setAttribute('d', facingPathData(storedVectors, projected));
+    refreshStoredDrawings();
     return;
   }
   if ((!completed && !inProgress) || state.drawInk || !['draw', 'draw-reveal'].includes(state.gameMode)) return;
@@ -181,8 +209,15 @@ export function renderStoredDrawPath(vectors = [], ink = null) {
   storedInk = ink;
   ui.path.classList.add('submitted'); ui.path.style.fill = `${ink || drawInkColor()}47`;
   if (!storedVectors) { renderPath([]); return; }
-  const points = projectStored();
-  renderPath(points, points.length > 2);
+  ui.path.setAttribute('d', facingPathData(storedVectors, projected));
+  ui.path.style.stroke = ink || drawInkColor();
+}
+
+export function renderStoredDrawPaths(drawings = []) {
+  storedVectors = null; storedInk = null;
+  storedDrawings = drawings.filter((drawing) => drawing.vectors?.length);
+  ui.path.setAttribute('d', '');
+  refreshStoredDrawings();
 }
 
 // The results screen shows stored rounds on the globe: only the ink overlay,
@@ -204,7 +239,7 @@ export function beginDrawInteraction({ clue, clueNote = '', round, submit }) {
 }
 
 export function endDrawInteraction() {
-  storedVectors = null; storedInk = null; ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
+  storedVectors = null; storedInk = null; storedDrawings = []; ui.stored?.replaceChildren(); ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
 }
 
 export function initDrawInteraction() {
@@ -212,7 +247,7 @@ export function initDrawInteraction() {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), clueNote: document.getElementById('draw-clue-note'), round: document.getElementById('draw-round'),
     controls: document.getElementById('draw-controls'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
-    message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), closeFg: document.getElementById('draw-close-fg'), start: document.getElementById('draw-start-point'),
+    message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), stored: document.getElementById('draw-stored-paths'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), closeFg: document.getElementById('draw-close-fg'), start: document.getElementById('draw-start-point'),
   };
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;

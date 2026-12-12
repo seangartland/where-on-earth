@@ -4,6 +4,7 @@
 import { accountApi } from '../account/api.js';
 import { isSignedIn, readAccountSession } from '../account/session.js';
 import { friendDrawInkColor } from '../game/draw-ink.js';
+import { contrastTextColor } from '../account/avatar.js';
 
 function number(value) { return Number(value) || 0; }
 
@@ -93,7 +94,7 @@ function button(row, selected, onClick, loading = false, ink = null) {
   const chip = Object.assign(document.createElement('button'), {
     type: 'button', className: `draw-friend-chip${ink ? ' has-ink' : ''}${selected ? ' is-selected' : ''}${loading ? ' is-loading' : ''}`,
   });
-  if (ink) chip.setAttribute('style', `--ink:${ink}`);
+  if (ink) chip.setAttribute('style', `--ink:${ink};--seal-text:${contrastTextColor(ink)}`);
   chip.setAttribute('aria-pressed', String(selected));
   chip.disabled = loading;
   chip.append(
@@ -145,7 +146,7 @@ export function createDrawInkAssigner(ownInk, palette) {
 // The live reveal mounts it plain (own chip first). The results screen
 // passes `ranked` with inks: You ranked in place, each chip in its color,
 // and a "+N more" sheet (appended to `sheetHost`) past six chips.
-export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, inkFor = null, sheetHost = null, targetName = '' }) {
+export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderAll, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, inkFor = null, sheetHost = null, targetName = '' }) {
   const selection = createDrawFriendSelection();
   const strip = document.createElement('section');
   strip.className = 'draw-friends';
@@ -154,6 +155,9 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   const own = { you: true, score: number(ownRound?.total), displayName: 'You', seal: { initials: 'Y' } };
   let loadingId = null;
   let sheet = null;
+  let generation = 0;
+  let destroyed = false;
+  const loaded = new Map();
   const inkOf = (row, payload = row) => {
     if (row.you) return ranked ? ownInk : null;
     return friendDrawInkColor(payload) || friendDrawInkColor(row) || (ranked ? inkFor?.(row.friendId) || null : null);
@@ -161,7 +165,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   const who = (row, payload) => ({ name: chipName(row), ink: inkOf(row, payload) });
 
   const showOwn = () => {
-    renderDrawing?.(ownRound?.points || [], ownRound, inkOf(own));
+    if (renderAll) paintAll(); else renderDrawing?.(ownRound?.points || [], ownRound, inkOf(own));
     renderScores?.(ownRound, who(own));
   };
   const pickOwn = () => { selection.select(null); showOwn(); render(); };
@@ -171,7 +175,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
     loadingId = row.friendId;
     render();
     try {
-      const response = await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId);
+      const response = loaded.get(row.friendId) || await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId);
       if (selection.selectedFriendId !== row.friendId) return;
       if (!friendRoundMatchesTarget(response, targetId)) {
         // A different target at this slot: not comparable, so the
@@ -182,7 +186,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
       const round = response?.round || response;
       if (!round) throw new Error('Friend round unavailable');
       if (response?.outlineId) row.outlineId = response.outlineId;
-      renderDrawing?.(round?.points || [], round, inkOf(row, response));
+      if (renderAll) paintAll(); else renderDrawing?.(round?.points || [], round, inkOf(row, response));
       renderScores?.(round, who(row, response));
     } catch {
       selection.reset();
@@ -191,6 +195,20 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
       loadingId = null;
       render();
     }
+  };
+  const paintAll = () => renderAll?.([
+    { ...own, round: ownRound, points: ownRound?.points || [], ink: ownInk },
+    ...rows.flatMap((row) => { const response = loaded.get(row.friendId); const friendRound = response?.round || response; return friendRound ? [{ ...row, round: friendRound, points: friendRound.points || [], ink: inkOf(row, response) }] : []; }),
+  ], selection.selectedFriendId);
+
+  const loadAll = async () => {
+    if (!ranked || !renderAll) return;
+    const mine = ++generation;
+    const played = rows.filter((row) => row.played !== false);
+    const settled = await Promise.all(played.map(async (row) => [row, await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId).catch(() => null)]));
+    if (destroyed || mine !== generation) return;
+    for (const [row, response] of settled) if (response && friendRoundMatchesTarget(response, targetId)) loaded.set(row.friendId, response);
+    paintAll();
   };
   const isOn = (row) => (row.you ? !selection.selectedFriendId : selection.selectedFriendId === row.friendId);
   const chipFor = (row) => button(row, isOn(row), () => (row.you ? pickOwn() : pick(row)), !row.you && loadingId === row.friendId, inkOf(row));
@@ -267,12 +285,13 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
         chips.append(more);
       }
     }
-    strip.append(title, chips);
+    if (ranked) strip.append(chips); else strip.append(title, chips);
   };
 
   render();
   host.append(strip);
-  return { element: strip, selection, destroy: () => { closeSheet(); strip.remove(); } };
+  loadAll();
+  return { element: strip, selection, destroy: () => { destroyed = true; generation++; closeSheet(); strip.remove(); } };
 }
 
 // Summary chips reuse the same selection semantics. Lane 3 supplies a

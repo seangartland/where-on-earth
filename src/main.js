@@ -293,6 +293,7 @@ const modeHost = {
   buildAnswerPath,
   frameRevealPoints,
   frameRevealCap,
+  safeStrip,
   showCountryOutline,
   showRegionOutline,
   showExtentOutline,

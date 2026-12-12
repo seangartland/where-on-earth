@@ -1,4 +1,6 @@
-export const DRAW_INK_KEY = 'woe-draw-ink';
+import { SEAL_DISCS, sealDiscColor } from '../account/avatar.js';
+
+export const DRAW_INK_KEY = 'woe-draw-seal-disc';
 
 export const DRAW_INKS = Object.freeze([
   ['ink-pink', 'Pink', '#FF4D8D'],
@@ -13,22 +15,22 @@ export const DRAW_INKS = Object.freeze([
 const inkById = new Map(DRAW_INKS.map(([id, , color]) => [id, color]));
 
 export function drawInkColor(loadout) {
-  const saved = inkById.get(loadout?.outlineId);
-  if (saved) return saved;
+  if (loadout?.avatar?.disc || loadout?.seal?.disc || loadout?.disc) return sealDiscColor(loadout.avatar || loadout.seal || loadout);
   try {
-    const mirrored = inkById.get(localStorage.getItem(DRAW_INK_KEY));
+    const mirrored = SEAL_DISCS[localStorage.getItem(DRAW_INK_KEY)];
     if (mirrored) return mirrored;
   } catch { /* storage unavailable */ }
-  return inkById.get('ink-pink');
+  return SEAL_DISCS.navy;
 }
 
 export function friendDrawInkColor(friend) {
-  return inkById.get(friend?.outlineId) || null;
+  return friend?.seal?.disc || friend?.loadout?.avatar?.disc || friend?.avatar?.disc ? sealDiscColor(friend.seal || friend.loadout?.avatar || friend.avatar) : null;
 }
 
 export function syncDrawInk(loadout) {
-  if (!inkById.has(loadout?.outlineId)) return;
-  try { localStorage.setItem(DRAW_INK_KEY, loadout.outlineId); } catch { /* storage unavailable */ }
+  const disc = loadout?.avatar?.disc;
+  if (!SEAL_DISCS[disc]) return;
+  try { localStorage.setItem(DRAW_INK_KEY, disc); } catch { /* storage unavailable */ }
 }
 
 export function isOutlineOwned(id, level, earnedAchievementIds) {

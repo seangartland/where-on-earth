@@ -35,8 +35,8 @@ test('the loading skeleton reserves the same per-section layout as the loaded Se
   assert.match(sheet, /Object\.entries\(IDENTITY_CATALOG\.Seal\)\.map\(\(\[section, items\]\) => `<section class="customize-section"><h3 class="customize-section-head">\$\{section\}<\/h3><div class="customize-grid" aria-hidden="true">\$\{'<i><\/i>'\.repeat\(items\.length\)\}<\/div><\/section>`\)/);
 });
 
-test('Banners, Ink, and Titles tiles were already honest previews and stay untouched', () => {
+test('Banners and Titles keep honest previews, and Ink is removed', () => {
   assert.match(sheet, /if \(kind === 'Banners'\) return `<i class="banner-swatch" data-card="\$\{id\}" aria-hidden="true"><\/i>`;/);
-  assert.match(sheet, /if \(kind === 'Outline'\) return `<i class="outline-swatch" aria-hidden="true" style="--outline-ink:\$\{DRAW_INKS\.find\(\(\[inkId\]\) => inkId === id\)\?\.\[2\]\}"><\/i>`;/);
+  assert.doesNotMatch(sheet, /kind === 'Outline'|data-kind="Outline"|>Ink<|IDENTITY_CATALOG\.Outline/);
   assert.match(sheet, /return `<i class="identity-preview-title" aria-hidden="true">\$\{escapeHtml\(name\)\}<\/i>`;/);
 });

@@ -4,10 +4,11 @@ import test from 'node:test';
 
 const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 'utf8');
 
-test('customizer has all four data-driven tabs and no save action', () => {
+test('customizer has three data-driven tabs and no Ink option or save action', () => {
   assert.match(sheet, /  Seal: \{/);
   for (const section of ['Disc', 'Motif', 'Ring', 'Topper']) assert.match(sheet, new RegExp(`    ${section}: \\[`));
-  for (const kind of ['Titles', 'Outline', 'Banners']) assert.match(sheet, new RegExp(`  ${kind}: \\[`));
+  for (const kind of ['Titles', 'Banners']) assert.match(sheet, new RegExp(`  ${kind}: \\[`));
+  assert.doesNotMatch(sheet, />Ink<|IDENTITY_CATALOG\.Outline/);
   assert.match(sheet, /class="customize-grid/);
   assert.doesNotMatch(sheet, /account-save-avatar/);
 });

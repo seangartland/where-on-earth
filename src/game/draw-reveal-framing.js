@@ -6,6 +6,21 @@ export function solveDrawRevealCap(target, vectors, paddingDeg = 4) {
   return drawRevealPlan(target, vectors, paddingDeg).initialCap;
 }
 
+export function solveDrawingsRevealPlan(target, drawingVectors, paddingDeg = 4) {
+  const targetCap = target.boundingCap
+    ? { center: target.boundingCap.center.map((value) => value / Math.hypot(...target.boundingCap.center)), radiusDeg: target.boundingCap.radiusDeg }
+    : boundingCap(target.silhouette);
+  const drawingCaps = drawingVectors.filter((vectors) => vectors?.length).map((vectors) => boundingCap(vectors.map(globeVectorToLonLat)));
+  const allCap = [targetCap, ...drawingCaps].reduce((cap, next) => combinedBoundingCap(cap, next));
+  const fits = allCap.radiusDeg + paddingDeg <= 84;
+  return {
+    kind: fits ? 'fit-all' : 'truth-centered',
+    cap: { ...(fits ? allCap : targetCap), radiusDeg: (fits ? allCap : targetCap).radiusDeg + paddingDeg },
+    targetCap,
+    drawingCaps,
+  };
+}
+
 // Data-only decision shared by live reveals and saved/friend drawings.
 export function drawRevealPlan(target, vectors, paddingDeg = 4, reducedMotion = false) {
   const drawingCap = boundingCap(vectors.map(globeVectorToLonLat));

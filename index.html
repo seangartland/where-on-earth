@@ -79,7 +79,7 @@
   <section id="draw-ui" class="draw-ui" hidden aria-live="polite">
     <button class="icon-close home-nav" type="button" aria-label="Go home">×</button>
     <header class="draw-header glass"><div class="draw-header-meta"><span id="draw-round">Round 1 of 5</span></div><strong id="draw-clue"></strong><span id="draw-clue-note" class="draw-clue-note" hidden>main landmass only</span></header>
-    <svg class="draw-overlay" aria-hidden="true"><path id="draw-close-path" class="draw-close-path"></path><path id="draw-close-fg" class="draw-close-fg"></path><path id="draw-path" class="draw-path"></path><circle id="draw-start-point" class="draw-start-point" r="6" hidden></circle></svg>
+    <svg class="draw-overlay" aria-hidden="true"><g id="draw-stored-paths"></g><path id="draw-close-path" class="draw-close-path"></path><path id="draw-close-fg" class="draw-close-fg"></path><path id="draw-path" class="draw-path"></path><circle id="draw-start-point" class="draw-start-point" r="6" hidden></circle></svg>
     <p id="draw-message" class="draw-message">Position the globe, then tap Draw.</p>
     <div id="draw-controls" class="draw-controls" hidden>
       <div class="draw-controls__hint"><span id="draw-message-control">Draw one closed loop.</span></div>
@@ -263,10 +263,10 @@
     <div id="draw-reveal-friends"></div>
   </section>
   <section id="draw-results" class="screen draw-results-screen" hidden>
-    <header class="draw-results-head glass"><p id="draw-result-label" class="eyebrow">Practice</p><p class="result-score">Score <b id="draw-result-score">0</b><span>/ 5,000</span></p><div class="draw-results-meta"><p id="draw-result-best" class="streak"></p><p id="draw-result-xp" class="traveler-xp" hidden></p></div><button class="icon-close home-nav finished-home-nav" type="button">×</button></header>
+    <header class="draw-results-head glass"><p class="result-score"><span id="draw-result-label">Sketch</span> · <b id="draw-result-score">0</b></p><div class="draw-results-meta"><p id="draw-result-best" class="streak"></p><p id="draw-result-xp" class="traveler-xp" hidden></p></div><button class="icon-close home-nav finished-home-nav" type="button">×</button></header>
     <nav id="draw-result-rounds" class="draw-result-rounds" aria-label="Rounds"></nav>
     <section class="draw-result-card glass" aria-live="polite">
-      <div class="draw-result-title"><h2 id="draw-result-name"></h2><span class="draw-result-who"><span id="draw-result-who-name">You</span><b id="draw-result-who-score">0</b></span></div>
+      <div class="draw-result-title"><h2 id="draw-result-name"></h2></div>
       <ul id="draw-result-components" class="draw-components"></ul>
       <p id="draw-result-best-line" class="place-best" hidden></p>
       <div id="draw-result-round-friends" class="draw-result-friends"></div>
@@ -277,7 +277,7 @@
       <section class="draw-sheet glass" role="dialog" aria-labelledby="draw-rounds-title">
         <button class="icon-close draw-sheet-close" type="button" aria-label="Close all rounds" data-sheet-close>×</button>
         <p id="draw-rounds-title" class="draw-sheet-title">All rounds</p>
-        <p class="result-score">Score <b id="draw-rounds-total">0</b><span>/ 5,000</span></p>
+        <p class="result-score"><b id="draw-rounds-total">0</b></p>
         <div id="draw-result-friends"></div>
         <ol id="draw-result-list" class="round-breakdown"></ol>
       </section>

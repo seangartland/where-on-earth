@@ -1,6 +1,6 @@
 import { dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
-import { DEFAULT_SEAL, levelForXp, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
+import { DEFAULT_SEAL, levelForXp, migrateSealIdentity, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
 import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, sketchBestStatement, stripSketchPoints } from './place-bests.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -252,7 +252,7 @@ export async function inviteLandingPage(env, token) {
 
 const PINS_SQL = `SELECT mine.location_id, mine.lat AS mine_lat, mine.lng AS mine_lng,
   g.account_id AS friend_id,
-  p.display_name, g.lat, g.lng, g.submitted_at, l.avatar_json,
+  p.display_name, g.lat, g.lng, g.submitted_at, l.avatar_json, l.outline_id,
   (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = g.account_id) AS achievement_ids
 FROM daily_guesses mine
 LEFT JOIN friendships f ON f.account_id = mine.account_id
@@ -274,7 +274,7 @@ async function pins(env, id, date, locationId = null) {
       mine: { lat: row.mine_lat, lng: row.mine_lng }, friends: [],
     };
     if (row.friend_id && row.display_name) {
-      const seal = normalizeSeal(row.avatar_json, new Set((row.achievement_ids || '').split(',').filter(Boolean)));
+      const seal = normalizeSeal(JSON.stringify(migrateSealIdentity(row.friend_id, row.avatar_json, row.outline_id)), new Set((row.achievement_ids || '').split(',').filter(Boolean)));
       locations[row.location_id].friends.push({
         friendId: row.friend_id,
         displayName: row.display_name,
@@ -457,16 +457,17 @@ async function getFriendDrawRound(request, env, id) {
   const round = JSON.parse(row.rounds).find((item) => item.slot === friendSlot);
   if (!round) return json({ code: 'NOT_FOUND' }, 404);
   const targetId = friendTargets[friendSlot] ?? null;
-  return json({ date, friendId, slot: friendSlot, targetId, round, total: row.total, completedAt: row.completed_at, outlineId: await friendOutlineId(env, friendId) });
+  const identity = await friendIdentity(env, friendId);
+  return json({ date, friendId, slot: friendSlot, targetId, round, total: row.total, completedAt: row.completed_at, seal: identity.seal });
 }
 
-async function friendOutlineId(env, friendId) {
-  const loadout = await env.DB.prepare('SELECT outline_id FROM profile_loadouts WHERE account_id = ?').bind(friendId).first();
-  return normalizeOutlineId(loadout?.outline_id);
+async function friendIdentity(env, friendId) {
+  const profile = await progressionProfile(env, friendId);
+  return { seal: { disc: profile.loadout.avatar.disc, initials: profile.loadout.avatar.initials } };
 }
 
 const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.target_ids, s.rounds, s.total, s.completed_at,
-  l.avatar_json,
+  l.avatar_json, l.outline_id,
   (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = f.friend_id) AS achievement_ids
 FROM friendships f
 LEFT JOIN daily_draw_sessions s ON s.account_id = f.friend_id AND s.local_date = ? AND s.completed_at IS NOT NULL
@@ -479,20 +480,19 @@ async function getDailyDrawFriends(request, env, id) {
   const date = new URL(request.url).searchParams.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
   const rows = await env.DB.prepare(DRAW_FRIENDS_SQL).bind(date, id).all();
-  const friends = await Promise.all((rows.results || []).map(async (row) => {
+  const friends = await Promise.all((rows.results || []).filter((row) => row.completed_at).map(async (row) => {
     const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
-    const seal = normalizeSeal(row.avatar_json, achievements);
+    const seal = normalizeSeal(JSON.stringify(migrateSealIdentity(row.friend_id, row.avatar_json, row.outline_id)), achievements);
     const targetIds = row.target_ids ? JSON.parse(row.target_ids) : [];
     const rounds = row.rounds ? JSON.parse(row.rounds).map((round) => ({ slot: round.slot, targetId: targetIds[round.slot] ?? null, total: round.total })) : [];
     return {
       friendId: row.friend_id,
       displayName: row.display_name,
-      seal: { disc: seal.disc, initials: seal.initials },
       played: Boolean(row.completed_at),
       completedAt: row.completed_at,
       total: row.total || 0,
       rounds,
-      outlineId: await friendOutlineId(env, row.friend_id),
+      seal: { disc: seal.disc, initials: seal.initials },
     };
   }));
   return json({ date, friends });
@@ -501,7 +501,7 @@ async function getDailyDrawFriends(request, env, id) {
 async function listFriends(request, env, id) {
   const own = await profile(env, id);
   const rows = await env.DB.prepare(`SELECT f.friend_id, p.display_name, f.created_at,
-    l.title_id, l.card_id, l.avatar_json, COALESCE(x.xp, 0) AS xp,
+    l.title_id, l.card_id, l.avatar_json, l.outline_id, COALESCE(x.xp, 0) AS xp,
     a.achievement_ids
     FROM friendships f JOIN profiles p ON p.account_id = f.friend_id
     LEFT JOIN profile_loadouts l ON l.account_id = f.friend_id
@@ -521,7 +521,7 @@ async function listFriends(request, env, id) {
         level,
         loadout: {
           titleId: row.title_id || 'traveler', cardId: normalizeBannerId(row.card_id),
-          avatar: normalizeSeal(row.avatar_json, achievements, level),
+          avatar: normalizeSeal(JSON.stringify(migrateSealIdentity(row.friend_id, row.avatar_json, row.outline_id)), achievements, level),
         },
       };
     }),

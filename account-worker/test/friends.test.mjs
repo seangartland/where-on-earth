@@ -55,7 +55,7 @@ const auth = {
 
 async function fixture(t) {
   const DB = new LocalD1();
-  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql']) {
+  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql']) {
     await DB.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   }
   return { DB };
@@ -69,6 +69,10 @@ async function addUser(env, id, name = id) {
 }
 
 async function call(env, id, method, path, input) {
+  if (method === 'POST' && path === '/v1/daily/draw/session' && input?.date && Array.isArray(input.targetIds)) {
+    await env.DB.prepare(`INSERT OR IGNORE INTO daily_draw_canonical_days (local_date, target_ids, created_at)
+      VALUES (?, ?, ?)`).bind(input.date, JSON.stringify(input.targetIds), Date.now()).run();
+  }
   const headers = new Headers();
   if (id) headers.set('x-test-user', id);
   if (input !== undefined) headers.set('content-type', 'application/json');
@@ -269,11 +273,12 @@ test('Daily Draw friends list includes only confirmed friends with a completed s
     { slot: 4, targetId: 'tokyo-japan', total: 104 },
   ]);
   assert.ok(Number.isFinite(friend.completedAt));
-  assert.deepEqual(friend.seal, { disc: 'navy', initials: null });
-  assert.equal(friend.outlineId, 'ink-pink');
+  assert.ok(friend.seal.disc);
+  assert.equal(friend.seal.initials, null);
+  assert.equal(friend.outlineId, undefined);
 });
 
-test('Daily Draw friend ink uses saved outlines and normalizes absent or invalid values', async (t) => {
+test('Daily Draw friend identity migrates legacy ink into the seal and omits outline', async (t) => {
   const env = await fixture(t);
   for (const id of ['a', 'b', 'c', 'd']) { await addUser(env, id); await name(env, id); }
   const date = dateOffset(0);
@@ -287,10 +292,14 @@ test('Daily Draw friend ink uses saved outlines and normalizes absent or invalid
     VALUES (?, ?, ?, ?, ?, ?)`)
     .bind('c', 'traveler', 'true-navy', 'not-an-ink', JSON.stringify({ v: 2 }), Date.now()).run();
   const listed = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
-  assert.deepEqual(Object.fromEntries(listed.body.friends.map((friend) => [friend.friendId, friend.outlineId])), {
-    b: 'ink-lime', c: 'ink-pink', d: 'ink-pink',
-  });
-  assert.equal((await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`)).body.outlineId, 'ink-lime');
+  const identities = Object.fromEntries(listed.body.friends.map((friend) => [friend.friendId, friend.seal.disc]));
+  assert.equal(identities.b, 'lime');
+  assert.ok(identities.c);
+  assert.ok(identities.d);
+  assert.ok(listed.body.friends.every((friend) => friend.outlineId === undefined));
+  const round = (await get(env, 'a', `/v1/daily/draw/friend-round?date=${date}&friendId=b&slot=0`)).body;
+  assert.equal(round.seal.disc, 'lime');
+  assert.equal(round.outlineId, undefined);
 });
 
 test('Daily Draw friends list excludes a friend with no session and a friend with an incomplete session', async (t) => {
@@ -385,7 +394,7 @@ test('invite landing page carries the inviter name in OG tags and falls back for
   const validHtml = await validResponse.text();
   assert.match(validHtml, /<meta property="og:title" content="Friend invite · Where on Earth">/);
   assert.match(validHtml, /Ana invited you to be friends on Where on Earth\. Play the Daily and compare pins\./);
-  assert.match(validHtml, /<meta property="og:image" content="https:\/\/where-on\.earth\/assets\/og-v3\.png">/);
+  assert.match(validHtml, /<meta property="og:image" content="https:\/\/where-on\.earth\/assets\/og-v4\.jpg">/);
   assert.match(validHtml, new RegExp(`friend=${created.body.token}`));
   assert.doesNotMatch(validHtml, /no longer valid/);
 
@@ -446,7 +455,8 @@ test('guess locking, validation, integrity gates, opt-out, and retroactive remov
   assert.equal(first.status, 200);
   assert.deepEqual(first.body.stored.guess, { lat: 1.2346, lng: 2.3457 });
   assert.deepEqual(first.body.friends.map((friend) => friend.friendId), ['b']);
-  assert.deepEqual(first.body.friends[0].seal, { disc: 'navy', initials: null });
+  assert.ok(first.body.friends[0].seal.disc);
+  assert.equal(first.body.friends[0].seal.initials, null);
   await env.DB.prepare(`INSERT INTO profile_loadouts (account_id, title_id, card_id, avatar_json, updated_at)
     VALUES (?, ?, ?, ?, ?)`)
     .bind('b', 'traveler', 'blue-horizon', JSON.stringify({ v: 2, initials: 'bo', disc: 'forest', motif: 'globe' }), Date.now()).run();

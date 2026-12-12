@@ -132,24 +132,25 @@ body {
 .draw-results-screen { pointer-events: none; }
 .draw-results-screen > * { pointer-events: auto; }
 .draw-ui.is-results .draw-header, .draw-ui.is-results > .icon-close, .draw-ui.is-results .draw-message { display: none; }
-.draw-results-head { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 12px 52px 12px 16px; border-radius: 18px; }
-.draw-results-head .eyebrow { grid-column: 1 / -1; margin: 0; }
+.draw-results-head { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 46px; padding: 6px 52px 6px 16px; border-radius: 16px; }
 .draw-results-head .result-score { display: flex; align-items: baseline; gap: 5px; margin: 0; }
 .draw-results-meta { display: grid; justify-items: end; gap: 6px; }
 .draw-results-meta .streak { min-height: 0; margin: 0; }
 .draw-results-meta .traveler-xp { width: fit-content; margin: 0; padding: 5px 10px; border: 1px solid rgba(var(--rgb-gold),.32); border-radius: 999px; background: rgba(var(--rgb-gold),.08); color: var(--gold); font-size: var(--fs-caption); font-weight: 800; }
 .draw-results-meta .traveler-xp[hidden] { display: none; }
 .draw-results-head .icon-close { position: absolute; top: 6px; right: 6px; }
-.draw-result-rounds { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 128px); left: 14px; right: 14px; display: flex; gap: 6px; }
-.draw-result-rounds .review-pill { display: grid; flex: 1; place-items: center; min-width: 0; min-height: 40px; padding: 0 6px; background: rgba(5,12,29,.78); font-size: var(--fs-caption); line-height: 1.05; }
+.draw-result-rounds { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 66px); left: 14px; right: 14px; display: flex; gap: 6px; }
+.draw-result-rounds .review-pill { display: grid; flex: 1; place-items: center; min-width: 0; min-height: 34px; padding: 0 6px; background: rgba(5,12,29,.78); color: var(--gold); font-size: var(--fs-small); line-height: 1.05; }
 .draw-result-rounds .review-pill b { color: var(--gold); font-size: var(--fs-body); }
 .draw-result-rounds .review-pill.is-on { border-color: var(--gold); background: rgba(var(--rgb-gold),.18); color: #fff; }
-.draw-result-card { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: 14px; padding: 12px; border-radius: 18px; }
+.draw-result-card { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); left: 14px; padding: 10px 12px; border-radius: 18px; }
 .draw-result-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .draw-result-title h2 { overflow: hidden; margin: 0; color: var(--ink-hi); font-size: 18px; white-space: nowrap; text-overflow: ellipsis; }
 .draw-result-who { flex: none; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-small); font-weight: 700; }
 .draw-result-who b { margin-left: 4px; color: var(--gold); font-size: 22px; }
 .draw-result-card .draw-components small { min-height: 12px; }
+.draw-result-card .draw-components { display: block; margin: 4px 0; color: rgba(var(--rgb-muted),.78); font-size: var(--fs-small); }
+.draw-result-card .draw-components li { display: block; min-height: 0; padding: 0; border: 0; background: none; }
 .draw-result-friends { height: 66px; overflow: hidden; }
 .draw-result-friends[hidden] { display: none; }
 .draw-result-friends .draw-friends { margin-top: 0; }
@@ -159,6 +160,7 @@ body {
 .draw-result-actions .review-pill { min-height: 48px; }
 /* A friend's chip and drawing share one ink; selected, the chip wears it. */
 .draw-friend-chip.has-ink .draw-friend-seal { box-shadow: 0 0 0 2px var(--ink); }
+.draw-friend-chip.has-ink .draw-friend-seal { background: var(--ink); color: var(--seal-text); }
 .draw-friend-chip.has-ink.is-selected { border: 2px solid var(--ink); background: color-mix(in srgb, var(--ink) 22%, rgba(5,12,29,.6)); color: #fff; }
 .draw-friend-chip.has-ink.is-selected b { color: #fff; }
 .draw-friend-chip.draw-friend-more { padding: 0 12px; color: rgba(var(--rgb-muted),.9); }
@@ -1978,6 +1980,12 @@ body.game-review #hud { opacity: 0; }
 .draw-friend-chip.is-loading { opacity: .72; cursor: wait; }
 .draw-friend-chip b { color: var(--gold); font-size: var(--fs-small); }
 .draw-friend-seal { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #f3e7d3; color: #231a05; font-size: 11px; font-weight: 850; }
+#draw-stored-paths .draw-path { pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#draw-stored-paths .draw-path.is-selected { opacity: 1; stroke-width: 5px; }
+#draw-stored-paths .draw-path.is-quiet { opacity: .34; stroke-width: 3px; }
+.draw-seal-tag { pointer-events: none; }
+.draw-seal-tag.is-quiet { opacity: .48; }
+.draw-seal-tag text { font: 800 10px system-ui, sans-serif; }
 .draw-friends-summary { margin-top: 0; }
 @media (max-height: 700px) {
   .recap-band { height: 100px; }

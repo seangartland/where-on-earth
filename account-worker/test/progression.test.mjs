@@ -33,7 +33,7 @@ test('seal config validates discs, earned motifs, finishes, toppers, initials, a
   assert.equal(validateSeal({ topper: 'santa-hat' }, new Set(), 1), null);
   assert.equal(validateSeal({ topper: 'antlers' }, new Set(['holiday-antlers']), 1)?.topper, 'antlers');
   assert.equal(validateSeal({ topper: 'leaf-cluster' }, new Set(), 1)?.topper, null);
-  assert.equal(validateSeal({ disc: 'violet' }, new Set()), null);
+  assert.equal(validateSeal({ disc: 'not-a-disc' }, new Set()), null);
   assert.equal(validateSeal({ motif: 'plane' }, new Set()), null);
   assert.equal(validateSeal({ initials: '123' }, new Set()), null);
   assert.equal(validateSeal({ backdrop: 'atlas-navy' }, new Set()), null);

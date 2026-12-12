@@ -82,12 +82,11 @@ test('You is ranked in place among the friends by this round score', () => {
 test('the results strip renders the mockup order: Ana, You, Ben', () => {
   const { widget } = mountResults({ friends: [friend('ben', 'Ben', 640), friend('ana', 'Ana', 905)] });
   assert.deepEqual(chipsOf(widget.element).map(label), ['Ana 905', 'You 812', 'Ben 640']);
-  const title = find(widget.element, (node) => node.className === 'draw-friends-title');
-  assert.equal(title.textContent, 'Friends this round · tap to compare');
+  assert.equal(find(widget.element, (node) => node.className === 'draw-friends-title'), null);
   // You is selected by default and wears the player's own ink.
   const you = chipsOf(widget.element)[1];
   assert.match(you.className, /is-selected/);
-  assert.equal(you.attributes.style, '--ink:#FF4D8D');
+  assert.match(you.attributes.style, /^--ink:#FF4D8D;--seal-text:/);
 });
 
 test('the live reveal strip is unchanged: own chip first, no inks, no more chip', () => {
@@ -161,7 +160,7 @@ test('an 8-friend round shows six chips and +3 more; the sheet lists everyone an
   await settle();
   assert.equal(sheetHost.children.length, 0, 'picking closes the sheet');
   assert.deepEqual(fetched, ['fay'], 'only the picked friend round is fetched');
-  const fayInk = fay.attributes.style.replace('--ink:', '');
+  const fayInk = fay.attributes.style.match(/--ink:([^;]+)/)[1];
   assert.deepEqual(drawn.at(-1), { points: [[13, 43]], ink: fayInk });
   assert.deepEqual(shown.at(-1), { total: 433, who: { name: 'Fay', ink: fayInk } });
   // Fay sits behind +N more: the more chip wears her ink as selected.
@@ -198,7 +197,7 @@ test('a swapped friend drawing is painted in their chip ink', async () => {
   });
   const ana = chipsOf(widget.element)[0];
   await ana.listeners.click();
-  assert.equal(drawn.at(-1).ink, ana.attributes.style.replace('--ink:', ''));
+  assert.equal(drawn.at(-1).ink, ana.attributes.style.match(/--ink:([^;]+)/)[1]);
   const selected = chipsOf(widget.element)[0];
   assert.match(selected.className, /has-ink is-selected/);
 });
@@ -301,13 +300,13 @@ test('results open on the last round played and paint through the shared helpers
   const show = body(modeSource, 'function showResults(');
   assert.match(show, /showResultRound\(Number\(results\.at\(-1\)\?\.slot \?\? 0\)\)/);
   assert.match(show, /beginDrawResults\(\);/);
-  assert.match(show, /inkFor = createDrawInkAssigner\(drawInkColor\(\), DRAW_INKS\.map/);
+  assert.match(show, /inkFor = null/);
   const round = body(modeSource, 'function showResultRound(');
   assert.match(round, /host\.clearReveal\(\);/);
   assert.match(round, /renderResultCard\(entry, entry\.score\);/);
   assert.match(round, /renderRoundDrawing\(entry\.target, entry\.points, drawInkColor\(\)\);/);
   assert.match(round, /mountRoundFriends\(entry, true\);/);
-  assert.match(body(modeSource, 'function renderResultCard('), /renderRoundScores\(score, \{ components: ui\.resultComponents, score: ui\.resultWhoScore \}\)/);
+  assert.match(body(modeSource, 'function renderResultCard('), /renderRoundScores\(score, \{ components: ui\.resultComponents \}, true\)/);
   // One chip mount for the live reveal and the results card, never a fork.
   assert.equal(modeSource.match(/mountDrawFriendChips\(/g).length, 1);
   assert.match(body(modeSource, 'function mountRoundFriends('), /const slot = Number\(entry\.slot\);/);
@@ -326,15 +325,15 @@ test('the separate round viewer is retired: no list-to-viewer screen, no Back to
 
 test('the results screen markup follows the mockup: header with X, round pills, one card, All rounds sheet', () => {
   const screen = pageSource.slice(pageSource.indexOf('<section id="draw-results"'), pageSource.indexOf('</section>\n  </div>\n  </section>', pageSource.indexOf('<section id="draw-results"')));
-  assert.match(screen, /<header class="draw-results-head glass"><p id="draw-result-label" class="eyebrow">/);
-  assert.match(screen, /<span>\/ 5,000<\/span>/);
+  assert.match(screen, /<header class="draw-results-head glass"><p class="result-score"><span id="draw-result-label">Sketch<\/span> · <b id="draw-result-score">0<\/b><\/p>/);
+  assert.doesNotMatch(screen, /\/ 5,000|draw-result-who/);
   assert.match(screen, /<button class="icon-close home-nav finished-home-nav" type="button">×<\/button><\/header>/);
   assert.match(screen, /<nav id="draw-result-rounds" class="draw-result-rounds" aria-label="Rounds"><\/nav>/);
   assert.match(screen, /<button id="draw-share" class="primary" type="button" hidden>Share result<\/button>/);
   assert.match(screen, /<button id="draw-all-rounds" class="review-pill" type="button">All rounds<\/button>/);
   assert.match(screen, /<button class="icon-close draw-sheet-close" type="button" aria-label="Close all rounds" data-sheet-close>×<\/button>/);
   assert.match(screen, /<div id="draw-result-friends"><\/div>\s*<ol id="draw-result-list"/);
-  assert.match(body(modeSource, 'function showResults('), /`Daily Draw · \$\{formatShortDailyDate\(dailySession\.date\)\}`/);
+  assert.match(body(modeSource, 'function showResults('), /ui\.resultLabel\.textContent = 'Sketch'/);
   assert.match(body(modeSource, 'function showResults('), /ui\.resultBest\.textContent = dailySession \? streakText\(\)/);
 });
 
@@ -357,16 +356,14 @@ function loadRenderRoundScores() {
   return new Function('displayRoundComponents', 'ui', `${line}\n${scores}\nreturn renderRoundScores;`);
 }
 
-test('a stored round reads Shape as similarity and fabricates no distance or size fact', () => {
+test('a stored result round renders one quiet component line with no repeated similarity copy', () => {
   const card = { components: { innerHTML: '' }, score: { textContent: '' } };
   const render = loadRenderRoundScores()(displayRoundComponents, {});
-  render({ location: 962, shape: 724, size: 768, total: 812 }, card);
-  assert.match(card.components.innerHTML, /<span>Shape<\/span><strong>724<\/strong><small>72% similarity<\/small>/);
-  assert.match(card.components.innerHTML, /<span>Location<\/span><strong>962<\/strong><small><\/small>/);
-  assert.match(card.components.innerHTML, /<span>Size<\/span><strong>768<\/strong><small><\/small>/);
-  assert.doesNotMatch(card.components.innerHTML, /km|larger|smaller/);
+  render({ location: 962, shape: 724, size: 768, total: 812 }, card, true);
+  assert.equal(card.components.innerHTML, '<li>Location 962 · Shape 724 · Size 768</li>');
+  assert.doesNotMatch(card.components.innerHTML, /similarity|km|larger|smaller/);
   assert.equal(card.score.textContent, 812);
   // A legacy pre-scaled local copy is unscaled first: 290 of 350 is Shape 829.
-  render({ location: 380, shape: 290, size: 190, total: 860 }, card);
-  assert.match(card.components.innerHTML, /<strong>829<\/strong><small>83% similarity<\/small>/);
+  render({ location: 380, shape: 290, size: 190, total: 860 }, card, true);
+  assert.match(card.components.innerHTML, /Shape 829/);
 });
