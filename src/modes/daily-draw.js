@@ -306,6 +306,9 @@ export async function openDailySketch({ date, targets }) {
   const selected = ids.map((id) => byId.get(id));
   let friendsPromise = null;
   const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
+  // The line is your seal colour: a device that has never loaded your
+  // profile fetches it once (signed out, progression() is a no-op).
+  import('../game/draw-ink.js').then(({ hasDrawInkMirror }) => hasDrawInkMirror() || import('../account/friends.js').then(({ progression }) => progression())).catch(() => {});
   const { startDailyDrawSession } = await import('./draw-mode.js');
   return startDailyDrawSession(selected, {
     // Each entry carries its stored points so the results screen's round

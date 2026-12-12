@@ -3,6 +3,7 @@ import { localDateKey } from '../core/format.js';
 import { state } from '../core/state.js';
 import { accountApi } from './api.js';
 import { isSignedIn, readAccountSession } from './session.js';
+import { syncDrawInk } from '../game/draw-ink.js';
 
 const dailyPins = new Map();
 const progressionAwards = new Map();
@@ -176,8 +177,11 @@ export function removeFriend(friendId) {
   return request('/v1/friends/remove', { method: 'POST', body: { friendId } });
 }
 
-export function progression() {
-  return request('/v1/progression');
+// Every own-profile load refreshes the seal colour the Sketch line reads.
+export async function progression() {
+  const profile = await request('/v1/progression');
+  if (profile) syncDrawInk(profile.loadout, profile.displayName);
+  return profile;
 }
 
 export function friendProgression(friendId) {

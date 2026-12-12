@@ -1,11 +1,7 @@
 import { isBullseye, isPostcard } from './daily-score.js';
+import { LEGACY_INK_DISCS, SEAL_DISC_IDS, stableSealDisc } from '../../src/account/seal-palette.js';
 
-export const SEAL_DISC_COLORS = Object.freeze({
-  navy: '#1e4e9c', burgundy: '#7a2230', forest: '#1f4d3a', charcoal: '#2b2f36',
-  pink: '#FF4D8D', orange: '#FF8A3D', gold: '#FFC93D', blue: '#3D7BFF',
-  violet: '#9D6BFF', lime: '#8CE83D', red: '#FF3B30', cyan: '#22C7D6',
-});
-export const SEAL_DISCS = Object.freeze(Object.keys(SEAL_DISC_COLORS));
+export const SEAL_DISCS = SEAL_DISC_IDS;
 export const SEAL_MOTIFS = Object.freeze({ globe: null, plane: 'frequent-flyer', compass: 'border-crosser', camera: 'postmarked', mountain: 'around-the-world', star: 'new-stamp' });
 export const DEFAULT_SEAL = Object.freeze({ v: 2, initials: null, disc: 'navy', motif: 'globe', ring: 'level', topper: null });
 export const TRUE_NAVY_BANNER = 'true-navy';
@@ -14,25 +10,30 @@ export function normalizeBannerId(value) { return REMOVED_BANNER_IDS.includes(va
 export const DEFAULT_OUTLINE = 'ink-pink';
 export const OUTLINE_IDS = Object.freeze(['ink-pink', 'ink-orange', 'ink-gold', 'ink-blue', 'ink-violet', 'ink-lime', 'ink-red']);
 export function normalizeOutlineId(value) { return OUTLINE_IDS.includes(value) ? value : DEFAULT_OUTLINE; }
-const LEGACY_INK_DISC = Object.freeze({ 'ink-pink': 'pink', 'ink-orange': 'orange', 'ink-gold': 'gold', 'ink-blue': 'blue', 'ink-violet': 'violet', 'ink-lime': 'lime', 'ink-red': 'red' });
-export function stableSealDisc(accountId) {
-  let hash = 2166136261;
-  for (const char of String(accountId)) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
-  return SEAL_DISCS[(hash >>> 0) % SEAL_DISCS.length];
-}
+// Identity colour (Sean, 2026-12-10): the seal disc is the player's one
+// colour. outline_id is NOT NULL DEFAULT 'ink-pink' and the disc defaults to
+// navy, so a pick is only knowable as a non-default raw value: an explicit
+// Customize disc pick (discChosen) wins, then any non-default disc, then a
+// non-pink legacy ink as its matching disc, else a stable bright disc from
+// the account id. Reads raw columns; never normalizeOutlineId, which would
+// turn every never-picked account pink.
 export function migrateSealIdentity(accountId, rawAvatar, rawOutlineId) {
   let parsed = rawAvatar;
   if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed); } catch { parsed = null; } }
   const avatar = parsed && typeof parsed === 'object' ? { ...parsed } : { ...DEFAULT_SEAL };
   const rawDisc = avatar.disc;
-  avatar.disc = avatar.discChosen === true && SEAL_DISCS.includes(rawDisc)
-    ? rawDisc
-    : rawDisc && rawDisc !== DEFAULT_SEAL.disc && SEAL_DISCS.includes(rawDisc)
-    ? rawDisc
-    : rawOutlineId && rawOutlineId !== DEFAULT_OUTLINE && LEGACY_INK_DISC[rawOutlineId]
-      ? LEGACY_INK_DISC[rawOutlineId]
-      : stableSealDisc(accountId);
-  return avatar;
+  const valid = SEAL_DISCS.includes(rawDisc);
+  if (valid && (avatar.discChosen === true || rawDisc !== DEFAULT_SEAL.disc)) return avatar;
+  const inkDisc = rawOutlineId !== DEFAULT_OUTLINE ? LEGACY_INK_DISCS[rawOutlineId] : null;
+  return { ...avatar, disc: inkDisc || stableSealDisc(accountId) };
+}
+// The seal every surface renders for an account: validated like any stored
+// seal, with the migrated identity disc kept even when the rest of a stored
+// seal fails validation and falls back to the default.
+export function identitySeal(accountId, rawAvatar, rawOutlineId, earnedIds, level = null) {
+  const migrated = migrateSealIdentity(accountId, rawAvatar, rawOutlineId);
+  const seal = normalizeSeal(migrated, earnedIds, level);
+  return seal.disc === migrated.disc ? seal : { ...seal, disc: migrated.disc };
 }
 export const THANKSGIVING_2026_WINDOW = Object.freeze({ month: 11, startDay: 25, endDay: 29 });
 export const CHRISTMAS_2026_WINDOW = Object.freeze({ month: 12, startDay: 20, endDay: 26 });
@@ -217,8 +218,7 @@ export async function progressionProfile(env, accountId) {
   const account = await env.DB.prepare('SELECT display_name FROM profiles WHERE account_id = ?').bind(accountId).first();
   const achievements = (await env.DB.prepare('SELECT achievement_id, earned_at FROM user_achievements WHERE account_id = ? ORDER BY earned_at DESC').bind(accountId).all()).results || [];
   const community = await communityPercentages(env);
-  const migratedAvatar = migrateSealIdentity(accountId, loadout?.avatar_json, loadout?.outline_id);
-  const avatar = normalizeSeal(JSON.stringify(migratedAvatar), new Set(achievements.map(({ achievement_id }) => achievement_id)), level);
+  const avatar = identitySeal(accountId, loadout?.avatar_json, loadout?.outline_id, new Set(achievements.map(({ achievement_id }) => achievement_id)), level);
   const xpIntoLevel = xp - xpAtLevel(level); const levelSpan = 100 + 20 * (level - 1);
   return { displayName: account?.display_name || 'Traveler', level, totalXp: xp, xpIntoLevel, levelSpan, xpToNext: levelSpan - xpIntoLevel, stats: { dailies: summary.dailies, averageScore: summary.dailies ? Math.round(summary.totalScore / summary.dailies) : 0, bestScore: summary.bestScore, bullseyes: summary.bullseyes, postcards: summary.postcards, bestStreak: summary.bestStreak, countries: summary.countries, referrals: summary.referrals }, loadout: { titleId: loadout?.title_id || 'traveler', cardId: normalizeBannerId(loadout?.card_id), outlineId: normalizeOutlineId(loadout?.outline_id), avatar, levelTwoTitle: loadout?.level_two_title || null }, achievements: achievements.map((row) => ({ id: row.achievement_id, earnedAt: row.earned_at })), achievementDefinitions: ACHIEVEMENTS.map(([id, category, name, condition, reward]) => { const [monogram, tierValue] = ACHIEVEMENT_SEALS[id]; return { id, category, name, condition, reward, monogram, tierValue, progress: achievementProgress(id, summary), ...(community.get(id) ? { communityPercentage: community.get(id) } : {}) }; }), progressionStartsAt: 'first canonical Daily' };
 }

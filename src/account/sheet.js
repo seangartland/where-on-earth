@@ -4,7 +4,7 @@ import { clearAccountSession, readAccountSession, saveAccountSession } from './s
 import { ACCOUNT_API } from '../core/config.js';
 import { avatarName, renderAvatar, sealConfig, SEAL_DISCS } from './avatar.js';
 import { bannerId } from './banners.js';
-import { syncDrawInk } from '../game/draw-ink.js';
+import { clearDrawInk, syncDrawInk } from '../game/draw-ink.js';
 import { loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 
 let sheet;
@@ -460,7 +460,8 @@ export async function openTravelerProfile(friendId = '') {
 }
 export const IDENTITY_CATALOG = {
   Seal: {
-    Disc: [['disc:navy', 'Navy disc', 'Available now'], ['disc:burgundy', 'Burgundy disc', 'Available now'], ['disc:forest', 'Forest disc', 'Available now'], ['disc:charcoal', 'Charcoal disc', 'Available now'], ['disc:pink', 'Pink disc', 'Available now'], ['disc:orange', 'Orange disc', 'Available now'], ['disc:gold', 'Gold disc', 'Available now'], ['disc:blue', 'Blue disc', 'Available now'], ['disc:violet', 'Violet disc', 'Available now'], ['disc:lime', 'Lime disc', 'Available now'], ['disc:red', 'Red disc', 'Available now'], ['disc:cyan', 'Cyan disc', 'Available now']],
+    // Every disc in the shared palette (seal-palette.js), all available.
+    Disc: Object.keys(SEAL_DISCS).map((disc) => [`disc:${disc}`, `${disc[0].toUpperCase()}${disc.slice(1)} disc`, 'Available now']),
     Motif: [['motif:globe', 'Globe motif', 'Available now'], ['motif:plane', 'Plane motif', 'Earn Frequent Flyer'], ['motif:compass', 'Compass motif', 'Earn Border Crosser'], ['motif:camera', 'Camera motif', 'Earn Postmarked'], ['motif:mountain', 'Mountain motif', 'Earn Around the World'], ['motif:star', 'Star motif', 'Earn New Stamp']],
     Ring: [['ring:level', 'Level ring', 'Available now'], ['ring:bronze', 'Bronze ring', 'Available now'], ['ring:silver', 'Silver ring', 'Reach Level 5'], ['ring:gold', 'Gold ring', 'Reach Level 10']],
     Topper: [['topper:none', 'No topper', 'Available now'], ['topper:santa-hat', 'Santa hat', 'Complete a Holiday Daily'], ['topper:antlers', 'Antlers', 'Complete a Holiday Daily']],
@@ -469,7 +470,7 @@ export const IDENTITY_CATALOG = {
   Banners: [['true-navy', 'True Navy', 'Available now'], ['open-field', 'Open Field', 'Available now'], ['low-tide', 'Low Tide', 'Available now'], ['return-ticket', 'Return Ticket', 'Earn Return Ticket'], ['regular-route', 'Regular Route', 'Earn Regular Route'], ['seasoned-traveler', 'Seasoned Traveler', 'Earn Seasoned Traveler'], ['right-on-the-map', 'Right on the Map', 'Earn Right on the Map'], ['five-star-landing', 'Five-Star Landing', 'Earn Five-Star Landing'], ['high-flyer', 'High-Flyer', 'Earn High-Flyer'], ['worldly', 'Worldly', 'Earn Worldly'], ['around-the-world', 'Around the World', 'Earn Around the World'], ['harvest', 'Harvest', 'Earn Thanksgiving 2026'], ['winter-post', 'Winter Post', 'Earn Christmas 2026']],
 };
 function renderCustomizer(profile) {
-  syncDrawInk(profile.loadout);
+  syncDrawInk(profile.loadout, profile.displayName);
   const panel = sheet.querySelector('.account-panel'); const draft = sealConfig(profile.loadout.avatar, profile.displayName); const loadout = { ...profile.loadout }; let kind = 'Seal';
   const earnedRewards = new Set(profile.achievements.map((achievement) => profile.achievementDefinitions.find((item) => item.id === achievement.id)?.reward).filter(Boolean));
   const identityOwned = (type, id) => (type === 'card' && ['true-navy', 'open-field', 'low-tide'].includes(id)) || id === (type === 'title' ? 'traveler' : '')
@@ -498,7 +499,7 @@ function renderCustomizer(profile) {
   const save = async () => {
     try {
       await friendApi('/v1/progression/loadout', { method: 'POST', body: { avatar: draft, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId } });
-      syncDrawInk(loadout);
+      syncDrawInk({ avatar: draft }, profile.displayName);
       window.dispatchEvent(new CustomEvent('progression-loadout-change'));
       return true;
     } catch (error) { status(error.code === 'UNOWNED_COSMETIC' ? 'That item is not unlocked.' : 'Could not save customization.', true); return false; }
@@ -546,6 +547,7 @@ function bind(values) {
   sheet.querySelector('.account-done')?.addEventListener('click', closeAccountSheet);
   sheet.querySelector('.account-signout')?.addEventListener('click', () => {
     clearAccountSession();
+    clearDrawInk();
     window.dispatchEvent(new CustomEvent('account-session-change'));
     render('email', {});
     enableGoogle();

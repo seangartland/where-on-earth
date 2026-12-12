@@ -1,42 +1,46 @@
-import { SEAL_DISCS, sealDiscColor } from '../account/avatar.js';
+import { SEAL_DISC_COLORS, stableSealDisc } from '../account/seal-palette.js';
+import { initialsFor } from '../account/avatar.js';
 
-export const DRAW_INK_KEY = 'woe-draw-seal-disc';
+// A Sketch line is its player's seal colour (Sean, 2026-12-10: one colour per
+// player). The signed-in player's seal disc and initials are mirrored here
+// whenever their profile loads, so the drawing screens read them without a
+// request.
+export const DRAW_INK_KEY = 'woe-draw-seal';
+// Signed out, or before the first profile load: pink, the line colour every
+// player drew in before seal colours.
+const SIGNED_OUT_DISC = 'pink';
 
-export const DRAW_INKS = Object.freeze([
-  ['ink-pink', 'Pink', '#FF4D8D'],
-  ['ink-orange', 'Orange', '#FF8A3D'],
-  ['ink-gold', 'Gold', '#FFC93D'],
-  ['ink-blue', 'Blue', '#3D7BFF'],
-  ['ink-violet', 'Violet', '#9D6BFF'],
-  ['ink-lime', 'Lime', '#8CE83D'],
-  ['ink-red', 'Red', '#FF3B30'],
-]);
-
-const inkById = new Map(DRAW_INKS.map(([id, , color]) => [id, color]));
-
-export function drawInkColor(loadout) {
-  if (loadout?.avatar?.disc || loadout?.seal?.disc || loadout?.disc) return sealDiscColor(loadout.avatar || loadout.seal || loadout);
-  try {
-    const mirrored = SEAL_DISCS[localStorage.getItem(DRAW_INK_KEY)];
-    if (mirrored) return mirrored;
-  } catch { /* storage unavailable */ }
-  return SEAL_DISCS.navy;
+function mirroredSeal() {
+  try { return JSON.parse(localStorage.getItem(DRAW_INK_KEY)) || null; } catch { return null; }
 }
 
+export function drawInkColor() {
+  return SEAL_DISC_COLORS[mirroredSeal()?.disc] || SEAL_DISC_COLORS[SIGNED_OUT_DISC];
+}
+
+export function ownDrawSealInitials() {
+  return mirroredSeal()?.initials || null;
+}
+
+export function hasDrawInkMirror() {
+  return Boolean(SEAL_DISC_COLORS[mirroredSeal()?.disc]);
+}
+
+// A friend's line: their seal disc; a payload without one (an older worker)
+// gets the same stable default the worker derives for a never-picked account.
 export function friendDrawInkColor(friend) {
-  return friend?.seal?.disc || friend?.loadout?.avatar?.disc || friend?.avatar?.disc ? sealDiscColor(friend.seal || friend.loadout?.avatar || friend.avatar) : null;
+  const disc = friend?.seal?.disc || friend?.loadout?.avatar?.disc;
+  if (SEAL_DISC_COLORS[disc]) return SEAL_DISC_COLORS[disc];
+  return friend?.friendId ? SEAL_DISC_COLORS[stableSealDisc(friend.friendId)] : null;
 }
 
-export function syncDrawInk(loadout) {
-  const disc = loadout?.avatar?.disc;
-  if (!SEAL_DISCS[disc]) return;
-  try { localStorage.setItem(DRAW_INK_KEY, disc); } catch { /* storage unavailable */ }
+export function syncDrawInk(loadout, displayName = '') {
+  const seal = loadout?.avatar;
+  if (!SEAL_DISC_COLORS[seal?.disc]) return;
+  const initials = /^[A-Za-z]{1,2}$/.test(seal.initials || '') ? seal.initials.toUpperCase() : initialsFor(displayName);
+  try { localStorage.setItem(DRAW_INK_KEY, JSON.stringify({ disc: seal.disc, initials })); } catch { /* storage unavailable */ }
 }
 
-export function isOutlineOwned(id, level, earnedAchievementIds) {
-  return ['ink-pink', 'ink-orange', 'ink-gold'].includes(id)
-    || (id === 'ink-blue' && level >= 5)
-    || (id === 'ink-violet' && level >= 10)
-    || (id === 'ink-lime' && earnedAchievementIds?.has('sharp-eye'))
-    || (id === 'ink-red' && earnedAchievementIds?.has('around-the-world'));
+export function clearDrawInk() {
+  try { localStorage.removeItem(DRAW_INK_KEY); } catch { /* storage unavailable */ }
 }

@@ -1,6 +1,6 @@
 import { dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
-import { DEFAULT_SEAL, levelForXp, migrateSealIdentity, normalizeBannerId, normalizeOutlineId, normalizeSeal, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
+import { DEFAULT_SEAL, identitySeal, levelForXp, normalizeBannerId, normalizeOutlineId, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
 import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, sketchBestStatement, stripSketchPoints } from './place-bests.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -274,7 +274,7 @@ async function pins(env, id, date, locationId = null) {
       mine: { lat: row.mine_lat, lng: row.mine_lng }, friends: [],
     };
     if (row.friend_id && row.display_name) {
-      const seal = normalizeSeal(JSON.stringify(migrateSealIdentity(row.friend_id, row.avatar_json, row.outline_id)), new Set((row.achievement_ids || '').split(',').filter(Boolean)));
+      const seal = identitySeal(row.friend_id, row.avatar_json, row.outline_id, new Set((row.achievement_ids || '').split(',').filter(Boolean)));
       locations[row.location_id].friends.push({
         friendId: row.friend_id,
         displayName: row.display_name,
@@ -457,13 +457,17 @@ async function getFriendDrawRound(request, env, id) {
   const round = JSON.parse(row.rounds).find((item) => item.slot === friendSlot);
   if (!round) return json({ code: 'NOT_FOUND' }, 404);
   const targetId = friendTargets[friendSlot] ?? null;
-  const identity = await friendIdentity(env, friendId);
-  return json({ date, friendId, slot: friendSlot, targetId, round, total: row.total, completedAt: row.completed_at, seal: identity.seal });
+  return json({ date, friendId, slot: friendSlot, targetId, round, total: row.total, completedAt: row.completed_at, seal: await friendSeal(env, friendId) });
 }
 
-async function friendIdentity(env, friendId) {
-  const profile = await progressionProfile(env, friendId);
-  return { seal: { disc: profile.loadout.avatar.disc, initials: profile.loadout.avatar.initials } };
+// The friend's identity seal (disc and initials) from one loadout row, the
+// same migration every other friend surface applies.
+async function friendSeal(env, friendId) {
+  const row = await env.DB.prepare(`SELECT l.avatar_json, l.outline_id,
+    (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = ?) AS achievement_ids
+    FROM profiles p LEFT JOIN profile_loadouts l ON l.account_id = p.account_id WHERE p.account_id = ?`).bind(friendId, friendId).first();
+  const seal = identitySeal(friendId, row?.avatar_json, row?.outline_id, new Set((row?.achievement_ids || '').split(',').filter(Boolean)));
+  return { disc: seal.disc, initials: seal.initials };
 }
 
 const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.target_ids, s.rounds, s.total, s.completed_at,
@@ -482,7 +486,7 @@ async function getDailyDrawFriends(request, env, id) {
   const rows = await env.DB.prepare(DRAW_FRIENDS_SQL).bind(date, id).all();
   const friends = await Promise.all((rows.results || []).filter((row) => row.completed_at).map(async (row) => {
     const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
-    const seal = normalizeSeal(JSON.stringify(migrateSealIdentity(row.friend_id, row.avatar_json, row.outline_id)), achievements);
+    const seal = identitySeal(row.friend_id, row.avatar_json, row.outline_id, achievements);
     const targetIds = row.target_ids ? JSON.parse(row.target_ids) : [];
     const rounds = row.rounds ? JSON.parse(row.rounds).map((round) => ({ slot: round.slot, targetId: targetIds[round.slot] ?? null, total: round.total })) : [];
     return {
@@ -521,7 +525,7 @@ async function listFriends(request, env, id) {
         level,
         loadout: {
           titleId: row.title_id || 'traveler', cardId: normalizeBannerId(row.card_id),
-          avatar: normalizeSeal(JSON.stringify(migrateSealIdentity(row.friend_id, row.avatar_json, row.outline_id)), achievements, level),
+          avatar: identitySeal(row.friend_id, row.avatar_json, row.outline_id, achievements, level),
         },
       };
     }),
