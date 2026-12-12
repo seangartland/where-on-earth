@@ -174,17 +174,17 @@ test('tapping a friend whose round has the same target swaps the drawing in', as
   assert.equal(widget.selection.selectedFriendId, 'thadd');
 });
 
-test('friend outline ink paints swapped drawings in reveal and ranked results', async () => {
+test('a friend seal colour paints swapped drawings in reveal and ranked results', async () => {
   for (const ranked of [false, true]) {
     globalThis.document = fakeDocument();
     const host = document.createElement('div');
     const inks = [];
     const widget = mountDrawFriendChips({
       host, date: '2026-12-08', slot: 1, targetId: 'country:United Arab Emirates', ranked,
-      ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D', inkFor: () => '#FFC93D',
-      friends: [{ friendId: 'thadd', displayName: 'Thadd', outlineId: 'ink-lime', completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
+      ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D',
+      friends: [{ friendId: 'thadd', displayName: 'Thadd', seal: { disc: 'lime', initials: 'T' }, completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
       renderDrawing: (_points, _round, ink) => inks.push(ink),
-      fetchRound: async () => ({ targetId: 'country:United Arab Emirates', outlineId: 'ink-lime', round: { slot: 1, points: [[55, 25]], total: 700 } }),
+      fetchRound: async () => ({ targetId: 'country:United Arab Emirates', seal: { disc: 'lime', initials: 'T' }, round: { slot: 1, points: [[55, 25]], total: 700 } }),
     });
     const thadd = chipButtons(widget.element).find((chip) => chip.children?.[1]?.textContent === 'Thadd');
     await thadd.listeners.click();
@@ -192,21 +192,22 @@ test('friend outline ink paints swapped drawings in reveal and ranked results', 
   }
 });
 
-test('friends without outline ink retain ranked palette and reveal fallback', async () => {
-  for (const [ranked, expected] of [[false, null], [true, '#FFC93D']]) {
+test('a friend payload without a seal disc gets the stable default for their id in reveal and results', async () => {
+  const { stableSealDisc, SEAL_DISC_COLORS } = await import('../src/account/seal-palette.js');
+  for (const ranked of [false, true]) {
     globalThis.document = fakeDocument();
     const host = document.createElement('div');
     const inks = [];
     const widget = mountDrawFriendChips({
       host, date: '2026-12-08', slot: 1, targetId: 'country:United Arab Emirates', ranked,
-      ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D', inkFor: () => '#FFC93D',
+      ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D',
       friends: [{ friendId: 'thadd', displayName: 'Thadd', completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
       renderDrawing: (_points, _round, ink) => inks.push(ink),
       fetchRound: async () => ({ targetId: 'country:United Arab Emirates', round: { slot: 1, points: [[55, 25]], total: 700 } }),
     });
     const thadd = chipButtons(widget.element).find((chip) => chip.children?.[1]?.textContent === 'Thadd');
     await thadd.listeners.click();
-    assert.deepEqual(inks, [expected]);
+    assert.deepEqual(inks, [SEAL_DISC_COLORS[stableSealDisc('thadd')]]);
   }
 });
 
@@ -216,7 +217,7 @@ test('the player drawing retains the player ink in ranked results', async () => 
   const inks = [];
   const widget = mountDrawFriendChips({
     host, date: '2026-12-08', slot: 1, targetId: 'country:United Arab Emirates', ranked: true,
-    ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D', inkFor: () => '#FFC93D',
+    ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D',
     friends: [{ friendId: 'thadd', displayName: 'Thadd', completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
     renderDrawing: (_points, _round, ink) => inks.push(ink),
   });

@@ -45,7 +45,9 @@ test('draw repositioning reprojects both working and completed geographic shapes
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(pageSource, /id="draw-move"[^>]*aria-label="Move globe"[^>]*title="Move globe"[^>]*>Move<\/button>/);
   assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*setMoveLabel\('Draw', 'Draw'\)/);
-  assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*\(!completed && !inProgress\)[\s\S]*const vectors = inProgress \? rawVectors : completed\.vectors;[\s\S]*projectToScreen\(inProgress \? vector : new THREE\.Vector3\(\)\.fromArray\(vector\)[\s\S]*renderPath\(screenPoints, !inProgress\);/);
+  // The working stroke reprojects as drawn; a completed shape reprojects
+  // through the shared culled projection (it can swing behind the globe).
+  assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*\(!completed && !inProgress\)[\s\S]*if \(inProgress\) \{[\s\S]*rawVectors\.map\(\(vector\) => \{\s*const point = projectToScreen\(vector, new THREE\.Vector3\(\)\);[\s\S]*renderPath\(screenPoints, false\);[\s\S]*const points = renderProjected\(completed\.vectors, true\);/);
   assert.match(mainSource, /setGlobeQuaternion\(globe, state\.yaw, state\.pitch\);\s*refreshDrawPreview\(\);/);
 });
 

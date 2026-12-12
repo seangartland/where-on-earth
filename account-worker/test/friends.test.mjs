@@ -463,7 +463,9 @@ test('guess locking, validation, integrity gates, opt-out, and retroactive remov
   assert.deepEqual((await get(env, 'a', `/v1/daily/friends?date=${today}`)).body.locations.london.friends[0].seal, { disc: 'forest', initials: 'BO' });
   await env.DB.prepare('UPDATE profile_loadouts SET avatar_json = ? WHERE account_id = ?')
     .bind(JSON.stringify({ backdrop: 'legacy' }), 'b').run();
-  assert.deepEqual((await get(env, 'a', `/v1/daily/friends?date=${today}`)).body.locations.london.friends[0].seal, { disc: 'navy', initials: null });
+  // A legacy seal never picked a disc: the stable default for the account.
+  const { stableSealDisc } = await import('../../src/account/seal-palette.js');
+  assert.deepEqual((await get(env, 'a', `/v1/daily/friends?date=${today}`)).body.locations.london.friends[0].seal, { disc: stableSealDisc('b'), initials: null });
   const replay = await post(env, 'a', '/v1/daily/guesses', guess(today, 0, 'london', 1.23456, 2.34567));
   assert.equal(replay.status, 200);
   assert.equal(replay.body.stored.submittedAt, first.body.stored.submittedAt);

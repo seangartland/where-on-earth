@@ -6,7 +6,8 @@ const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 
 
 test('the Seal catalog is split into Disc, Motif, Ring sections in that order, before Topper', () => {
   const sealBlock = sheet.match(/Seal: \{([\s\S]*?)\n  \},/)[1];
-  const order = [...sealBlock.matchAll(/^\s{4}(\w+): \[/gm)].map((match) => match[1]);
+  // Disc is built from the shared seal palette; the others are literal lists.
+  const order = [...sealBlock.matchAll(/^\s{4}(\w+): (?:\[|Object\.keys\(SEAL_DISCS\))/gm)].map((match) => match[1]);
   assert.deepEqual(order.slice(0, 3), ['Disc', 'Motif', 'Ring']);
   assert.deepEqual(order, ['Disc', 'Motif', 'Ring', 'Topper']);
 });

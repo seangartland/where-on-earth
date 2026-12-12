@@ -6,7 +6,8 @@ const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 
 
 test('customizer has three data-driven tabs and no Ink option or save action', () => {
   assert.match(sheet, /  Seal: \{/);
-  for (const section of ['Disc', 'Motif', 'Ring', 'Topper']) assert.match(sheet, new RegExp(`    ${section}: \\[`));
+  assert.match(sheet, /    Disc: Object\.keys\(SEAL_DISCS\)\.map\(\(disc\) => \[`disc:\$\{disc\}`/);
+  for (const section of ['Motif', 'Ring', 'Topper']) assert.match(sheet, new RegExp(`    ${section}: \\[`));
   for (const kind of ['Titles', 'Banners']) assert.match(sheet, new RegExp(`  ${kind}: \\[`));
   assert.doesNotMatch(sheet, />Ink<|IDENTITY_CATALOG\.Outline/);
   assert.match(sheet, /class="customize-grid/);
@@ -23,5 +24,6 @@ test('locked items remain disabled and the latest selection receives the check a
   assert.match(sheet, /\$\{owned\(id\) \? '' : 'disabled'\}/);
   assert.match(sheet, /customize-check/);
   assert.match(sheet, /customize-strip/);
-  assert.match(sheet, /syncDrawInk\(loadout\)/);
+  // The Sketch line follows the saved seal disc (the draft just posted).
+  assert.match(sheet, /syncDrawInk\(\{ avatar: draft \}, profile\.displayName\)/);
 });

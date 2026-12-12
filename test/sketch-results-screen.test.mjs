@@ -9,14 +9,14 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 
 globalThis.location ??= new URL('https://where-on.earth/');
-const { chipStripLayout, createDrawInkAssigner, mountDrawFriendChips, rankedRoundChips, RESULT_CHIPS_INLINE } = await import('../src/modes/daily-draw-friends.js');
+const { chipStripLayout, mountDrawFriendChips, rankedRoundChips, RESULT_CHIPS_INLINE } = await import('../src/modes/daily-draw-friends.js');
 const { displayRoundComponents } = await import('../src/game/draw-scoring.js');
-const { DRAW_INKS } = await import('../src/game/draw-ink.js');
+const { friendDrawInkColor } = await import('../src/game/draw-ink.js');
+const { BRIGHT_SEAL_DISCS, SEAL_DISC_COLORS } = await import('../src/account/seal-palette.js');
 
 const modeSource = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
 const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
 const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const PALETTE = DRAW_INKS.map(([, , color]) => color);
 
 function body(source, signature) {
   const start = source.indexOf(signature);
@@ -60,7 +60,7 @@ function mountResults({ friends, ownTotal = 812, targetId = 'country:Italy', slo
   const widget = mountDrawFriendChips({
     host, sheetHost, date: '2026-12-08', slot, targetId, targetName: 'Italy',
     ownRound: { total: ownTotal, location: 962, shape: 724, size: 768, points: [[12, 42]] },
-    friends, ranked: true, ownInk: '#FF4D8D', inkFor: createDrawInkAssigner('#FF4D8D', PALETTE),
+    friends, ranked: true, ownInk: '#FF4D8D',
     renderDrawing: (points, round, ink) => onDraw({ points, ink }),
     renderScores: (round, who) => onScores({ total: round.total, who }),
     fetchRound,
@@ -89,7 +89,7 @@ test('the results strip renders the mockup order: Ana, You, Ben', () => {
   assert.match(you.attributes.style, /^--ink:#FF4D8D;--seal-text:/);
 });
 
-test('the live reveal strip is unchanged: own chip first, no inks, no more chip', () => {
+test('the live reveal strip is unchanged: own chip first and plain, friends in their seal colour, no more chip', () => {
   globalThis.document = fakeDocument();
   const host = document.createElement('div');
   const widget = mountDrawFriendChips({
@@ -99,7 +99,9 @@ test('the live reveal strip is unchanged: own chip first, no inks, no more chip'
   const chips = chipsOf(widget.element);
   assert.equal(chips.length, 10);
   assert.equal(label(chips[0]), 'You 500');
-  assert.ok(chips.every((chip) => !chip.attributes.style && !chip.className.includes('draw-friend-more')));
+  assert.ok(chips.every((chip) => !chip.className.includes('draw-friend-more')));
+  assert.equal(chips[0].attributes.style, undefined, 'your chip stays plain on the live reveal');
+  assert.ok(chips.slice(1).every((chip) => /^--ink:#[0-9A-Fa-f]{6};--seal-text:#(?:ffffff|000000)$/.test(chip.attributes.style)));
 });
 
 // --- +N more threshold ------------------------------------------------------
@@ -179,13 +181,14 @@ test('an 8-friend round shows six chips and +3 more; the sheet lists everyone an
 
 // --- Inks -------------------------------------------------------------------
 
-test('each friend gets a stable ink from the palette, never the player ink', () => {
-  const inkFor = createDrawInkAssigner('#ff4d8d', PALETTE);
-  const first = inkFor('ana');
-  assert.equal(inkFor('ana'), first, 'stable within the session');
-  const many = Array.from({ length: 6 }, (_, index) => inkFor(`f${index}`));
-  assert.ok(![first, ...many].includes('#FF4D8D'), 'own ink is reserved for the player');
-  assert.equal(new Set([first, ...many.slice(0, 5)]).size, 6, 'six friends, six distinct inks');
+test('a friend ink is their seal disc; a payload without one gets the stable bright default', () => {
+  assert.equal(friendDrawInkColor({ friendId: 'ana', seal: { disc: 'forest' } }), SEAL_DISC_COLORS.forest);
+  const bright = BRIGHT_SEAL_DISCS.map((disc) => SEAL_DISC_COLORS[disc]);
+  const first = friendDrawInkColor({ friendId: 'ana' });
+  assert.equal(friendDrawInkColor({ friendId: 'ana' }), first, 'stable for the same account');
+  assert.ok(bright.includes(first));
+  const many = new Set(Array.from({ length: 24 }, (_, index) => friendDrawInkColor({ friendId: `f${index}` })));
+  assert.ok(many.size >= 5, 'defaults spread over the bright discs, not everyone one colour');
 });
 
 test('a swapped friend drawing is painted in their chip ink', async () => {
@@ -300,11 +303,11 @@ test('results open on the last round played and paint through the shared helpers
   const show = body(modeSource, 'function showResults(');
   assert.match(show, /showResultRound\(Number\(results\.at\(-1\)\?\.slot \?\? 0\)\)/);
   assert.match(show, /beginDrawResults\(\);/);
-  assert.match(show, /inkFor = null/);
+  assert.doesNotMatch(modeSource, /inkFor|createDrawInkAssigner/);
   const round = body(modeSource, 'function showResultRound(');
   assert.match(round, /host\.clearReveal\(\);/);
   assert.match(round, /renderResultCard\(entry, entry\.score\);/);
-  assert.match(round, /renderRoundDrawing\(entry\.target, entry\.points, drawInkColor\(\)\);/);
+  assert.match(round, /showTruth\(entry\.target, \(\) => \{\}\);\s*\/\/ [^\n]*\n\s*renderAllRoundDrawings\(entry, \[\{ you: true, points: entry\.points \|\| \[\], ink: drawInkColor\(\) \}\]\);/);
   assert.match(round, /mountRoundFriends\(entry, true\);/);
   assert.match(body(modeSource, 'function renderResultCard('), /renderRoundScores\(score, \{ components: ui\.resultComponents \}, true\)/);
   // One chip mount for the live reveal and the results card, never a fork.
@@ -325,8 +328,10 @@ test('the separate round viewer is retired: no list-to-viewer screen, no Back to
 
 test('the results screen markup follows the mockup: header with X, round pills, one card, All rounds sheet', () => {
   const screen = pageSource.slice(pageSource.indexOf('<section id="draw-results"'), pageSource.indexOf('</section>\n  </div>\n  </section>', pageSource.indexOf('<section id="draw-results"')));
-  assert.match(screen, /<header class="draw-results-head glass"><p class="result-score"><span id="draw-result-label">Sketch<\/span> · <b id="draw-result-score">0<\/b><\/p>/);
-  assert.doesNotMatch(screen, /\/ 5,000|draw-result-who/);
+  assert.match(screen, /<header class="draw-results-head result-line glass"><p class="result-score"><span id="draw-result-label">Sketch<\/span> · <b id="draw-result-score">0<\/b><\/p>/);
+  const header = screen.slice(0, screen.indexOf('</header>'));
+  assert.doesNotMatch(header, /\/ 5,000|Score|eyebrow/);
+  assert.doesNotMatch(screen, /draw-result-who/);
   assert.match(screen, /<button class="icon-close home-nav finished-home-nav" type="button">×<\/button><\/header>/);
   assert.match(screen, /<nav id="draw-result-rounds" class="draw-result-rounds" aria-label="Rounds"><\/nav>/);
   assert.match(screen, /<button id="draw-share" class="primary" type="button" hidden>Share result<\/button>/);
@@ -356,14 +361,21 @@ function loadRenderRoundScores() {
   return new Function('displayRoundComponents', 'ui', `${line}\n${scores}\nreturn renderRoundScores;`);
 }
 
-test('a stored result round renders one quiet component line with no repeated similarity copy', () => {
-  const card = { components: { innerHTML: '' }, score: { textContent: '' } };
+test('the results card renders one quiet component line with no repeated similarity copy', () => {
+  const card = { components: { innerHTML: '' } };
   const render = loadRenderRoundScores()(displayRoundComponents, {});
   render({ location: 962, shape: 724, size: 768, total: 812 }, card, true);
   assert.equal(card.components.innerHTML, '<li>Location 962 · Shape 724 · Size 768</li>');
-  assert.doesNotMatch(card.components.innerHTML, /similarity|km|larger|smaller/);
-  assert.equal(card.score.textContent, 812);
+  assert.doesNotMatch(card.components.innerHTML, /similarity|km|larger|smaller|<small>/);
   // A legacy pre-scaled local copy is unscaled first: 290 of 350 is Shape 829.
   render({ location: 380, shape: 290, size: 190, total: 860 }, card, true);
   assert.match(card.components.innerHTML, /Shape 829/);
+});
+
+test('the live reveal card keeps its stored-round captions (results card only is decluttered)', () => {
+  const card = { components: { innerHTML: '' }, score: { textContent: '' } };
+  const render = loadRenderRoundScores()(displayRoundComponents, {});
+  render({ location: 962, shape: 724, size: 768, total: 812 }, card);
+  assert.match(card.components.innerHTML, /<span>Shape<\/span><strong>724<\/strong><small>72% similarity<\/small>/);
+  assert.equal(card.score.textContent, 812);
 });
