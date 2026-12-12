@@ -8,30 +8,35 @@ const bootScript = html.match(/<script>\s*(window\.__bootStage = 'page parsed';[
 
 function errorHandler() {
   const listeners = {};
-  const err = { hidden: true, textContent: '' };
+  const logged = [];
   const window = {
     addEventListener(type, handler) { listeners[type] = handler; },
   };
   vm.runInNewContext(bootScript, {
     window,
-    document: { getElementById(id) { return id === 'err' ? err : null; } },
+    document: { getElementById() { return null; }, createElement() { return { appendChild() {}, setAttribute() {}, addEventListener() {} }; }, body: { appendChild() {} } },
     setTimeout() {},
+    setInterval() {},
+    clearInterval() {},
+    location: { reload() {} },
+    console: { error(message) { logged.push(message); } },
     String,
   });
-  return { handler: listeners.error, err };
+  return { handler: listeners.error, logged, window };
 }
 
 test('boot error handler suppresses only failed Umami analytics resources', () => {
   assert.ok(bootScript, 'finds the index.html boot error handler');
-  const { handler, err } = errorHandler();
+  const { handler, logged } = errorHandler();
   handler({ message: '', target: { tagName: 'SCRIPT', src: 'https://umami.seangartland.com/script.js' } });
   handler({ message: '', target: { tagName: 'IMG', src: 'https://cdn.example/marker.png' } });
-  assert.equal(err.textContent, '');
+  assert.deepEqual(logged, []);
 });
 
 test('boot error handler identifies non-image resource failures while preserving JS errors', () => {
-  const { handler, err } = errorHandler();
+  const { handler, logged, window } = errorHandler();
   handler({ message: '', target: { tagName: 'LINK', href: 'https://cdn.example/styles/game.css?v=42' } });
   handler({ message: 'Unexpected token', filename: 'https://app.example/src/main.js' });
-  assert.equal(err.textContent, 'ERR: resource load LINK game.css\nERR: Unexpected token @ main.js\n');
+  assert.deepEqual(logged, ['ERR: resource load LINK game.css', 'ERR: Unexpected token @ main.js']);
+  assert.deepEqual([...window.__errLog], ['ERR: resource load LINK game.css', 'ERR: Unexpected token @ main.js']);
 });
