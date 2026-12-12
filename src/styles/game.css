@@ -133,11 +133,7 @@ body {
 .draw-results-screen > * { pointer-events: auto; }
 .draw-ui.is-results .draw-header, .draw-ui.is-results > .icon-close, .draw-ui.is-results .draw-message { display: none; }
 .draw-results-head { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 46px; padding: 6px 52px 6px 16px; border-radius: 16px; }
-.draw-results-head .result-score { display: flex; align-items: baseline; gap: 5px; margin: 0; color: var(--ink-hi); font-size: var(--fs-base); font-weight: 800; }
-/* One slim line: the day total reads like the label, no giant number. */
-.draw-results-head .result-score b { color: var(--gold); font: inherit; -webkit-text-stroke: 0; text-shadow: none; }
 .draw-results-meta { display: flex; align-items: center; gap: 8px; }
-.draw-results-meta .streak { min-height: 0; margin: 0; }
 .draw-results-meta .traveler-xp { width: fit-content; margin: 0; padding: 2px 8px; border: 1px solid rgba(var(--rgb-gold),.32); border-radius: 999px; background: rgba(var(--rgb-gold),.08); color: var(--gold); font-size: var(--fs-caption); font-weight: 800; }
 .draw-results-meta .traveler-xp[hidden] { display: none; }
 .draw-results-head .icon-close { position: absolute; top: 6px; right: 6px; }
@@ -153,9 +149,10 @@ body {
 .draw-result-friends[hidden] { display: none; }
 .draw-result-friends .draw-friends { margin-top: 0; }
 .draw-result-actions { display: flex; gap: 8px; margin-top: 8px; }
-.draw-result-actions .primary { flex: 1; min-width: 0; min-height: 40px; }
+.draw-result-actions .primary { flex: 1; min-width: 0; }
 .draw-result-actions .primary[hidden] { display: none; }
-.draw-result-actions .review-pill { min-height: 40px; }
+/* Results actions, Sketch and Pin alike: slimmer than a full primary. */
+.draw-result-actions .primary, .draw-result-actions .review-pill, .results-card .results-actions .primary { min-height: 40px; }
 /* A friend's chip and drawing share one ink; selected, the chip wears it. */
 .draw-friend-chip.has-ink .draw-friend-seal { box-shadow: 0 0 0 2px var(--ink); }
 .draw-friend-chip.has-ink .draw-friend-seal { background: var(--ink); color: var(--seal-text); }
@@ -678,7 +675,6 @@ body.survival .reveal-survival-streak:not(:empty) { display: inline; }
 .result-score { margin: 0 0 10px; color: rgba(var(--rgb-mist),.58); font-size: var(--fs-small); font-weight: 700; text-align: center; }
 .result-score b { font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; font-size: 38px; line-height: 1; -webkit-text-stroke: 1.3px #1E4E9C; text-shadow: 0 2px 0 #1E4E9C, 0 4px 10px rgba(0,0,0,.45); }
 .result-score span { font-size: var(--fs-caption); }
-.results-card .streak { margin: 0 0 10px; text-align: center; }
 .results-card > .traveler-xp { width: fit-content; margin: 0 auto 12px; padding: 6px 11px; border: 1px solid rgba(var(--rgb-gold),.32); border-radius: 999px; background: rgba(var(--rgb-gold),.08); color: var(--gold); font-size: var(--fs-caption); font-weight: 800; letter-spacing: .02em; text-align: center; font-variant-numeric: tabular-nums; }
 .xp-bar { display: flex; align-items: center; gap: 9px; color: var(--ink-hi); text-align: left; }
 .xp-bar-copy { flex: 1; min-width: 0; }
@@ -1854,10 +1850,13 @@ body.game-collections #hud { opacity: 0; }
 /* ---------------------------------------------------------------------------
    Results review (was injected by src/modes/daily-game.js).
    --------------------------------------------------------------------------- */
-.results-title { margin: 2px 48px 5px; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; font-size: 17px; letter-spacing: .05em; text-align: center; text-transform: uppercase; -webkit-text-stroke: 1px #1E4E9C; text-shadow: 0 2px 0 #1E4E9C, 0 3px 8px rgba(0,0,0,.45); }
-.results-card .result-score { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin: 0 0 4px; }
-.results-card .result-score b { font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; font-size: clamp(42px, 14vw, 58px); line-height: 1; letter-spacing: .01em; -webkit-text-stroke: 1.6px #1E4E9C; text-shadow: 0 3px 0 #1E4E9C, 0 6px 14px rgba(0,0,0,.45); }
-.results-card .result-score span { color: rgba(var(--rgb-mist),.58); font-size: 14px; font-weight: 700; }
+/* The slim results headline shared by Sketch and Pin (Sean, 2026-12-10):
+   "Game · total" left, streak right, no giant number, no Score label. */
+.result-line .result-score { display: flex; align-items: baseline; gap: 5px; margin: 0; color: var(--ink-hi); font-size: var(--fs-base); font-weight: 800; }
+.result-line .result-score b { color: var(--gold); font: inherit; letter-spacing: 0; -webkit-text-stroke: 0; text-shadow: none; }
+.result-line .result-score span { font-size: inherit; }
+.result-line .streak { min-height: 0; margin: 0; }
+.results-headline { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin: 0 40px 10px 4px; }
 .results-card .round-breakdown { margin-top: 10px; }
 .results-card .round-breakdown h2 { display: none; }
 #results-breakdown li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; min-width: 0; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(173,216,255,.11); font-size: var(--fs-base); }

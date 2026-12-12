@@ -194,8 +194,7 @@
     <section id="results-screen" class="screen results-screen" hidden>
       <div class="results-card glass">
         <button id="results-home" class="icon-close home-nav finished-home-nav" type="button" aria-label="Back to home">×</button>
-        <p class="result-score">Score <b id="total-score">0</b></p>
-        <p id="result-streak" class="streak"></p>
+        <div class="result-line results-headline"><p class="result-score"><span>Pin</span> · <b id="total-score">0</b></p><p id="result-streak" class="streak"></p></div>
         <div id="traveler-xp" class="traveler-xp" hidden aria-live="polite"></div>
         <section class="friends-today" id="friends-today" hidden aria-label="Friends today">
           <p class="friends-today-signedout" hidden></p>
@@ -263,7 +262,7 @@
     <div id="draw-reveal-friends"></div>
   </section>
   <section id="draw-results" class="screen draw-results-screen" hidden>
-    <header class="draw-results-head glass"><p class="result-score"><span id="draw-result-label">Sketch</span> · <b id="draw-result-score">0</b></p><div class="draw-results-meta"><p id="draw-result-best" class="streak"></p><p id="draw-result-xp" class="traveler-xp" hidden></p></div><button class="icon-close home-nav finished-home-nav" type="button">×</button></header>
+    <header class="draw-results-head result-line glass"><p class="result-score"><span id="draw-result-label">Sketch</span> · <b id="draw-result-score">0</b></p><div class="draw-results-meta"><p id="draw-result-best" class="streak"></p><p id="draw-result-xp" class="traveler-xp" hidden></p></div><button class="icon-close home-nav finished-home-nav" type="button">×</button></header>
     <nav id="draw-result-rounds" class="draw-result-rounds" aria-label="Rounds"></nav>
     <section class="draw-result-card glass" aria-live="polite">
       <div class="draw-result-title"><h2 id="draw-result-name"></h2></div>

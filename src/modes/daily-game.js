@@ -779,13 +779,6 @@ export function initDailyCountdown() {
 // The results header, the review screen, its pins and routes, and listeners.
 export function initReview() {
 
-  const resultScore = gameEls.total.closest('.result-score');
-  const resultsTitle = document.createElement('p');
-  resultsTitle.className = 'results-title';
-  resultsTitle.textContent = state.daily ? "TODAY'S RESULT" : 'SCORE';
-  resultScore.firstChild.textContent = '';
-  resultScore.before(resultsTitle);
-
   const resultsGlobe = document.createElement('button');
   resultsGlobe.className = 'text-button results-globe';
   resultsGlobe.textContent = 'See your rounds on the globe';
