@@ -12,8 +12,8 @@ groups are closed.
 - [x] 3 framing + 4 async race (commit 080f1c6)
 - [x] 1 + 7 declutter incl. Pin headline (commits 080f1c6, 6387760)
 - [x] 8 tests (commit below): all touched suites green except baseline failures (draw-mode 2, sketch-repeat 4), same names on clean 95b616b
-- [ ] strip measurement / capture
-- [ ] REPORT-ALL-SKETCHES-2.md, delete PARTIAL-OVERLAP/
+- [x] strip measurement (5b22fdc): 394 -> 545px; full WebGL capture not run (memory under floor, harness entry removed)
+- [x] REPORT-ALL-SKETCHES-2.md written; PARTIAL-OVERLAP/ deleted (merged)
 
 Test rule: only named suites, `node --test --test-concurrency=1 <file>`,
 one at a time. Never the full parallel client suite.
