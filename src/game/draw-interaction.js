@@ -6,6 +6,7 @@ import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
 import { drawInkColor } from './draw-ink.js';
+import { contrastTextColor } from '../account/seal-palette.js';
 import { facingPathData } from './draw-projection.js';
 
 const MIN_SCREEN_PX = 8;
@@ -26,7 +27,10 @@ let onSubmit = null;
 // it like the live stroke, so it follows the camera and is not overwritten.
 let storedVectors = null;
 let storedInk = null; // a friend's chip color on the results screen, else the player's ink
+// The results globe's layers, one per drawing (renderStoredDrawPaths). Their
+// SVG nodes are built once per paint and only re-positioned per frame.
 let storedDrawings = [];
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
@@ -50,18 +54,24 @@ function setMoveLabel(text, accessibleLabel) {
   ui.move.title = accessibleLabel;
 }
 
-function renderPath(points = screenPoints, close = false) {
+// `facing` (one flag per point) marks a projected drawing that may cross the
+// limb: the path is culled there and the start dot hides behind the globe.
+function renderPath(points = screenPoints, close = false, facing = null) {
   const ink = (storedVectors && storedInk) || drawInkColor();
   ui.path.style.stroke = ink; ui.path.style.filter = `drop-shadow(0 0 2px color-mix(in srgb, ${ink} 50%, transparent))`;
   if (!points.length) {
     ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); ui.closeFg.setAttribute('d', '');
     return;
   }
-  ui.path.setAttribute('d', `M${points.map((p) => `${p[0]},${p[1]}`).join(' L')}${close ? ' Z' : ''}`);
+  ui.path.setAttribute('d', facing
+    ? facingPathData(points, (p, index) => ({ x: p[0], y: p[1], facing: facing[index] }), close)
+    : `M${points.map((p) => `${p[0]},${p[1]}`).join(' L')}${close ? ' Z' : ''}`);
+  // A ring cut at the limb is open runs: filling them would paint wedges.
+  ui.path.classList.toggle('is-cut', Boolean(facing?.some((visible) => !visible)));
   const closeD = !close && points.length >= 3 ? `M${points.at(-1)[0]},${points.at(-1)[1]} L${points[0][0]},${points[0][1]}` : '';
   ui.closePath.setAttribute('d', closeD); ui.closeFg.setAttribute('d', closeD);
   ui.start.setAttribute('cx', points[0][0]); ui.start.setAttribute('cy', points[0][1]);
-  ui.start.hidden = false;
+  ui.start.hidden = Boolean(facing && !facing[0]);
   // While the player is drawing, the start marker tells them whether lifting
   // now closes the loop; a completed or reviewed shape stays a static dot.
   const open = inProgress && !close;
@@ -138,7 +148,7 @@ function syncButtons() {
 }
 
 function clear() {
-  storedVectors = null; storedInk = null; storedDrawings = []; ui?.stored?.replaceChildren(); completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
+  storedVectors = null; storedInk = null; disposeStoredDrawings(); completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
   state.drawInk = false;
   setMoveLabel('Draw', 'Draw');
@@ -153,49 +163,45 @@ function projected(vector) {
   return projectToScreen(vector?.isVector3 ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
 }
 
-function projectStored() {
-  return storedVectors.map((vector) => {
-    const point = projected(vector);
-    return [point.x, point.y];
-  }).filter((_, index) => projected(storedVectors[index]).facing);
+// Re-project a drawing through the shared culling (draw-projection.js).
+function renderProjected(vectors, close) {
+  const points = vectors.map(projected);
+  renderPath(points.map((point) => [point.x, point.y]), close, points.map((point) => point.facing));
+  return points;
 }
 
 function refreshStoredDrawings() {
-  ui.stored.replaceChildren();
-  for (const drawing of storedDrawings) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('class', `draw-path submitted${drawing.selected ? ' is-selected' : ' is-quiet'}`);
-    path.setAttribute('d', facingPathData(drawing.vectors, projected));
-    path.style.stroke = drawing.color;
-    path.style.fill = 'none';
-    ui.stored.append(path);
-    const anchor = projected(drawing.anchor || drawing.vectors[0]);
-    if (!anchor.facing) continue;
-    const tag = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    tag.setAttribute('class', `draw-seal-tag${drawing.selected ? ' is-selected' : ' is-quiet'}`);
-    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    circle.setAttribute('cx', anchor.x); circle.setAttribute('cy', anchor.y); circle.setAttribute('r', drawing.selected ? 13 : 11); circle.style.fill = drawing.color;
-    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    label.setAttribute('x', anchor.x); label.setAttribute('y', anchor.y + 4); label.setAttribute('text-anchor', 'middle'); label.style.fill = drawing.textColor; label.textContent = drawing.initials;
-    tag.append(circle, label); ui.stored.append(tag);
+  for (const layer of storedDrawings) {
+    const d = facingPathData(layer.vectors, projected, true);
+    layer.path.setAttribute('d', d);
+    layer.path.classList.toggle('is-cut', !d.endsWith('Z'));
+    const anchor = projected(layer.anchor);
+    layer.tag.style.display = anchor.facing ? '' : 'none';
+    if (anchor.facing) layer.tag.setAttribute('transform', `translate(${anchor.x} ${anchor.y})`);
   }
 }
 
 export function refreshDrawPreview() {
   if (storedDrawings.length && state.gameMode === 'draw-results') { refreshStoredDrawings(); return; }
   if (storedVectors && ['draw-reveal', 'draw-results'].includes(state.gameMode)) {
-    ui.path.setAttribute('d', facingPathData(storedVectors, projected));
-    refreshStoredDrawings();
+    renderProjected(storedVectors, storedVectors.length > 2);
     return;
   }
   if ((!completed && !inProgress) || state.drawInk || !['draw', 'draw-reveal'].includes(state.gameMode)) return;
-  const vectors = inProgress ? rawVectors : completed.vectors;
-  screenPoints = vectors.map((vector) => {
-    const point = projectToScreen(inProgress ? vector : new THREE.Vector3().fromArray(vector), new THREE.Vector3());
-    return [point.x, point.y];
-  });
-  if (completed && !inProgress) completed.screenPoints = screenPoints.map((point) => [...point]);
-  renderPath(screenPoints, !inProgress);
+  if (inProgress) {
+    // The stroke being drawn is on the visible face (the view is locked).
+    screenPoints = rawVectors.map((vector) => {
+      const point = projectToScreen(vector, new THREE.Vector3());
+      return [point.x, point.y];
+    });
+    renderPath(screenPoints, false);
+    return;
+  }
+  // A completed stroke can swing behind the globe (moving the view, or the
+  // antipodal reveal spin): culled like every stored drawing.
+  const points = renderProjected(completed.vectors, true);
+  screenPoints = points.map((point) => [point.x, point.y]);
+  completed.screenPoints = screenPoints.map((point) => [...point]);
 }
 
 // Results and friend chips use the same SVG ink overlay as a live drawing.
@@ -209,14 +215,49 @@ export function renderStoredDrawPath(vectors = [], ink = null) {
   storedInk = ink;
   ui.path.classList.add('submitted'); ui.path.style.fill = `${ink || drawInkColor()}47`;
   if (!storedVectors) { renderPath([]); return; }
-  ui.path.setAttribute('d', facingPathData(storedVectors, projected));
-  ui.path.style.stroke = ink || drawInkColor();
+  renderProjected(storedVectors, storedVectors.length > 2);
 }
 
-export function renderStoredDrawPaths(drawings = []) {
+function disposeStoredDrawings() {
+  storedDrawings = [];
+  ui?.stored?.replaceChildren();
+}
+
+// The results globe: every drawing of the round at once, each a path and a
+// small round seal tag at its first vertex in the player's seal colour.
+// `layers` come from roundDrawingLayers (selected last, so it paints on top):
+// { vectors, color, textColor, initials, selected }. The previous round's
+// nodes are disposed here, so nothing survives a round change.
+export function renderStoredDrawPaths(layers = []) {
+  if (!ui) return;
   storedVectors = null; storedInk = null;
-  storedDrawings = drawings.filter((drawing) => drawing.vectors?.length);
-  ui.path.setAttribute('d', '');
+  renderPath([]); ui.start.hidden = true;
+  disposeStoredDrawings();
+  const paths = document.createElementNS(SVG_NS, 'g');
+  const tags = document.createElementNS(SVG_NS, 'g');
+  for (const layer of layers.filter((item) => item.vectors?.length)) {
+    const tone = layer.selected ? 'is-selected' : 'is-quiet';
+    // Dark discs (navy, burgundy, forest, charcoal) get a light halo so the
+    // line still reads on the dark globe.
+    const dark = contrastTextColor(layer.color) === '#ffffff';
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('class', `draw-stored-path ${tone}${dark ? ' is-dark' : ''}`);
+    path.style.stroke = layer.color;
+    path.style.fill = layer.selected ? `${layer.color}47` : 'none';
+    const tag = document.createElementNS(SVG_NS, 'g');
+    tag.setAttribute('class', `draw-seal-tag ${tone}`);
+    const disc = document.createElementNS(SVG_NS, 'circle');
+    disc.setAttribute('r', layer.selected ? 12 : 10);
+    disc.style.fill = layer.color;
+    const label = document.createElementNS(SVG_NS, 'text');
+    label.setAttribute('text-anchor', 'middle'); label.setAttribute('dy', '.35em');
+    label.style.fill = layer.textColor;
+    label.textContent = layer.initials;
+    tag.append(disc, label);
+    paths.append(path); tags.append(tag);
+    storedDrawings.push({ vectors: layer.vectors, anchor: layer.vectors[0], path, tag });
+  }
+  ui.stored.append(paths, tags);
   refreshStoredDrawings();
 }
 
@@ -239,7 +280,7 @@ export function beginDrawInteraction({ clue, clueNote = '', round, submit }) {
 }
 
 export function endDrawInteraction() {
-  storedVectors = null; storedInk = null; storedDrawings = []; ui.stored?.replaceChildren(); ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
+  storedVectors = null; storedInk = null; disposeStoredDrawings(); ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
 }
 
 export function initDrawInteraction() {

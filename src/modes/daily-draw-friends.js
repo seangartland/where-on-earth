@@ -4,7 +4,7 @@
 import { accountApi } from '../account/api.js';
 import { isSignedIn, readAccountSession } from '../account/session.js';
 import { friendDrawInkColor } from '../game/draw-ink.js';
-import { contrastTextColor } from '../account/avatar.js';
+import { contrastTextColor } from '../account/seal-palette.js';
 
 function number(value) { return Number(value) || 0; }
 
@@ -130,23 +130,34 @@ export function chipStripLayout(ranked, inline = RESULT_CHIPS_INLINE) {
   return { inline: shown, more: ranked.filter((row) => !shown.includes(row)) };
 }
 
-// One stable color per friend for a results session, from the ink palette
-// minus the player's own ink, assigned in the order friends first appear.
-export function createDrawInkAssigner(ownInk, palette) {
-  const colors = palette.filter((color) => color.toLowerCase() !== String(ownInk).toLowerCase());
-  const assigned = new Map();
-  return (friendId) => {
-    if (!assigned.has(friendId)) assigned.set(friendId, colors[assigned.size % colors.length]);
-    return assigned.get(friendId);
-  };
+// The results globe shows every drawing of the round at once (Sean,
+// 2026-12-10): the selected person (You by default) bright, the rest quiet,
+// each in their seal colour with their seal tag. Pure: `people` are the own
+// entry ({ you: true }) and each loaded friend; the selected layer is last so
+// it paints on top of the quiet ones.
+export function roundDrawingLayers(people, selectedFriendId = null, ownInitials = null) {
+  return people
+    .filter((person) => person.points?.length && person.ink)
+    .map((person) => ({
+      key: person.you ? 'you' : person.friendId,
+      points: person.points,
+      color: person.ink,
+      textColor: contrastTextColor(person.ink),
+      initials: person.you ? (ownInitials || 'Y') : initial(person),
+      selected: person.you ? !selectedFriendId : person.friendId === selectedFriendId,
+    }))
+    .sort((a, b) => Number(a.selected) - Number(b.selected));
 }
 
 // Mount underneath Lane 3's globe/card. `ownRound` is the local round record;
 // `friends` is its completed-friend summary. No request happens at mount.
 // The live reveal mounts it plain (own chip first). The results screen
-// passes `ranked` with inks: You ranked in place, each chip in its color,
-// and a "+N more" sheet (appended to `sheetHost`) past six chips.
-export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderAll, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, inkFor = null, sheetHost = null, targetName = '' }) {
+// passes `ranked` with inks: You ranked in place, each chip in its seal
+// colour, and a "+N more" sheet (appended to `sheetHost`) past six chips.
+// With `renderAll` (results only) every played friend's round is fetched at
+// mount and painted with yours; a chip then only changes the highlight.
+// destroy() cancels: nothing fetched for this round paints after it.
+export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderAll, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, sheetHost = null, targetName = '' }) {
   const selection = createDrawFriendSelection();
   const strip = document.createElement('section');
   strip.className = 'draw-friends';
@@ -155,12 +166,11 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   const own = { you: true, score: number(ownRound?.total), displayName: 'You', seal: { initials: 'Y' } };
   let loadingId = null;
   let sheet = null;
-  let generation = 0;
   let destroyed = false;
-  const loaded = new Map();
+  const loaded = new Map(); // friendId -> fetched round response, this round only
   const inkOf = (row, payload = row) => {
     if (row.you) return ranked ? ownInk : null;
-    return friendDrawInkColor(payload) || friendDrawInkColor(row) || (ranked ? inkFor?.(row.friendId) || null : null);
+    return friendDrawInkColor(payload?.seal ? payload : row);
   };
   const who = (row, payload) => ({ name: chipName(row), ink: inkOf(row, payload) });
 
@@ -176,7 +186,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
     render();
     try {
       const response = loaded.get(row.friendId) || await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId);
-      if (selection.selectedFriendId !== row.friendId) return;
+      if (destroyed || selection.selectedFriendId !== row.friendId) return;
       if (!friendRoundMatchesTarget(response, targetId)) {
         // A different target at this slot: not comparable, so the
         // player's own drawing stays and the chip leaves the strip.
@@ -185,30 +195,41 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
       }
       const round = response?.round || response;
       if (!round) throw new Error('Friend round unavailable');
-      if (response?.outlineId) row.outlineId = response.outlineId;
-      if (renderAll) paintAll(); else renderDrawing?.(round?.points || [], round, inkOf(row, response));
+      if (renderAll) { loaded.set(row.friendId, response); paintAll(); } else renderDrawing?.(round?.points || [], round, inkOf(row, response));
       renderScores?.(round, who(row, response));
     } catch {
+      if (destroyed) return;
       selection.reset();
       showOwn();
     } finally {
       loadingId = null;
-      render();
+      if (!destroyed) render();
     }
   };
-  const paintAll = () => renderAll?.([
-    { ...own, round: ownRound, points: ownRound?.points || [], ink: ownInk },
-    ...rows.flatMap((row) => { const response = loaded.get(row.friendId); const friendRound = response?.round || response; return friendRound ? [{ ...row, round: friendRound, points: friendRound.points || [], ink: inkOf(row, response) }] : []; }),
-  ], selection.selectedFriendId);
+  const people = () => [
+    { ...own, points: ownRound?.points || [], ink: ownInk },
+    ...rows.flatMap((row) => {
+      const response = loaded.get(row.friendId);
+      const round = response?.round || response;
+      return round?.points?.length ? [{ ...row, points: round.points, ink: inkOf(row, response) }] : [];
+    }),
+  ];
+  // `reframe` false repaints the layers without moving the camera.
+  const paintAll = (reframe = true) => renderAll?.(people(), selection.selectedFriendId, reframe);
 
+  // Every friend who drew this round's target, fetched once. The camera
+  // moves only when the all-view (You selected) gains drawings; with a
+  // friend selected the late arrivals just appear, quiet.
   const loadAll = async () => {
-    if (!ranked || !renderAll) return;
-    const mine = ++generation;
-    const played = rows.filter((row) => row.played !== false);
-    const settled = await Promise.all(played.map(async (row) => [row, await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId).catch(() => null)]));
-    if (destroyed || mine !== generation) return;
-    for (const [row, response] of settled) if (response && friendRoundMatchesTarget(response, targetId)) loaded.set(row.friendId, response);
-    paintAll();
+    if (!ranked || !renderAll || !rows.length) return;
+    const settled = await Promise.all(rows.map(async (row) => [row, await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId).catch(() => null)]));
+    if (destroyed) return;
+    let added = 0;
+    for (const [row, response] of settled) {
+      if (!response || !friendRoundMatchesTarget(response, targetId) || loaded.has(row.friendId)) continue;
+      loaded.set(row.friendId, response); added++;
+    }
+    if (added) paintAll(!selection.selectedFriendId && loadingId === null);
   };
   const isOn = (row) => (row.you ? !selection.selectedFriendId : selection.selectedFriendId === row.friendId);
   const chipFor = (row) => button(row, isOn(row), () => (row.you ? pickOwn() : pick(row)), !row.you && loadingId === row.friendId, inkOf(row));
@@ -291,7 +312,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   render();
   host.append(strip);
   loadAll();
-  return { element: strip, selection, destroy: () => { destroyed = true; generation++; closeSheet(); strip.remove(); } };
+  return { element: strip, selection, destroy: () => { destroyed = true; closeSheet(); strip.remove(); } };
 }
 
 // Summary chips reuse the same selection semantics. Lane 3 supplies a

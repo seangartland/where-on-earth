@@ -133,31 +133,29 @@ body {
 .draw-results-screen > * { pointer-events: auto; }
 .draw-ui.is-results .draw-header, .draw-ui.is-results > .icon-close, .draw-ui.is-results .draw-message { display: none; }
 .draw-results-head { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 46px; padding: 6px 52px 6px 16px; border-radius: 16px; }
-.draw-results-head .result-score { display: flex; align-items: baseline; gap: 5px; margin: 0; }
-.draw-results-meta { display: grid; justify-items: end; gap: 6px; }
+.draw-results-head .result-score { display: flex; align-items: baseline; gap: 5px; margin: 0; color: var(--ink-hi); font-size: var(--fs-base); font-weight: 800; }
+/* One slim line: the day total reads like the label, no giant number. */
+.draw-results-head .result-score b { color: var(--gold); font: inherit; -webkit-text-stroke: 0; text-shadow: none; }
+.draw-results-meta { display: flex; align-items: center; gap: 8px; }
 .draw-results-meta .streak { min-height: 0; margin: 0; }
-.draw-results-meta .traveler-xp { width: fit-content; margin: 0; padding: 5px 10px; border: 1px solid rgba(var(--rgb-gold),.32); border-radius: 999px; background: rgba(var(--rgb-gold),.08); color: var(--gold); font-size: var(--fs-caption); font-weight: 800; }
+.draw-results-meta .traveler-xp { width: fit-content; margin: 0; padding: 2px 8px; border: 1px solid rgba(var(--rgb-gold),.32); border-radius: 999px; background: rgba(var(--rgb-gold),.08); color: var(--gold); font-size: var(--fs-caption); font-weight: 800; }
 .draw-results-meta .traveler-xp[hidden] { display: none; }
 .draw-results-head .icon-close { position: absolute; top: 6px; right: 6px; }
 .draw-result-rounds { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 66px); left: 14px; right: 14px; display: flex; gap: 6px; }
 .draw-result-rounds .review-pill { display: grid; flex: 1; place-items: center; min-width: 0; min-height: 34px; padding: 0 6px; background: rgba(5,12,29,.78); color: var(--gold); font-size: var(--fs-small); line-height: 1.05; }
-.draw-result-rounds .review-pill b { color: var(--gold); font-size: var(--fs-body); }
 .draw-result-rounds .review-pill.is-on { border-color: var(--gold); background: rgba(var(--rgb-gold),.18); color: #fff; }
 .draw-result-card { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); left: 14px; padding: 10px 12px; border-radius: 18px; }
 .draw-result-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .draw-result-title h2 { overflow: hidden; margin: 0; color: var(--ink-hi); font-size: 18px; white-space: nowrap; text-overflow: ellipsis; }
-.draw-result-who { flex: none; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-small); font-weight: 700; }
-.draw-result-who b { margin-left: 4px; color: var(--gold); font-size: 22px; }
-.draw-result-card .draw-components small { min-height: 12px; }
 .draw-result-card .draw-components { display: block; margin: 4px 0; color: rgba(var(--rgb-muted),.78); font-size: var(--fs-small); }
 .draw-result-card .draw-components li { display: block; min-height: 0; padding: 0; border: 0; background: none; }
 .draw-result-friends { height: 66px; overflow: hidden; }
 .draw-result-friends[hidden] { display: none; }
 .draw-result-friends .draw-friends { margin-top: 0; }
-.draw-result-actions { display: flex; gap: 8px; margin-top: 10px; }
-.draw-result-actions .primary { flex: 1; min-width: 0; min-height: 48px; }
+.draw-result-actions { display: flex; gap: 8px; margin-top: 8px; }
+.draw-result-actions .primary { flex: 1; min-width: 0; min-height: 40px; }
 .draw-result-actions .primary[hidden] { display: none; }
-.draw-result-actions .review-pill { min-height: 48px; }
+.draw-result-actions .review-pill { min-height: 40px; }
 /* A friend's chip and drawing share one ink; selected, the chip wears it. */
 .draw-friend-chip.has-ink .draw-friend-seal { box-shadow: 0 0 0 2px var(--ink); }
 .draw-friend-chip.has-ink .draw-friend-seal { background: var(--ink); color: var(--seal-text); }
@@ -1980,12 +1978,18 @@ body.game-review #hud { opacity: 0; }
 .draw-friend-chip.is-loading { opacity: .72; cursor: wait; }
 .draw-friend-chip b { color: var(--gold); font-size: var(--fs-small); }
 .draw-friend-seal { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #f3e7d3; color: #231a05; font-size: 11px; font-weight: 850; }
-#draw-stored-paths .draw-path { pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-#draw-stored-paths .draw-path.is-selected { opacity: 1; stroke-width: 5px; }
-#draw-stored-paths .draw-path.is-quiet { opacity: .34; stroke-width: 3px; }
+/* Results globe: every drawing at once in its seal colour. The selected
+   person is bright and a touch heavier; the rest are quiet. */
+.draw-stored-path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.draw-stored-path.is-selected { stroke-width: 4; }
+.draw-stored-path.is-quiet { stroke-width: 2.25; opacity: .42; }
+.draw-stored-path.is-dark { filter: drop-shadow(0 0 1.5px rgba(246,237,216,.85)); }
+.draw-path.is-cut, .draw-stored-path.is-cut { fill: none !important; }
 .draw-seal-tag { pointer-events: none; }
-.draw-seal-tag.is-quiet { opacity: .48; }
-.draw-seal-tag text { font: 800 10px system-ui, sans-serif; }
+.draw-seal-tag circle { stroke: rgba(5,12,29,.7); stroke-width: 1.5; }
+.draw-seal-tag.is-quiet { opacity: .55; }
+.draw-seal-tag text { font: 850 10px system-ui, sans-serif; }
+.draw-seal-tag.is-selected text { font-size: 11px; }
 .draw-friends-summary { margin-top: 0; }
 @media (max-height: 700px) {
   .recap-band { height: 100px; }
