@@ -23,6 +23,25 @@ export function resampleStroke(vectors, spacingKm = 25) {
   return out;
 }
 
+// The index of the first drawn point, at or after `from`, that lands within
+// `radius` of the start point once the stroke has left the start's
+// neighbourhood: the point where the player's own line finished the loop.
+// Points drawn after it are overshoot past the start and are trimmed away.
+// -1 when the line never came back. A stroke that never leaves the radius
+// (a scribble at the start) returns its last point, so the size floors can
+// still reject it as a too-small loop.
+export function finishIndex(points, radius, from = 1) {
+  if (points.length < 3) return -1;
+  const start = points[0];
+  const distance = (p) => Math.hypot(p[0] - start[0], p[1] - start[1]);
+  let outside = false;
+  for (let i = Math.max(1, from); i < points.length; i++) {
+    if (distance(points[i]) > radius) outside = true;
+    else if (outside) return i;
+  }
+  return outside ? -1 : points.length - 1;
+}
+
 // Distance from `start` to the closest point of the stroke's final segment,
 // not just the final sampled point: a fast lift can sample its last point
 // past the snap zone even though the segment swept through it.

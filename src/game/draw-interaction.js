@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { state } from '../core/state.js';
 import { polygonArea } from './draw-geometry.js';
-import { bboxDiagonal, finalSegmentDistanceToStart, repairLargestFace, resampleStroke } from './draw-stroke.js';
+import { bboxDiagonal, finalSegmentDistanceToStart, finishIndex, repairLargestFace, resampleStroke } from './draw-stroke.js';
 import { canvas, globe, projectToScreen } from '../globe/scene.js';
 import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
@@ -15,6 +15,10 @@ const LIGHT_CASING = 'drop-shadow(0 0 1.5px rgba(246,237,216,.9))';
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
 const SNAP_PX = 30;
+// The player's own line must land this close to the start point to finish the
+// loop: the start dot draws at r 6 (r 9 in range), so this reads as "on the
+// dot", not "near the dot". SNAP_PX is only the wider near-miss message band.
+const FINISH_PX = 14;
 const MIN_AREA_KM2 = 20;
 const MIN_CLOSE_DIAGONAL_PX = 48;
 let ui;
@@ -63,7 +67,7 @@ function renderPath(points = screenPoints, close = false, facing = null) {
   const ink = (storedVectors && storedInk) || drawInkColor();
   ui.path.style.stroke = ink; ui.path.style.filter = LIGHT_CASING;
   if (!points.length) {
-    ui.path.setAttribute('d', ''); ui.closePath.setAttribute('d', ''); ui.closeFg.setAttribute('d', '');
+    ui.path.setAttribute('d', '');
     return;
   }
   ui.path.setAttribute('d', facing
@@ -71,14 +75,14 @@ function renderPath(points = screenPoints, close = false, facing = null) {
     : `M${points.map((p) => `${p[0]},${p[1]}`).join(' L')}${close ? ' Z' : ''}`);
   // A ring cut at the limb is open runs: filling them would paint wedges.
   ui.path.classList.toggle('is-cut', Boolean(facing?.some((visible) => !visible)));
-  const closeD = !close && points.length >= 3 ? `M${points.at(-1)[0]},${points.at(-1)[1]} L${points[0][0]},${points[0][1]}` : '';
-  ui.closePath.setAttribute('d', closeD); ui.closeFg.setAttribute('d', closeD);
   ui.start.setAttribute('cx', points[0][0]); ui.start.setAttribute('cy', points[0][1]);
   ui.start.hidden = Boolean(facing && !facing[0]);
   // While the player is drawing, the start marker tells them whether lifting
-  // now closes the loop; a completed or reviewed shape stays a static dot.
+  // now finishes the loop: the last drawn point is on the dot. A completed
+  // or reviewed shape stays a static dot.
   const open = inProgress && !close;
-  const inRange = open && points.length >= 3 && finalSegmentDistanceToStart(points) <= SNAP_PX;
+  const last = points.at(-1);
+  const inRange = open && points.length >= 3 && Math.hypot(last[0] - points[0][0], last[1] - points[0][1]) <= FINISH_PX;
   ui.start.classList.toggle('open', open);
   ui.start.classList.toggle('in-range', inRange);
   ui.start.setAttribute('r', inRange ? 9 : 6);
@@ -107,14 +111,19 @@ function accept(event) {
 function finishStroke() {
   state.drawStrokeActive = false;
   pointerId = null;
-  const closesLoop = screenPoints.length >= 3 && finalSegmentDistanceToStart(screenPoints) <= SNAP_PX;
-  if (!closesLoop) {
+  // The final approach is the segment that just ended: earlier passes near
+  // the start do not finish a loop the player is still drawing. The finish
+  // point is the first drawn point that gets back on the dot; anything drawn
+  // after it is overshoot and is dropped.
+  const from = Math.max(1, segmentStarts.at(-1) ?? 1);
+  const finish = screenPoints.length >= 3 ? finishIndex(screenPoints, FINISH_PX, from) : -1;
+  if (finish === -1) {
     const nearMiss = screenPoints.length >= 3 && finalSegmentDistanceToStart(screenPoints) <= SNAP_PX * 2;
-    setMessage(nearMiss ? 'So close: join the line back to the glowing start dot to close the loop.' : 'Keep drawing and close the loop at the start point.');
+    setMessage(nearMiss ? 'So close: join the line back to the glowing start dot to close the loop.' : 'Keep drawing back to the start point to finish the loop.');
     renderPath(); syncButtons();
     return;
   }
-  screenPoints[screenPoints.length - 1] = screenPoints[0]; rawVectors[rawVectors.length - 1] = rawVectors[0].clone();
+  screenPoints = screenPoints.slice(0, finish + 1); rawVectors = rawVectors.slice(0, finish + 1);
   const repaired = repairLargestFace(screenPoints, rawVectors);
   const vectors = resampleStroke(repaired.vectors.map((v) => [v.x, v.y, v.z]));
   if (vectors.length < 3) {
@@ -289,7 +298,7 @@ export function initDrawInteraction() {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), clueNote: document.getElementById('draw-clue-note'), round: document.getElementById('draw-round'),
     controls: document.getElementById('draw-controls'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
-    message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), stored: document.getElementById('draw-stored-paths'), path: document.getElementById('draw-path'), closePath: document.getElementById('draw-close-path'), closeFg: document.getElementById('draw-close-fg'), start: document.getElementById('draw-start-point'),
+    message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), stored: document.getElementById('draw-stored-paths'), path: document.getElementById('draw-path'), start: document.getElementById('draw-start-point'),
   };
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;
@@ -319,7 +328,7 @@ export function initDrawInteraction() {
     if (state.gameMode !== 'draw' || !state.drawInk || pointerId !== null) return;
     pointerId = event.pointerId; canvas.setPointerCapture(pointerId); state.drawStrokeActive = true;
     if (!inProgress) { screenPoints = []; rawVectors = []; segmentStarts = []; }
-    inProgress = true; segmentStarts.push(screenPoints.length); accept(event); setMessage('Finish near the start point.'); syncButtons();
+    inProgress = true; segmentStarts.push(screenPoints.length); accept(event); setMessage('Finish on the start point.'); syncButtons();
   });
   canvas.addEventListener('pointermove', (event) => { if (event.pointerId === pointerId) accept(event); });
   const end = (event) => { if (event.pointerId === pointerId) finishStroke(); };

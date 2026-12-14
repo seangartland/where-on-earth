@@ -83,13 +83,7 @@ body {
 .draw-clue-note { display: block; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-caption); font-weight: 600; letter-spacing: .02em; }
 .draw-clue-note[hidden] { display: none; }
 .draw-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.draw-path, .draw-close-path, .draw-close-fg { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.draw-path { stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; }
-/* The closing gap must never read as part of the player's own ink in any
-   shipped color, over bright or dark terrain: a dark casing underneath a
-   white dash reads as a guide against both. */
-.draw-close-path { stroke: #06101f; stroke-width: 6; stroke-dasharray: 6 7; opacity: .85; }
-.draw-close-fg { stroke: #fff; stroke-width: 2; stroke-dasharray: 6 7; opacity: .95; }
+.draw-path { fill: none; stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .draw-start-point { fill: #fff; stroke: var(--draw-ink, #FF4D8D); stroke-width: 3; transform-box: fill-box; transform-origin: center; }
 .draw-start-point.open { animation: draw-start-pulse 1.4s ease-in-out infinite; }
 .draw-start-point.in-range { animation: none; transform: scale(1); }

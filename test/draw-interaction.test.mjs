@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bboxDiagonal, finalSegmentDistanceToStart, firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
+import { bboxDiagonal, finalSegmentDistanceToStart, finishIndex, firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
 
 test('stroke resampling limits spherical segment spacing to about 25 km', () => {
   const a = [1, 0, 0]; const b = [Math.cos(0.1), 0, Math.sin(0.1)];
@@ -29,10 +29,17 @@ test('ink mode locks every shared globe control path', () => {
   assert.match(mainSource, /if \(!state\.drawInk\) \{[\s\S]*state\.dist =/);
 });
 
-test('draw segments stay in progress until they close at their starting point', () => {
+test('draw segments stay in progress until the drawn line reaches the start point', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
-  assert.match(interactionSource, /const closesLoop = screenPoints\.length >= 3 && finalSegmentDistanceToStart\(screenPoints\) <= SNAP_PX;/);
-  assert.match(interactionSource, /if \(!closesLoop\) \{[\s\S]*?Keep drawing and close the loop at the start point\.[\s\S]*?renderPath\(\);[\s\S]*?syncButtons\(\);[\s\S]*?return;/);
+  // The finish test reads the player's own drawn points against FINISH_PX;
+  // a final segment merely sweeping past the start no longer closes the loop.
+  assert.match(interactionSource, /const finish = screenPoints\.length >= 3 \? finishIndex\(screenPoints, FINISH_PX, from\) : -1;/);
+  assert.match(interactionSource, /if \(finish === -1\) \{[\s\S]*?Keep drawing back to the start point to finish the loop\.[\s\S]*?renderPath\(\);[\s\S]*?syncButtons\(\);[\s\S]*?return;/);
+  // The stroke is trimmed at the finish point; the start point is never
+  // substituted for the player's last point.
+  assert.match(interactionSource, /screenPoints = screenPoints\.slice\(0, finish \+ 1\); rawVectors = rawVectors\.slice\(0, finish \+ 1\);/);
+  assert.doesNotMatch(interactionSource, /screenPoints\[screenPoints\.length - 1\] = screenPoints\[0\]/);
+  assert.doesNotMatch(interactionSource, /rawVectors\[rawVectors\.length - 1\] = rawVectors\[0\]/);
   assert.match(interactionSource, /if \(!inProgress\) \{ screenPoints = \[\]; rawVectors = \[\]; segmentStarts = \[\]; \}/);
   assert.match(interactionSource, /inProgress = true; segmentStarts\.push\(screenPoints\.length\); accept\(event\);/);
   assert.match(interactionSource, /if \(inProgress\) \{[\s\S]*?const start = segmentStarts\.pop\(\);[\s\S]*?screenPoints = screenPoints\.slice\(0, start\); rawVectors = rawVectors\.slice\(0, start\);/);
@@ -96,12 +103,28 @@ test('final-segment distance finds the closest point of the last segment, not ju
   assert.equal(finalSegmentDistanceToStart([[0, 0]]), Infinity);
 });
 
-test('the toggle label reads Move / Draw, and the snap distance is forgiving', () => {
+test('the toggle label reads Move / Draw, and the finish radius is on-the-dot tight', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
-  assert.match(interactionSource, /const SNAP_PX = 30;/);
+  const finishRadius = Number(interactionSource.match(/const FINISH_PX = (\d+);/)[1]);
+  assert.ok(finishRadius >= 12 && finishRadius <= 16, 'FINISH_PX sits in the 12-16px on-the-dot range');
   assert.match(interactionSource, /setMoveLabel\('Move', 'Move globe'\)/);
   assert.match(interactionSource, /setMoveLabel\('Draw', 'Draw'\)/);
   assert.doesNotMatch(interactionSource, /Resume/);
+});
+
+test('finishIndex credits a drawn point on the dot, never a segment sweeping past', () => {
+  const radius = 14;
+  // A drawn point inside the radius, after leaving the start, qualifies.
+  assert.equal(finishIndex([[0, 0], [100, 0], [100, 100], [8, 6]], radius), 3);
+  // The final segment sweeps straight over the start 20px away, but no drawn
+  // point is inside the radius: no finish.
+  assert.equal(finishIndex([[0, 0], [100, 0], [-20, 0], [60, 0]], radius), -1);
+  // Overshoot after the first qualifying point is trimmed away.
+  assert.equal(finishIndex([[0, 0], [100, 0], [100, 100], [10, 0], [30, 0]], radius), 3);
+  // The initial departure from the dot is not a finish.
+  assert.equal(finishIndex([[0, 0], [5, 0], [30, 0], [60, 0]], radius), -1);
+  // Fewer than three drawn points never finishes.
+  assert.equal(finishIndex([[0, 0], [5, 0]], radius), -1);
 });
 
 test('a near miss within twice the snap distance names itself as nearly closed', () => {
@@ -110,19 +133,23 @@ test('a near miss within twice the snap distance names itself as nearly closed',
   assert.match(interactionSource, /So close: join the line back to the glowing start dot to close the loop\./);
 });
 
-test('the closing gap renders as a two-layer dark-cased white dash, never ink-colored', () => {
+test('the dashed closing-gap guide is gone from the overlay, its styles and the renderer', () => {
   const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
-  assert.match(css, /\.draw-close-path \{ stroke: #06101f;/);
-  assert.match(css, /\.draw-close-fg \{ stroke: #fff;/);
-  assert.doesNotMatch(interactionSource, /ui\.closePath\.style\.stroke/);
+  const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(pageSource, /draw-close-path|draw-close-fg/);
+  assert.doesNotMatch(css, /\.draw-close-path|\.draw-close-fg/);
+  assert.doesNotMatch(interactionSource, /closePath|closeFg/);
 });
 
-test('the start marker pulses while open and switches to an in-range state near the start', () => {
+test('the start marker pulses while open and switches to an in-range state on the dot', () => {
   const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   assert.match(css, /\.draw-start-point\.open \{ animation: draw-start-pulse/);
-  assert.match(interactionSource, /const inRange = open && points\.length >= 3 && finalSegmentDistanceToStart\(points\) <= SNAP_PX;/);
+  // The glow follows the current drawn point against FINISH_PX, so it means
+  // "lift here and the loop is finished", nothing looser.
+  assert.match(interactionSource, /const last = points\.at\(-1\);/);
+  assert.match(interactionSource, /const inRange = open && points\.length >= 3 && Math\.hypot\(last\[0\] - points\[0\]\[0\], last\[1\] - points\[0\]\[1\]\) <= FINISH_PX;/);
   assert.match(interactionSource, /ui\.start\.classList\.toggle\('in-range', inRange\);/);
 });
 
