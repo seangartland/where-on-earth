@@ -2,6 +2,7 @@
 // screen. Lane 3 supplies the completed-friend summary and callbacks that
 // paint the globe and score card; this module owns only the chip interaction.
 import { accountApi } from '../account/api.js';
+import { createFriendPinToggle } from '../account/friend-pin.js';
 import { isSignedIn, readAccountSession } from '../account/session.js';
 import { friendDrawInkColor } from '../game/draw-ink.js';
 import { contrastTextColor } from '../account/seal-palette.js';
@@ -133,18 +134,33 @@ export function chipStripLayout(ranked, inline = RESULT_CHIPS_INLINE) {
 // The reveal and results globes show every drawing of the round at once
 // (Sean, 2026-12-10), capped at the six-inline chip window (Sean,
 // 2026-12-14): the painted set is the chip window, so it reuses the strip's
-// rank order and its You-always-in rule instead of a second window rule. A
-// selected friend outside the window is pinned in place of the window's
-// lowest-ranked person who is not You, so their drawing paints from the
-// "+N more" sheet while You stays in and the cap stays six. Pure: `people`
-// are the own entry ({ you: true }) and each loaded friend in rank order;
-// the selected layer is last so it paints on top of the quiet ones.
-export function roundDrawingLayers(people, selectedFriendId = null, ownInitials = null) {
+// rank order and its You-always-in rule instead of a second window rule. The
+// top-friends pin list fills that window first (BRIEF-TOP-FRIENDS-PICKER.md):
+// You are always in, pinned friends who played this round follow in pin-list
+// order, then score rank fills the rest; a pinned friend who did not play
+// takes no slot and passes it to the next ranked player. A selected friend
+// outside the window is pinned in place of the window's lowest-priority
+// person who is not You, so their drawing paints from the "+N more" sheet
+// while You stays in and the cap stays six. Pure: `people` are the own entry
+// ({ you: true }) and each loaded friend in rank order; `topFriendIds` is the
+// stored pin list; the selected layer is last so it paints on top.
+export function roundDrawingLayers(people, selectedFriendId = null, ownInitials = null, topFriendIds = []) {
   const drawable = people.filter((person) => person.points?.length && person.ink);
   const own = drawable.find((person) => person.you) || null;
-  const ranked = own ? rankedRoundChips(drawable.filter((person) => !person.you), own) : [...drawable];
-  const window = [...chipStripLayout(ranked, RESULT_CHIPS_INLINE).inline];
-  const selected = drawable.find((person) => !person.you && person.friendId === selectedFriendId);
+  const others = drawable.filter((person) => !person.you);
+  const ranked = own
+    ? rankedRoundChips(others, own).filter((person) => !person.you)
+    : [...others];
+  const pinned = [];
+  for (const friendId of topFriendIds || []) {
+    const person = others.find((entry) => entry.friendId === friendId);
+    if (person && !pinned.includes(person)) pinned.push(person);
+  }
+  const priority = [...pinned, ...ranked.filter((person) => !pinned.includes(person))];
+  const window = own
+    ? [own, ...priority.slice(0, RESULT_CHIPS_INLINE - 1)]
+    : priority.slice(0, RESULT_CHIPS_INLINE);
+  const selected = others.find((person) => person.friendId === selectedFriendId);
   if (selected && !window.includes(selected)) {
     const drop = window.map((person) => !person.you).lastIndexOf(true);
     if (drop >= 0) window[drop] = selected; else window.push(selected);
@@ -283,7 +299,12 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
         if (row.you) pickOwn(); else pick(row);
       });
       const entry = document.createElement('li');
+      entry.className = 'draw-sheet-item';
       entry.append(item);
+      // The sheet and Passport Friends share this one pin toggle; a write
+      // repaints the current view's window under the new fill rule.
+      const pin = row.you ? null : createFriendPinToggle(row.friendId, { onChange: () => { if (!destroyed) paintAll(); } });
+      if (pin) entry.append(pin);
       items.append(entry);
     });
     panel.append(close, title, items);

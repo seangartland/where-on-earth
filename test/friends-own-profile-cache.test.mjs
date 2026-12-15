@@ -52,3 +52,27 @@ test('applyOwnLoadout updates the cached loadout and the draw ink, leaving the r
   assert.equal(cachedOwnProfile().displayName, 'Sean');
   assert.deepEqual(JSON.parse(localStorage.getItem(DRAW_INK_KEY)), { disc: 'gold', initials: 'SE' });
 });
+
+test('top friends share one cache from the friends payload and a write keeps the server answer', async () => {
+  localStorage.setItem('where-on-earth-account-v1', JSON.stringify({
+    accountId: 'acc-pins', sessionToken: 'session-token', expiresAt: Date.now() + 60_000, deviceId: 'dev_1234567890abcdef',
+  }));
+  const requests = [];
+  globalThis.fetch = async (url, options = {}) => {
+    requests.push({ url: String(url), method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null });
+    return String(url).endsWith('/v1/friends')
+      ? response(200, { me: { displayName: 'Sean', sharePins: true, topFriendIds: ['b', 'a'] }, friends: [] })
+      : response(200, { me: { displayName: 'Sean', sharePins: true, topFriendIds: ['b'] } });
+  };
+  const { cachedTopFriendIds, loadTopFriends, saveTopFriends } = await import('../src/account/friends.js');
+  assert.deepEqual(cachedTopFriendIds(), [], 'nothing cached for this account yet');
+  assert.deepEqual(await loadTopFriends(), ['b', 'a']);
+  assert.deepEqual(cachedTopFriendIds(), ['b', 'a'], 'pin order is kept');
+  await loadTopFriends();
+  assert.equal(requests.filter((request) => request.url.endsWith('/v1/friends')).length, 1, 'the second read reuses the one cache');
+  assert.deepEqual(await saveTopFriends(['b']), ['b']);
+  assert.deepEqual(requests.at(-1), {
+    url: 'https://api.where-on.earth/v1/friends/profile', method: 'POST', body: { topFriendIds: ['b'] },
+  });
+  assert.deepEqual(cachedTopFriendIds(), ['b'], 'the cache follows the server answer, never a local guess');
+});

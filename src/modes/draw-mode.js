@@ -1,4 +1,5 @@
 import { state } from '../core/state.js';
+import { cachedTopFriendIds, loadTopFriends } from '../account/friends.js';
 import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath, renderStoredDrawPaths } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
 import { cancelDrawRevealSequence, createAntipodalRevealSequence, startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
@@ -142,7 +143,7 @@ function resultsStrip() { return host.safeStrip(ui.resultRounds, ui.resultCard);
 // results chrome only while the results screen is up; on the live reveal the
 // default reveal strip stays in charge.
 function renderAllRoundDrawings(entry, people, selectedFriendId = null, reframe = true) {
-  const layers = roundDrawingLayers(people, selectedFriendId, ownDrawSealInitials())
+  const layers = roundDrawingLayers(people, selectedFriendId, ownDrawSealInitials(), cachedTopFriendIds())
     .map((layer) => ({ ...layer, vectors: layer.points.map(lonLatToGlobeVector) }));
   renderStoredDrawPaths(layers);
   if (!reframe || !layers.length) return;
@@ -191,7 +192,10 @@ function mountRoundFriends(entry, resultsCard = false) {
   const slot = Number(entry.slot);
   const generation = ++roundFriendsGeneration;
   const ownRound = { ...entry.score, points: entry.points || [] };
-  Promise.resolve(dailySession.friendRoundSummaries?.(slot)).then((friends) => {
+  Promise.all([
+    Promise.resolve(dailySession.friendRoundSummaries?.(slot)),
+    loadTopFriends(),
+  ]).then(([friends]) => {
     if (generation !== roundFriendsGeneration || !isShowingRound(slot)) return; // the player moved on before friends arrived
     roundFriendsWidget?.destroy();
     roundFriendsWidget = mountDrawFriendChips({

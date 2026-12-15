@@ -11,6 +11,13 @@ const progressionAwards = new Map();
 // start still fetches, and the customizer's saved loadout is applied here so
 // identity surfaces can paint it before any network answer arrives.
 let ownProfile = null;
+// The ordered top-friends pin list, from the same /v1/friends payload the
+// friends page already reads. One cache for both pin surfaces (the Sketch
+// sheet and Passport Friends); keyed by account so a sign-in change never
+// shows the previous player's pins.
+let topFriends = null;
+let topFriendsKey = null;
+let topFriendsLoad = null;
 
 function sessionToken() {
   if (!ACCOUNTS_ENABLED || !isSignedIn()) return null;
@@ -158,7 +165,46 @@ export async function backfillToday() {
 }
 
 export function listFriends() {
-  return request('/v1/friends');
+  return request('/v1/friends').then((data) => {
+    if (data?.me) rememberTopFriends(data.me.topFriendIds);
+    return data;
+  });
+}
+
+function accountKey() {
+  const session = readAccountSession();
+  return session?.accountId || session?.sessionToken || '';
+}
+
+function rememberTopFriends(value) {
+  if (!Array.isArray(value)) return cachedTopFriendIds();
+  topFriends = value.filter((id) => typeof id === 'string' && id);
+  topFriendsKey = accountKey();
+  return [...topFriends];
+}
+
+export function cachedTopFriendIds() {
+  return topFriends && topFriendsKey === accountKey() ? [...topFriends] : [];
+}
+
+// Reads the one stored list through the friends payload (and its cache) when
+// a surface needs pins before the friends page has loaded them.
+export async function loadTopFriends() {
+  if (!sessionToken()) return [];
+  if (topFriends && topFriendsKey === accountKey()) return [...topFriends];
+  if (topFriendsLoad) return topFriendsLoad;
+  topFriendsLoad = listFriends()
+    .then((data) => rememberTopFriends(data?.me?.topFriendIds))
+    .catch(() => cachedTopFriendIds())
+    .finally(() => { topFriendsLoad = null; });
+  return topFriendsLoad;
+}
+
+// Writes the ordered list (append to pin, filter to unpin) through the profile
+// endpoint and keeps the cache on the server's answer, never a local guess.
+export async function saveTopFriends(ids) {
+  const response = await request('/v1/friends/profile', { method: 'POST', body: { topFriendIds: ids } });
+  return rememberTopFriends(response?.me?.topFriendIds);
 }
 
 export function updateProfile(profile) {

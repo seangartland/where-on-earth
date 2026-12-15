@@ -34,6 +34,20 @@ test('the friend row and identity card are one shared definition', () => {
   assert.equal((passport.match(/\$\{identityCardHtml\(/g) || []).length, 1, 'Passport has one identity-card call');
 });
 
+test('top friends use one pin toggle on the Sketch sheet and Passport Friends', () => {
+  const toggle = read('../src/account/friend-pin.js');
+  const drawSheet = read('../src/modes/daily-draw-friends.js');
+  assert.match(drawSheet, /import \{ createFriendPinToggle \} from '\.\.\/account\/friend-pin\.js';/);
+  assert.match(identity, /import \{ createFriendPinToggle \} from '\.\/friend-pin\.js';/);
+  assert.match(drawSheet, /createFriendPinToggle\(row\.friendId, \{ onChange: \(\) => \{ if \(!destroyed\) paintAll\(\); \} \}\)/);
+  assert.match(identity, /createFriendPinToggle\(friend\.friendId\)/);
+  assert.match(identity, /class="friend-pin-slot"/);
+  assert.match(toggle, /export function createFriendPinToggle\(friendId, \{ onChange = \(\) => \{\} \} = \{\}\)/);
+  assert.match(toggle, /if \(!isSignedIn\(\)\) return null;/);
+  assert.match(toggle, /cachedTopFriendIds\(\)/);
+  assert.match(toggle, /saveTopFriends\(/);
+});
+
 test('Passport Friends opens the shared friend profile and Remove friend lives there', () => {
   assert.match(friendsPage, /import \{ openFriendProfile \} from '\.\/friend-profile\.js';/);
   assert.match(friendsPage, /mountFriendRow\(item, friend, \{ onOpen: openFriendProfile \}\)/);

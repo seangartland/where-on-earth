@@ -55,7 +55,7 @@ const auth = {
 
 async function fixture(t) {
   const DB = new LocalD1();
-  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql']) {
+  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql','0015_top_friends.sql']) {
     await DB.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   }
   return { DB };
@@ -380,6 +380,34 @@ test('invite lifecycle, names, limits, unified invalid response, and mutual remo
   assert.deepEqual(await post(env, 'a', '/v1/friends/invites'), {
     status: 429, body: { code: 'INVITE_LIMIT' },
   });
+});
+
+test('top friends are one ordered list per account, capped at five, and removed friends drop out', async (t) => {
+  const env = await fixture(t);
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  for (const id of ids) await addUser(env, id);
+  for (const id of ids) await name(env, id, id.toUpperCase());
+  for (const friend of ['b', 'c', 'd', 'e', 'f', 'g']) await invite(env, 'a', friend);
+
+  const saved = await post(env, 'a', '/v1/friends/profile', { topFriendIds: ['c', 'b'] });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body.me.topFriendIds, ['c', 'b'], 'pin order is kept');
+  assert.deepEqual((await get(env, 'a', '/v1/friends')).body.me.topFriendIds, ['c', 'b']);
+  assert.deepEqual((await get(env, 'b', '/v1/friends')).body.me.topFriendIds, [], 'lists are per account');
+
+  // A rename leaves the stored list alone.
+  assert.deepEqual((await post(env, 'a', '/v1/friends/profile', { displayName: 'Ana' })).body.me.topFriendIds, ['c', 'b']);
+
+  assert.deepEqual(await post(env, 'a', '/v1/friends/profile', { topFriendIds: ['b', 'c', 'd', 'e', 'f', 'g'] }), {
+    status: 409, body: { code: 'TOP_FRIENDS_LIMIT' },
+  });
+  for (const bad of ['b', ['b', 'b'], [1]]) {
+    assert.equal((await post(env, 'a', '/v1/friends/profile', { topFriendIds: bad })).body.code, 'INVALID_TOP_FRIENDS');
+  }
+  // Only current friends ever enter the list.
+  assert.deepEqual((await post(env, 'a', '/v1/friends/profile', { topFriendIds: ['b', 'nobody'] })).body.me.topFriendIds, ['b']);
+  await post(env, 'a', '/v1/friends/remove', { friendId: 'b' });
+  assert.deepEqual((await get(env, 'a', '/v1/friends')).body.me.topFriendIds, [], 'a removed friend drops out on read');
 });
 
 test('invite landing page carries the inviter name in OG tags and falls back for invalid tokens', async (t) => {

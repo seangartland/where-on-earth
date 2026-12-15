@@ -6,6 +6,7 @@ import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, prune
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 const FRIEND_LIMIT = 50;
+const TOP_FRIENDS_LIMIT = 5;
 const INVITE_LIMIT = 10;
 const INVITE_LIFETIME = 7 * DAY;
 const ATTEMPT_LIMIT = 30;
@@ -141,7 +142,7 @@ function defaultName(user) {
 
 async function profile(env, id) {
   let row = await env.DB.prepare(
-    'SELECT display_name, share_pins FROM profiles WHERE account_id = ?',
+    'SELECT display_name, share_pins, top_friends FROM profiles WHERE account_id = ?',
   ).bind(id).first();
   if (row) return row;
   const user = await env.DB.prepare(`SELECT u.name, u.email,
@@ -152,13 +153,25 @@ async function profile(env, id) {
     (account_id, display_name, share_pins, updated_at) VALUES (?, ?, 1, ?)`)
     .bind(id, name, Date.now()).run();
   row = await env.DB.prepare(
-    'SELECT display_name, share_pins FROM profiles WHERE account_id = ?',
+    'SELECT display_name, share_pins, top_friends FROM profiles WHERE account_id = ?',
   ).bind(id).first();
   return row;
 }
 
-function meShape(row) {
-  return { displayName: row?.display_name || null, sharePins: row?.share_pins === 1 };
+// The stored pin list is one ordered JSON array of friend IDs. It is capped on
+// read as well as on write, and every read surface filters it against the
+// player's current friendships so a removed friend never renders or takes a
+// slot.
+function topFriendIds(row, friendIds = null) {
+  let ids;
+  try { ids = JSON.parse(row?.top_friends || '[]'); } catch { ids = []; }
+  if (!Array.isArray(ids)) ids = [];
+  const unique = [...new Set(ids.filter((id) => typeof id === 'string' && id))].slice(0, TOP_FRIENDS_LIMIT);
+  return friendIds ? unique.filter((id) => friendIds.has(id)) : unique;
+}
+
+function meShape(row, pinned = topFriendIds(row)) {
+  return { displayName: row?.display_name || null, sharePins: row?.share_pins === 1, topFriendIds: pinned };
 }
 
 function tokenBytes() {
@@ -516,9 +529,10 @@ async function listFriends(request, env, id) {
     WHERE f.account_id = ? ORDER BY p.display_name, f.friend_id`).bind(id).all();
   const inviteCount = await env.DB.prepare(`SELECT COUNT(*) AS count FROM friend_invites
     WHERE inviter_id = ? AND used_at IS NULL AND expires_at > ?`).bind(id, Date.now()).first();
+  const listed = rows.results || [];
   return json({
-    me: meShape(own),
-    friends: (rows.results || []).map((row) => {
+    me: meShape(own, topFriendIds(own, new Set(listed.map((row) => row.friend_id)))),
+    friends: listed.map((row) => {
       const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean)); const level = levelForXp(Number(row.xp) || 0);
       return {
         friendId: row.friend_id, displayName: row.display_name, since: row.created_at,
@@ -535,12 +549,14 @@ async function listFriends(request, env, id) {
 
 async function updateProfile(request, env, id) {
   const input = await body(request);
-  if (!input || (!Object.hasOwn(input, 'displayName') && !Object.hasOwn(input, 'sharePins'))) {
+  if (!input || (!Object.hasOwn(input, 'displayName') && !Object.hasOwn(input, 'sharePins')
+    && !Object.hasOwn(input, 'topFriendIds'))) {
     return json({ code: 'INVALID_BODY' }, 400);
   }
   const current = await profile(env, id);
   let name = current.display_name;
   let sharing = current.share_pins;
+  let pinned = current.top_friends;
   if (Object.hasOwn(input, 'displayName')) {
     if (!validName(input.displayName)) return json({ code: 'INVALID_NAME' }, 400);
     name = input.displayName;
@@ -549,9 +565,22 @@ async function updateProfile(request, env, id) {
     if (typeof input.sharePins !== 'boolean') return json({ code: 'INVALID_BODY' }, 400);
     sharing = input.sharePins ? 1 : 0;
   }
-  await env.DB.prepare(`UPDATE profiles SET display_name = ?, share_pins = ?, updated_at = ?
-    WHERE account_id = ?`).bind(name, sharing, Date.now(), id).run();
-  return json({ me: { displayName: name, sharePins: sharing === 1 } });
+  if (Object.hasOwn(input, 'topFriendIds')) {
+    const ids = input.topFriendIds;
+    if (!Array.isArray(ids) || ids.some((friendId) => typeof friendId !== 'string' || !friendId)
+      || new Set(ids).size !== ids.length) {
+      return json({ code: 'INVALID_TOP_FRIENDS' }, 400);
+    }
+    if (ids.length > TOP_FRIENDS_LIMIT) return json({ code: 'TOP_FRIENDS_LIMIT' }, 409);
+    pinned = JSON.stringify(ids);
+  }
+  // Every profile write reads the pins back against the current friendships,
+  // so a removed friend is dropped rather than returned to the client.
+  const rows = await env.DB.prepare('SELECT friend_id FROM friendships WHERE account_id = ?').bind(id).all();
+  pinned = JSON.stringify(topFriendIds({ top_friends: pinned }, new Set((rows.results || []).map((row) => row.friend_id))));
+  await env.DB.prepare(`UPDATE profiles SET display_name = ?, share_pins = ?, top_friends = ?, updated_at = ?
+    WHERE account_id = ?`).bind(name, sharing, pinned, Date.now(), id).run();
+  return json({ me: meShape({ display_name: name, share_pins: sharing, top_friends: pinned }) });
 }
 
 async function createInvite(request, env, id) {

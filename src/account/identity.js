@@ -5,6 +5,7 @@
 // are always this module's.
 import { avatarName, renderAvatar, SEAL_DISCS } from './avatar.js';
 import { bannerId } from './banners.js';
+import { createFriendPinToggle } from './friend-pin.js';
 import { escapeHtml } from '../core/html.js';
 
 export const IDENTITY_CATALOG = {
@@ -57,7 +58,7 @@ export function mountIdentityCard(card, profile, { avatarSize = 80 } = {}) {
 // One friend row definition, used by the Passport Friends list (the sole
 // browse/manage list) wherever the row legitimately appears.
 export function friendRowHtml(friend) {
-  return `<li class="friend-page-item" data-friend-id="${escapeHtml(friend.friendId)}"><button class="friend-page-row traveler-card" data-card="${escapeHtml(bannerId(friend.loadout?.cardId))}" type="button"><span class="friend-page-seal"></span><span class="traveler-identity"><strong class="pp-friend-name"></strong><span class="pp-friend-title"></span></span><b>Level ${Number(friend.level) || 1}</b></button></li>`;
+  return `<li class="friend-page-item" data-friend-id="${escapeHtml(friend.friendId)}"><button class="friend-page-row traveler-card" data-card="${escapeHtml(bannerId(friend.loadout?.cardId))}" type="button"><span class="friend-page-seal"></span><span class="traveler-identity"><strong class="pp-friend-name"></strong><span class="pp-friend-title"></span></span><b>Level ${Number(friend.level) || 1}</b></button><span class="friend-pin-slot"></span></li>`;
 }
 
 export function mountFriendRow(item, friend, { onOpen } = {}) {
@@ -69,4 +70,7 @@ export function mountFriendRow(item, friend, { onOpen } = {}) {
   const title = row.querySelector('.pp-friend-title');
   if (title) title.textContent = titleNameFor(friend.loadout);
   if (onOpen) row.addEventListener('click', () => onOpen(friend.friendId, row));
+  // Same toggle as the Sketch sheet's rows, mounted only when signed in.
+  const pin = createFriendPinToggle(friend.friendId);
+  if (pin) item.querySelector('.friend-pin-slot')?.append(pin);
 }

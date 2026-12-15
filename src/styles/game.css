@@ -168,6 +168,17 @@ body {
 .draw-sheet-name { flex: 1; font-weight: 600; }
 .draw-sheet-row b { color: var(--gold); font-weight: 800; }
 .draw-sheet-row.is-on { border-radius: 10px; background: rgba(var(--rgb-gold),.12); }
+/* One top-friends pin control, shared by the sheet rows and Passport Friends. */
+.draw-sheet-item { display: flex; align-items: center; gap: 7px; }
+.draw-sheet-item .draw-sheet-row { flex: 1; min-width: 0; }
+.friend-pin-slot { display: flex; flex: none; align-items: center; }
+.friend-pin-control { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.friend-pin-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 9px; border: 1px solid rgba(var(--rgb-line),.3); border-radius: 999px; background: rgba(var(--rgb-line),.08); color: inherit; font: inherit; font-size: var(--fs-caption); font-weight: 800; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.friend-pin-toggle::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .45; }
+.friend-pin-toggle.is-pinned { border-color: rgba(var(--rgb-gold),.7); background: rgba(var(--rgb-gold),.16); color: var(--gold); }
+.friend-pin-toggle.is-pinned::before { opacity: 1; }
+.friend-pin-toggle:disabled { opacity: .6; cursor: wait; }
+.friend-pin-note { max-width: 150px; font-size: var(--fs-caption); line-height: 1.25; opacity: .82; }
 .draw-explainer { position: fixed; z-index: var(--z-modal); inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); }
 .draw-explainer[hidden] { display: none; }
 .draw-explainer__scrim { position: absolute; inset: 0; border: 0; background: rgba(2,4,9,.66); }
@@ -1033,6 +1044,9 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .pp-friends > .account-share-row small, .account-invite-prompt .account-copy, .pp-friends > .account-friends-empty, .account-invite-prompt .account-status { color: var(--mail-ink-2); }
 .pp-friends > .account-share-row .account-toggle { border-color: rgba(34,53,92,.3); background: rgba(34,53,92,.14); }
 .pp-friends > .account-share-row .account-toggle::after { background: rgba(34,53,92,.6); }
+.pp-friends .friend-pin-toggle { border-color: rgba(34,53,92,.3); background: rgba(30,78,156,.08); color: var(--mail-ink); }
+.pp-friends .friend-pin-toggle.is-pinned { border-color: rgba(160,116,0,.65); background: rgba(255,203,5,.24); color: #6d5100; }
+.pp-friends .friend-pin-note { color: var(--mail-ink-2); }
 .account-invite-prompt { margin: 0 0 18px; padding: 14px; border: 1px solid rgba(34,53,92,.2); border-radius: 14px; background: rgba(30,78,156,.06); text-align: left; }
 .account-invite-prompt h3 { margin: 4px 0 8px; }
 .account-invite-prompt .account-invite-name label { color: var(--mail-ink); }

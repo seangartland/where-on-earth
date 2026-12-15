@@ -53,7 +53,7 @@ function friend(id, name, total, targetId = 'country:Italy', slot = 0) {
   return { friendId: id, displayName: name, seal: { initials: name[0] }, played: true, completedAt: 1, rounds: [{ slot, targetId, total }] };
 }
 
-function mountResults({ friends, ownTotal = 812, targetId = 'country:Italy', slot = 0, fetchRound, onDraw = () => {}, onScores = () => {} }) {
+function mountResults({ friends, ownTotal = 812, targetId = 'country:Italy', slot = 0, fetchRound, onDraw = () => {}, onScores = () => {}, onAll = null }) {
   globalThis.document = fakeDocument();
   const host = document.createElement('div');
   const sheetHost = document.createElement('div');
@@ -64,6 +64,7 @@ function mountResults({ friends, ownTotal = 812, targetId = 'country:Italy', slo
     renderDrawing: (points, round, ink) => onDraw({ points, ink }),
     renderScores: (round, who) => onScores({ total: round.total, who }),
     fetchRound,
+    ...(onAll ? { renderAll: (people, selectedFriendId, reframe) => onAll({ ids: people.map((person) => (person.you ? 'you' : person.friendId)), selectedFriendId, reframe }) } : {}),
   });
   return { widget, host, sheetHost };
 }
@@ -177,6 +178,65 @@ test('an 8-friend round shows six chips and +3 more; the sheet lists everyone an
   assert.deepEqual(drawn.at(-1), { points: [[12, 42]], ink: '#FF4D8D' });
   assert.equal(shown.at(-1).who.name, 'You');
   assert.equal(widget.selection.selectedFriendId, null);
+});
+
+// --- Top-friends pins in the +N sheet (BRIEF-TOP-FRIENDS-PICKER.md) ----------
+
+test('the +N sheet pins friends into the one stored list, refuses a sixth with a note, and unpins', async () => {
+  const previous = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (key) => (key === 'where-on-earth-account-v1'
+      ? JSON.stringify({ accountId: 'pin-test', sessionToken: 'tok', expiresAt: Date.now() + 60_000 })
+      : null),
+    setItem() {},
+  };
+  const writes = [];
+  const painted = [];
+  globalThis.fetch = async (url, init = {}) => {
+    assert.equal(String(url), 'https://api.where-on.earth/v1/friends/profile');
+    assert.equal(init.method, 'POST');
+    const { topFriendIds } = JSON.parse(init.body);
+    writes.push(topFriendIds);
+    return { ok: true, status: 200, json: async () => ({ me: { displayName: 'You', sharePins: true, topFriendIds } }) };
+  };
+  const names = ['Ana', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay'];
+  const { widget, sheetHost } = mountResults({
+    friends: names.map((name, index) => friend(name.toLowerCase(), name, 900 - index * 50)),
+    fetchRound: async (date, friendId, slot, targetId) => ({ targetId, round: { slot, points: [[1, 1]], total: 500 } }),
+    onAll: (value) => painted.push(value),
+  });
+  await settle();
+  await chipsOf(widget.element).at(-1).listeners.click();
+  const sheet = sheetHost.children[0];
+  const pins = findAll(sheet, (node) => node.className?.includes('friend-pin-toggle'));
+  assert.equal(pins.length, 6, 'one toggle per friend row, none on You');
+
+  // Pin the lowest-ranked friends first: the pins now outrank Ana.
+  for (const pin of [pins[5], pins[4], pins[3], pins[2], pins[1]]) await pin.listeners.click();
+  assert.deepEqual(writes.at(-1), ['fay', 'eli', 'dee', 'cy', 'ben'], 'pinning appends in pin order');
+  assert.equal(painted.length, 6, 'each pin repaints the current view');
+  assert.equal(painted.at(-1).reframe, true);
+
+  await pins[0].listeners.click();
+  assert.equal(writes.length, 5, 'a sixth pin is refused, not written');
+  const note = findAll(sheet, (node) => node.className === 'friend-pin-note').find((node) => !node.hidden);
+  assert.equal(note.textContent, 'Up to 5 top friends. Unpin one first.');
+
+  await pins[5].listeners.click();
+  assert.deepEqual(writes.at(-1), ['eli', 'dee', 'cy', 'ben'], 'unpinning removes from the same list');
+  assert.match(pins[5].className, /^friend-pin-toggle$/);
+  assert.equal(painted.length, 7, 'the unpin repaints too');
+  globalThis.localStorage = previous;
+});
+
+test('signed out, the +N sheet shows no pin toggle', async () => {
+  const previous = globalThis.localStorage;
+  globalThis.localStorage = { getItem: () => null, setItem() {} };
+  const names = ['Ana', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay'];
+  const { widget, sheetHost } = mountResults({ friends: names.map((name, index) => friend(name.toLowerCase(), name, 900 - index * 50)) });
+  await chipsOf(widget.element).at(-1).listeners.click();
+  assert.equal(findAll(sheetHost.children[0], (node) => node.className?.includes('friend-pin-toggle')).length, 0);
+  globalThis.localStorage = previous;
 });
 
 // --- Inks -------------------------------------------------------------------
@@ -324,6 +384,9 @@ test('the reveal and the results both paint all drawings; only the reveal skips 
   assert.match(mount, /renderAll: \(people, selectedFriendId, reframe\) => renderAllRoundDrawings\(entry, people, selectedFriendId, reframe\)/);
   assert.match(mount, /ownInk: drawInkColor\(\)/);
   assert.match(mount, /\.\.\.\(resultsCard\s*\? \{ ranked: true, sheetHost: ui\.results, targetName: entry\.target\?\.name \}\s*: \{ reframeOnLoad: false \}\)/);
+  // The painted window reads the one pin cache, loaded before the chips mount.
+  assert.match(mount, /loadTopFriends\(\)/);
+  assert.match(body(modeSource, 'function renderAllRoundDrawings('), /roundDrawingLayers\(people, selectedFriendId, ownDrawSealInitials\(\), cachedTopFriendIds\(\)\)/);
   // The live reveal is the mount without the results card; the results mount keeps it.
   assert.match(body(modeSource, 'function finishDrawReveal('), /mountRoundFriends\(entry\)/);
   assert.match(body(modeSource, 'function showResultRound('), /mountRoundFriends\(entry, true\)/);

@@ -226,6 +226,54 @@ test('selecting a friend ranked seventh paints their layer, keeps You, and keeps
   assert.deepEqual(roundDrawingLayers(people, null, 'SG').map((layer) => layer.key), ['a', 'b', 'c', 'd', 'e', 'you']);
 });
 
+// --- Top-friends pins fill the window (BRIEF-TOP-FRIENDS-PICKER.md) ----------
+
+test('pinned friends fill the window first, in pin order, and rank fills the rest', () => {
+  const people = [playerEntry(100), ...ROUND_OF_EIGHT];
+  const layers = roundDrawingLayers(people, null, 'SG', ['f', 'd']);
+  const keys = layers.map((layer) => layer.key);
+  assert.equal(layers.length, 6);
+  assert.deepEqual(keys.sort(), ['a', 'b', 'c', 'd', 'f', 'you']);
+  assert.ok(keys.includes('f') && keys.includes('d'), 'both pins paint despite ranking below the plain window');
+  assert.ok(!keys.includes('e') && !keys.includes('g'), 'rank fills only the remaining slots');
+});
+
+test('pin order is window priority: a swap-in drops the last pinned friend before an earlier one', () => {
+  const people = [playerEntry(100), ...ROUND_OF_EIGHT];
+  // Five pins fill every friend slot; rank order would have chosen a..e.
+  const pinned = ['g', 'f', 'e', 'd', 'c'];
+  assert.deepEqual(roundDrawingLayers(people, null, 'SG', pinned).map((layer) => layer.key).sort(), ['c', 'd', 'e', 'f', 'g', 'you']);
+  // An out-of-window pick replaces the lowest-priority member, the last pin.
+  const swapped = roundDrawingLayers(people, 'a', 'SG', pinned);
+  assert.deepEqual(swapped.map((layer) => layer.key).sort(), ['a', 'd', 'e', 'f', 'g', 'you']);
+  assert.equal(swapped.at(-1).key, 'a', 'the selection still paints last and bright');
+  assert.ok(!swapped.some((layer) => layer.key === 'c'), 'the last pin is the one that makes room');
+});
+
+test('a pinned friend who did not play takes no slot; it passes to the next ranked player', () => {
+  // f played but has no drawing this round; e is pinned and played.
+  const people = [
+    playerEntry(100),
+    ...ROUND_OF_EIGHT.map((person) => (person.friendId === 'f' ? { ...person, points: [] } : person)),
+  ];
+  const layers = roundDrawingLayers(people, null, 'SG', ['f', 'e']);
+  const keys = layers.map((layer) => layer.key).sort();
+  assert.deepEqual(keys, ['a', 'b', 'c', 'd', 'e', 'you']);
+  assert.ok(!layers.some((layer) => layer.key === 'f'));
+});
+
+test('an unknown or removed pin id is ignored, and no pins is exactly today\'s rank window', () => {
+  const people = [playerEntry(100), ...ROUND_OF_EIGHT];
+  assert.deepEqual(
+    roundDrawingLayers(people, null, 'SG', ['removed-friend']).map((layer) => layer.key),
+    roundDrawingLayers(people, null, 'SG').map((layer) => layer.key),
+  );
+  assert.deepEqual(
+    roundDrawingLayers(people, null, 'SG', []).map((layer) => layer.key),
+    roundDrawingLayers(people, null, 'SG').map((layer) => layer.key),
+  );
+});
+
 test('async race: rounds that arrive after destroy() never paint into the next round', async () => {
   const pending = [];
   const { widget, painted } = mountAll({
