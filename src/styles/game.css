@@ -337,19 +337,19 @@ button { font: inherit; }
 .traveler-profile { color: #173e68; text-align: left; }
 .traveler-card { position: relative; display: flex; align-items: center; gap: 16px; margin: -8px -4px 18px; padding: 20px 18px; overflow: hidden; border-radius: 6px; background: #1e4e9c; color: #f6edd8; box-shadow: 0 7px 18px rgba(23,62,104,.28); }
 .traveler-profile.own > .traveler-card { margin-bottom: 30px; overflow: visible; }
-.traveler-card[data-card="open-field"], .banner-swatch[data-card="open-field"] { background-color: #1f4d3a; }
-.traveler-card[data-card="low-tide"], .banner-swatch[data-card="low-tide"] { background-color: #1e4e9c; background-image: linear-gradient(to bottom, transparent 0 80%, #7a2230 80% 100%); }
-.traveler-card[data-card="true-navy"], .banner-swatch[data-card="true-navy"] { background-color: #1e4e9c; }
-.traveler-card[data-card="return-ticket"], .banner-swatch[data-card="return-ticket"] { background-color: #173e68; }
-.traveler-card[data-card="regular-route"], .banner-swatch[data-card="regular-route"] { background-color: #1e4e9c; background-image: linear-gradient(to bottom, transparent 0 84%, #ffc76a 84% 100%); }
-.traveler-card[data-card="seasoned-traveler"], .banner-swatch[data-card="seasoned-traveler"] { background-color: #1f4d3a; background-image: linear-gradient(to bottom, transparent 0 86%, #f6edd8 86% 100%); }
-.traveler-card[data-card="right-on-the-map"], .banner-swatch[data-card="right-on-the-map"] { background-color: #7a2230; background-image: linear-gradient(to bottom, transparent 0 84%, #ffc76a 84% 100%); }
-.traveler-card[data-card="five-star-landing"], .banner-swatch[data-card="five-star-landing"] { background-color: #173e68; background-image: linear-gradient(to bottom, #ffc76a 0 20%, transparent 20% 100%); }
-.traveler-card[data-card="high-flyer"], .banner-swatch[data-card="high-flyer"] { background-color: #1e4e9c; background-image: linear-gradient(to bottom, transparent 0 86%, #f6edd8 86% 100%); }
-.traveler-card[data-card="worldly"], .banner-swatch[data-card="worldly"] { background-color: #7a2230; }
-.traveler-card[data-card="around-the-world"], .banner-swatch[data-card="around-the-world"] { background-color: #2b2f36; background-image: linear-gradient(to bottom, transparent 0 84%, #ffc76a 84% 100%); }
-.traveler-card[data-card="harvest"], .banner-swatch[data-card="harvest"] { background-color: #9a4d18; background-image: linear-gradient(to bottom, transparent 0 82%, #5d2c12 82% 100%); }
-.traveler-card[data-card="winter-post"], .banner-swatch[data-card="winter-post"] { background-color: #172b55; background-image: linear-gradient(to bottom, transparent 0 84%, #d6e9ff 84% 100%); }
+.traveler-card[data-card="open-field"], .banner-swatch[data-card="open-field"], .customize-strip[data-card="open-field"] { background-color: #1f4d3a; }
+.traveler-card[data-card="low-tide"], .banner-swatch[data-card="low-tide"], .customize-strip[data-card="low-tide"] { background-color: #1e4e9c; background-image: linear-gradient(to bottom, transparent 0 80%, #7a2230 80% 100%); }
+.traveler-card[data-card="true-navy"], .banner-swatch[data-card="true-navy"], .customize-strip[data-card="true-navy"] { background-color: #1e4e9c; }
+.traveler-card[data-card="return-ticket"], .banner-swatch[data-card="return-ticket"], .customize-strip[data-card="return-ticket"] { background-color: #173e68; }
+.traveler-card[data-card="regular-route"], .banner-swatch[data-card="regular-route"], .customize-strip[data-card="regular-route"] { background-color: #1e4e9c; background-image: linear-gradient(to bottom, transparent 0 84%, #ffc76a 84% 100%); }
+.traveler-card[data-card="seasoned-traveler"], .banner-swatch[data-card="seasoned-traveler"], .customize-strip[data-card="seasoned-traveler"] { background-color: #1f4d3a; background-image: linear-gradient(to bottom, transparent 0 86%, #f6edd8 86% 100%); }
+.traveler-card[data-card="right-on-the-map"], .banner-swatch[data-card="right-on-the-map"], .customize-strip[data-card="right-on-the-map"] { background-color: #7a2230; background-image: linear-gradient(to bottom, transparent 0 84%, #ffc76a 84% 100%); }
+.traveler-card[data-card="five-star-landing"], .banner-swatch[data-card="five-star-landing"], .customize-strip[data-card="five-star-landing"] { background-color: #173e68; background-image: linear-gradient(to bottom, #ffc76a 0 20%, transparent 20% 100%); }
+.traveler-card[data-card="high-flyer"], .banner-swatch[data-card="high-flyer"], .customize-strip[data-card="high-flyer"] { background-color: #1e4e9c; background-image: linear-gradient(to bottom, transparent 0 86%, #f6edd8 86% 100%); }
+.traveler-card[data-card="worldly"], .banner-swatch[data-card="worldly"], .customize-strip[data-card="worldly"] { background-color: #7a2230; }
+.traveler-card[data-card="around-the-world"], .banner-swatch[data-card="around-the-world"], .customize-strip[data-card="around-the-world"] { background-color: #2b2f36; background-image: linear-gradient(to bottom, transparent 0 84%, #ffc76a 84% 100%); }
+.traveler-card[data-card="harvest"], .banner-swatch[data-card="harvest"], .customize-strip[data-card="harvest"] { background-color: #9a4d18; background-image: linear-gradient(to bottom, transparent 0 82%, #5d2c12 82% 100%); }
+.traveler-card[data-card="winter-post"], .banner-swatch[data-card="winter-post"], .customize-strip[data-card="winter-post"] { background-color: #172b55; background-image: linear-gradient(to bottom, transparent 0 84%, #d6e9ff 84% 100%); }
 .banner-swatch { display: block; width: 100%; height: 34px; margin: -9px -6px 8px; border-radius: 4px 4px 0 0; }
 .traveler-identity { position: relative; z-index: 1; flex: 1; min-width: 0; }
 .traveler-card h2 { margin: 1px 0 0; overflow: hidden; color: #f6edd8; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; font-size: 30px; letter-spacing: .02em; line-height: 1; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
@@ -2120,13 +2120,12 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .account-panel[data-view="customize"] .seal-motifs small, .account-panel[data-view="customize"] .avatar-parts small { color: rgba(var(--rgb-muted),.72); }
 .account-panel[data-view="customize"] .customizer { gap: 0; overflow: hidden; }
 .account-panel[data-view="customize"] .customizer h2 { margin: 0 42px 8px 0; font-size: 19px; }
-.customize-strip { display: flex; align-items: center; gap: 9px; min-height: 56px; margin: 0 -8px 4px; padding: 7px 10px; border: 1px solid rgba(var(--rgb-line),.28); border-radius: 14px; background: linear-gradient(115deg,#102d4d,#0b213b); }
+.customize-strip { display: flex; align-items: center; gap: 9px; min-height: 56px; margin: 0 -8px 4px; padding: 7px 10px; border: 1px solid rgba(var(--rgb-line),.28); border-radius: 14px; }
 .customize-strip > span { display: grid; min-width: 0; gap: 2px; }
 .customize-strip strong,.customize-strip small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .customize-strip strong { color: var(--ink-hi); font-size: 13px; }
 .customize-strip small { color: var(--ink-body); font-size: 11px; }
 .customize-strip-seal { display: grid; flex: none; place-items: center; width: 40px; height: 40px; }
-.customize-strip-banner { flex: none; width: 42px; height: 29px; margin-left: auto; border-radius: 5px; }
 .customize-strip-ink { flex: 1; height: 32px; margin: 0; }
 .account-panel[data-view="customize"] .customize-kind-tabs { margin: 0 -8px 7px; }
 .account-panel[data-view="customize"] .customize-kind-tabs button { min-height: 39px; font-size: 11px; }

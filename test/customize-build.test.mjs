@@ -27,3 +27,14 @@ test('locked items remain disabled and the latest selection receives the check a
   // The Sketch line follows the saved seal disc (the draft just posted).
   assert.match(sheet, /syncDrawInk\(\{ avatar: draft \}, profile\.displayName\)/);
 });
+
+test('the strip is the banner: data-card resolves through bannerId and the clipped swatch is gone', () => {
+  assert.match(sheet, /<div class="customize-strip" data-card="\$\{escapeHtml\(bannerId\(loadout\.cardId\)\)\}">/);
+  assert.doesNotMatch(sheet, /customize-strip-banner/);
+  assert.doesNotMatch(sheet, /class="banner-swatch customize-strip/);
+});
+
+test('the loading strip keeps the seal circle and two text bars without a banner swatch', () => {
+  assert.match(sheet, /<div class="customize-strip" aria-hidden="true"><i><\/i><span><b><\/b><small><\/small><\/span><\/div>/);
+  assert.doesNotMatch(sheet, /customize-strip-banner/);
+});
