@@ -7,6 +7,10 @@ import { syncDrawInk } from '../game/draw-ink.js';
 
 const dailyPins = new Map();
 const progressionAwards = new Map();
+// The player's own profile, as last fetched. Session state only: a cold
+// start still fetches, and the customizer's saved loadout is applied here so
+// identity surfaces can paint it before any network answer arrives.
+let ownProfile = null;
 
 function sessionToken() {
   if (!ACCOUNTS_ENABLED || !isSignedIn()) return null;
@@ -180,8 +184,26 @@ export function removeFriend(friendId) {
 // Every own-profile load refreshes the seal colour the Sketch line reads.
 export async function progression() {
   const profile = await request('/v1/progression');
-  if (profile) syncDrawInk(profile.loadout, profile.displayName);
+  if (profile) {
+    ownProfile = profile;
+    syncDrawInk(profile.loadout, profile.displayName);
+  }
   return profile;
+}
+
+export function cachedOwnProfile() {
+  return ownProfile;
+}
+
+// The customizer knows the loadout it just saved; fold it into the cached
+// profile (when one has loaded) and mirror the seal exactly as progression()
+// does. Nothing is applied before a successful save, and nothing persists.
+export function applyOwnLoadout(loadout, displayName) {
+  if (!ownProfile) return null;
+  ownProfile.loadout = { ...(ownProfile.loadout || {}), ...(loadout || {}) };
+  if (displayName) ownProfile.displayName = displayName;
+  syncDrawInk(ownProfile.loadout, ownProfile.displayName);
+  return ownProfile;
 }
 
 export function friendProgression(friendId) {

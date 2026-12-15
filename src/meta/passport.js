@@ -16,7 +16,7 @@ import { playPackPlacement } from './pack-placement.js';
 import { focalObjectPosition } from '../core/focal.js';
 import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn } from '../account/session.js';
-import { listFriends, progression } from '../account/friends.js';
+import { cachedOwnProfile, listFriends, progression } from '../account/friends.js';
 import { bannerId } from '../account/banners.js';
 import { renderXpBar, rewardLabel } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
@@ -53,18 +53,24 @@ let passportBox;
 let passportEls;
 const PASSPORT_COVER_SEAL_SIZE = 68; // the cover emblem, same loadout rendering as the identity block used
 
+function paintHomeProgression(profile) {
+  if (!profile || !passportEls?.coverSeal) return;
+  passportEls.coverSeal.replaceChildren(renderAvatar(profile.loadout?.avatar, PASSPORT_COVER_SEAL_SIZE, { compact: true, name: profile.displayName, level: profile.level }));
+  const span = Math.max(1, Number(profile.levelSpan) || 1);
+  const into = Math.max(0, Number(profile.xpIntoLevel) || 0);
+  const percent = Math.min(100, (into / span) * 100);
+  passportEls.levelNum.textContent = profile.level;
+  passportEls.levelFill.style.width = `${percent}%`;
+  passportEls.levelXp.textContent = `${profile.xpToNext} XP to Level ${profile.level + 1}`;
+}
+
 function refreshHomeProgression() {
   if (!ACCOUNTS_ENABLED || !isSignedIn()) return;
-  progression().then((profile) => {
-    if (!profile || !passportEls?.coverSeal) return;
-    passportEls.coverSeal.replaceChildren(renderAvatar(profile.loadout?.avatar, PASSPORT_COVER_SEAL_SIZE, { compact: true, name: profile.displayName, level: profile.level }));
-    const span = Math.max(1, Number(profile.levelSpan) || 1);
-    const into = Math.max(0, Number(profile.xpIntoLevel) || 0);
-    const percent = Math.min(100, (into / span) * 100);
-    passportEls.levelNum.textContent = profile.level;
-    passportEls.levelFill.style.width = `${percent}%`;
-    passportEls.levelXp.textContent = `${profile.xpToNext} XP to Level ${profile.level + 1}`;
-  }).catch(() => {});
+  // The customizer already applied the saved loadout to the cached profile,
+  // so the seal the player sees on return is the new one on the first frame;
+  // the fetch behind it only reconciles level and XP.
+  paintHomeProgression(cachedOwnProfile());
+  progression().then(paintHomeProgression).catch(() => {});
 }
 
 export function syncPassport() {
@@ -739,6 +745,25 @@ async function renderPassportIdentity() {
       ppEls.record.innerHTML = loadingErrorHtml('your record');
       ppEls.achievements.innerHTML = loadingErrorHtml('achievements');
     }
+  }
+}
+
+// The customizer applies a saved loadout to the cached own profile before it
+// fires 'progression-loadout-change'. A loaded identity page updates its ID
+// card in place from that cache (no skeleton, no re-fetch wait); a page that
+// has never loaded does nothing and fetches normally when opened.
+async function applyCachedIdentityLoadout() {
+  if (!ppLoaded.identity) return;
+  const profile = cachedOwnProfile();
+  const card = ppEls?.identity?.querySelector('.pp-id-card');
+  if (!profile || !card) return;
+  card.dataset.card = bannerId(profile.loadout?.cardId);
+  const avatar = card.querySelector('.traveler-avatar');
+  if (avatar) avatar.replaceChildren(renderAvatar(profile.loadout?.avatar, 80, { name: profile.displayName, level: profile.level }));
+  const title = card.querySelector('.pp-id-title');
+  if (title) {
+    const sheet = await import('../account/sheet.js');
+    title.textContent = sheet.titleNameFor(profile.loadout);
   }
 }
 
@@ -1531,6 +1556,7 @@ export function initPassport(main) {
   // The account sheet routes own-profile entry points here after the fold
   // (Sean, 2026-12-06); an event keeps the import graph one-way.
   window.addEventListener('woe-open-passport', () => openPassport());
+  window.addEventListener('progression-loadout-change', applyCachedIdentityLoadout);
 
 
   passportEntry = document.createElement('button');

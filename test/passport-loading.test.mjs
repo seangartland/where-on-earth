@@ -57,6 +57,21 @@ test('account sheet never fakes an empty friends list on a failed fetch', () => 
   assert.match(sheet, /loadingErrorHtml\('friends'\)/);
 });
 
+test('the home cover paints the cached profile before the progression fetch', () => {
+  const fn = passport.slice(passport.indexOf('function refreshHomeProgression'), passport.indexOf('export function syncPassport'));
+  assert.match(fn, /paintHomeProgression\(cachedOwnProfile\(\)\)/);
+  assert.ok(fn.indexOf('cachedOwnProfile()') < fn.indexOf('progression()'), 'cache first, fetch behind it');
+});
+
+test('a loaded identity page updates its card in place on progression-loadout-change', () => {
+  assert.match(passport, /window\.addEventListener\('progression-loadout-change', applyCachedIdentityLoadout\)/);
+  const fn = passport.slice(passport.indexOf('async function applyCachedIdentityLoadout'), passport.indexOf('async function renderPassportFriends'));
+  assert.match(fn, /if \(!ppLoaded\.identity\) return;/);
+  assert.match(fn, /card\.dataset\.card = bannerId\(profile\.loadout\?\.cardId\)/);
+  assert.match(fn, /renderAvatar\(profile\.loadout\?\.avatar, 80/);
+  assert.match(fn, /title\.textContent = sheet\.titleNameFor\(profile\.loadout\)/);
+});
+
 test('skeleton reuses the profile shimmer in mail paper tones', () => {
   assert.match(css, /\.loading-skeleton i \{[^}]*var\(--mail-ink\)[^}]*var\(--mail-stamp\)[^}]*profile-loader-shimmer/);
 });

@@ -1,6 +1,7 @@
 import { accountApi } from './api.js';
 import { firstSignInMerge } from './sync.js';
 import { clearAccountSession, readAccountSession, saveAccountSession } from './session.js';
+import { applyOwnLoadout } from './friends.js';
 import { ACCOUNT_API } from '../core/config.js';
 import { avatarName, renderAvatar, sealConfig, SEAL_DISCS } from './avatar.js';
 import { bannerId } from './banners.js';
@@ -499,8 +500,10 @@ function renderCustomizer(profile) {
   const save = async () => {
     try {
       await friendApi('/v1/progression/loadout', { method: 'POST', body: { avatar: draft, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId } });
+      const savedLoadout = { avatar: { ...draft }, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId };
       syncDrawInk({ avatar: draft }, profile.displayName);
-      window.dispatchEvent(new CustomEvent('progression-loadout-change'));
+      applyOwnLoadout(savedLoadout, profile.displayName);
+      window.dispatchEvent(new CustomEvent('progression-loadout-change', { detail: { loadout: savedLoadout } }));
       return true;
     } catch (error) { status(error.code === 'UNOWNED_COSMETIC' ? 'That item is not unlocked.' : 'Could not save customization.', true); return false; }
   };

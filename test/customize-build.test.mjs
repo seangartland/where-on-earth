@@ -28,6 +28,17 @@ test('locked items remain disabled and the latest selection receives the check a
   assert.match(sheet, /syncDrawInk\(\{ avatar: draft \}, profile\.displayName\)/);
 });
 
+test('the save path applies the saved loadout before dispatching the change event', () => {
+  const save = sheet.slice(sheet.indexOf('const save = async () =>'), sheet.indexOf('const tileHtml'));
+  const post = save.indexOf("friendApi('/v1/progression/loadout'");
+  const apply = save.indexOf('applyOwnLoadout(savedLoadout, profile.displayName)');
+  const dispatch = save.indexOf("dispatchEvent(new CustomEvent('progression-loadout-change'");
+  assert.ok(post >= 0, 'the loadout POST is still the save');
+  assert.ok(apply > post, 'applyOwnLoadout runs only after the POST succeeds');
+  assert.ok(dispatch > apply, 'the event is dispatched after the cache is updated');
+  assert.match(save, /detail: \{ loadout: savedLoadout \}/);
+});
+
 test('the strip is the banner: data-card resolves through bannerId and the clipped swatch is gone', () => {
   assert.match(sheet, /<div class="customize-strip" data-card="\$\{escapeHtml\(bannerId\(loadout\.cardId\)\)\}">/);
   assert.doesNotMatch(sheet, /customize-strip-banner/);

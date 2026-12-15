@@ -9,7 +9,7 @@ const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'ut
 
 test('home progression renders its seal on the Passport cover and refreshes after saving', () => {
   assert.match(passport, /passportEls\.coverSeal\.replaceChildren\(renderAvatar\(profile\.loadout\?\.avatar, PASSPORT_COVER_SEAL_SIZE/);
-  assert.match(sheet, /window\.dispatchEvent\(new CustomEvent\('progression-loadout-change'\)\)/);
+  assert.match(sheet, /window\.dispatchEvent\(new CustomEvent\('progression-loadout-change', \{ detail: \{ loadout: savedLoadout \} \}\)\)/);
   assert.match(progression, /renderAvatar\(profile\.loadout\?\.avatar, sealSize/);
   assert.doesNotMatch(css, /\.home-id/);
   assert.match(css, /\.passport-seal \{[^}]*width: 68px; height: 68px;/s);
