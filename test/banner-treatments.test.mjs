@@ -5,7 +5,7 @@ import test from 'node:test';
 async function sources() {
   const [css, sheet] = await Promise.all([
     readFile(new URL('../src/styles/game.css', import.meta.url), 'utf8'),
-    readFile(new URL('../src/account/sheet.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/account/identity.js', import.meta.url), 'utf8'),
   ]);
   const bannerBlock = sheet.match(/Banners: \[(.*?)\],\n};/s)?.[1] || '';
   const ids = [...bannerBlock.matchAll(/\['([^']+)'/g)].map((match) => match[1]);

@@ -6,7 +6,7 @@ const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 
 
 test('the signed-in view has a link-another-device row that fetches a code', () => {
   assert.match(sheet, /<button class="text-button account-link-device" type="button">Link another device<\/button>/);
-  assert.match(sheet, /account-link-device'\)\?\.addEventListener\('click', async \(event\) => \{[\s\S]*?friendApi\('\/v1\/auth\/transfer-code', \{ method: 'POST' \}\)[\s\S]*?render\('link-device', result\)/);
+  assert.match(sheet, /account-link-device'\)\?\.addEventListener\('click', async \(event\) => \{[\s\S]*?sessionApi\('\/v1\/auth\/transfer-code', \{ method: 'POST' \}\)[\s\S]*?render\('link-device', result\)/);
 });
 
 test('the link-device view shows the code large with its expiry and instructions', () => {

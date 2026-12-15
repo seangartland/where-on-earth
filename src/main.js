@@ -82,7 +82,7 @@ import {
 } from './meta/passport-store.js';
 import {
   initPassportHome, initPassport, syncPassport, passportEntryFor, countryIndex, buildCountryIndex,
-  passportEntry, collectionsEntry, bindPostcard, postcardShareText, passportMysterySlot, openPassport, openPackPlacement,
+  passportEntry, collectionsEntry, bindPostcard, postcardShareText, passportMysterySlot, openPassport, openPassportFriends, openPackPlacement,
 } from './meta/passport.js';
 import { setExtentPostcards } from './meta/extent-postcards.js';
 import { setupDailySplit, refreshDailySplit } from './modes/daily-split.js';
@@ -557,12 +557,8 @@ settingsScreen.innerHTML = `
         </div>
       </fieldset>
       ${ACCOUNTS_ENABLED ? `<div class="settings-account">
-        <div><strong>Account</strong><small class="settings-account-detail">Save your progress</small></div>
+        <div><strong>Account &amp; settings</strong><small class="settings-account-detail">Save your progress</small></div>
         <button class="settings-account-action" type="button">Sign in</button>
-      </div>
-      <div class="settings-account settings-friends">
-        <div><strong>Friends</strong><small>Invite friends and compare Daily pins</small></div>
-        <button class="settings-account-action settings-friends-action" type="button">Open</button>
       </div>` : ''}
       <a class="settings-credits" href="./credits.html">Imagery credits</a>
       <button class="settings-danger" type="button">Reset all data</button>
@@ -592,7 +588,6 @@ const settingsEls = {
   account: settingsScreen.querySelector('.settings-account'),
   accountDetail: settingsScreen.querySelector('.settings-account-detail'),
   accountAction: settingsScreen.querySelector('.settings-account-action'),
-  friendsAction: settingsScreen.querySelector('.settings-friends-action'),
 };
 
 // Stats used to live as a pill in the Passport header; it moved into Settings
@@ -612,22 +607,13 @@ async function syncAccountSetting() {
 }
 
 // The account sheet is the way in for both states: signed out it runs the
-// sign-in flow, signed in it shows friends, invites and its own Sign out
-// button. The Settings row must never sign the player out directly, or the
-// friends UI has no path from the home screen (Sean, 2026-11-08).
+// sign-in flow, signed in it shows account & settings with its own Sign out
+// button. The Settings row must never sign the player out directly.
 settingsEls.accountAction?.addEventListener('click', async () => {
   const { openAccountSheet } = await import('./account/sheet.js');
   openAccountSheet(settingsEls.accountAction);
 });
 
-// A named Friends row, because an account sheet nobody can find might as
-// well not exist (Sean, 2026-11-08). Opens the same sheet, scrolled to the
-// friends section; signed out, the sheet runs sign-in first.
-settingsEls.friendsAction?.addEventListener('click', async () => {
-  const { openAccountSheet } = await import('./account/sheet.js');
-  await openAccountSheet(settingsEls.friendsAction);
-  document.querySelector('.account-friends')?.scrollIntoView({ block: 'nearest' });
-});
 window.addEventListener('account-session-change', syncAccountSetting);
 
 function syncRevealViewSetting() {
@@ -752,10 +738,6 @@ const passportHost = {
   tierOf,
   addAuditFlagButton,
   mountAuditBanner,
-  async openTravelerProfile(trigger) {
-    const { openProfileSheet } = await import('./account/sheet.js');
-    await openProfileSheet(trigger);
-  },
 };
 initPassportHome(passportHost);
 
@@ -1095,16 +1077,31 @@ window.__audio = audio; // test hook: context state, live whoosh
 if (ACCOUNTS_ENABLED) {
   setTimeout(async () => {
     // A Google sign-in round trip lands back here with a one-time code in
-    // the URL fragment; trade it for a session before the sync below runs.
+    // the URL fragment; trade it for a session before the routing below runs.
     const { consumeAuthReturn, isStandalonePwa } = await import('./account/sheet.js');
-    await consumeAuthReturn().catch(() => false);
+    const returnedFromAuth = await consumeAuthReturn().catch(() => false);
+    const authIntent = new URLSearchParams(location.search).get('return');
+    if (returnedFromAuth && authIntent) {
+      const clean = new URL(location.href);
+      clean.searchParams.delete('return');
+      history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
+    }
     const { isSignedIn } = await import('./account/session.js');
-    // A friend invite link lands here carrying a pending token. Open the
-    // account sheet so the invite is actually presented: signed in it shows
-    // the add-friend prompt, signed out it shows sign-in with invite copy.
-    // Nothing else opens the sheet on arrival, so without this the link
-    // silently drops the player on the home screen.
+    // A friend invite link lands here carrying a pending token. Friends live
+    // in the Passport now: signed in, open Passport Friends so the invite is
+    // presented; signed out, the account sheet runs sign-in first and returns
+    // to Passport Friends (the friends intent), never to a second friends home.
     if (window.getPendingFriendToken?.()) {
+      if (isSignedIn()) openPassportFriends();
+      else {
+        const { openAccountSheet } = await import('./account/sheet.js');
+        await openAccountSheet(null, { intent: 'friends' }).catch(() => {});
+      }
+    } else if (returnedFromAuth && authIntent === 'friends') {
+      openPassportFriends();
+    } else if (returnedFromAuth) {
+      // An account intent that left the page for Google lands back on the
+      // sheet's own account/settings view.
       const { openAccountSheet } = await import('./account/sheet.js');
       await openAccountSheet().catch(() => {});
     } else if (!isSignedIn() && isStandalonePwa() && localStorage.getItem(PWA_SIGNIN_PROMPT_SEEN_KEY) === null) {

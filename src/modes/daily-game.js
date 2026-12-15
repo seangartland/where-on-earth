@@ -380,7 +380,7 @@ async function syncFriendsToday(total) {
       const title = Object.assign(document.createElement('span'), { className: 'ft-title', textContent: identity ? avatarName(identity.loadout.titleId) : '' });
       const level = Object.assign(document.createElement('span'), { className: 'ft-level', textContent: identity ? `Lv ${identity.level}` : '' });
       copy.append(nm, title); identityButton.append(av, copy, level);
-      if (!entry.you) identityButton.addEventListener('click', async () => { const { openFriendProfile } = await import('../account/sheet.js'); openFriendProfile(entry.friendId, identityButton); });
+      if (!entry.you) identityButton.addEventListener('click', async () => { const { openFriendProfile } = await import('../social/friend-profile.js'); openFriendProfile(entry.friendId, identityButton); });
       else identityButton.disabled = true;
       const dl = Object.assign(document.createElement('span'), { className: 'ft-delta', textContent: entry.you ? '' : `${entry.total - total > 0 ? '+' : ''}${(entry.total - total).toLocaleString()}` });
       const sc = Object.assign(document.createElement('span'), { className: 'ft-score', textContent: entry.total.toLocaleString() });
@@ -420,8 +420,8 @@ function syncSignedOutNudge() {
   nudge.append(Object.assign(document.createElement('span'), { textContent: 'You played signed out, so these pins were not saved.' }));
   const addFriends = Object.assign(document.createElement('button'), { type: 'button', className: 'text-button', textContent: 'Add friends to compare guesses' });
   addFriends.addEventListener('click', async () => {
-    const { openAccountSheet } = await import('../account/sheet.js');
-    openAccountSheet(addFriends);
+    const { openFriendsHome } = await import('../social/friends-page.js');
+    openFriendsHome();
   });
   const dismiss = Object.assign(document.createElement('button'), { type: 'button', className: 'friend-nudge-dismiss', textContent: '×' });
   dismiss.setAttribute('aria-label', 'Dismiss account reminder');

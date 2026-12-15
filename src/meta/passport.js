@@ -16,10 +16,13 @@ import { playPackPlacement } from './pack-placement.js';
 import { focalObjectPosition } from '../core/focal.js';
 import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn } from '../account/session.js';
-import { cachedOwnProfile, listFriends, progression } from '../account/friends.js';
+import { cachedOwnProfile, progression } from '../account/friends.js';
 import { bannerId } from '../account/banners.js';
 import { renderXpBar, rewardLabel } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
+import { IDENTITY_CATALOG, identityCardHtml, mountIdentityCard, statGridHtml, titleNameFor } from '../account/identity.js';
+import { openCustomizer } from '../account/customize.js';
+import { refreshFriendsPage, renderFriendsPage } from '../social/friends-page.js';
 import { extentPostcardFor } from './extent-postcards.js';
 import { placeBestLine } from '../game/place-best.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
@@ -700,7 +703,7 @@ let achievementsState = { definitions: [], earned: new Map() };
 // What has actually loaded this session. A page with data in hand keeps it
 // up while a reopen refreshes behind it (no skeleton flash on revisit); a
 // page without paints its skeleton before any await (Sean, 2026-12-11).
-const ppLoaded = { identity: false, friends: false };
+const ppLoaded = { identity: false };
 
 async function renderPassportIdentity() {
   const box = ppEls?.identity;
@@ -721,19 +724,15 @@ async function renderPassportIdentity() {
   try {
     const profile = await progression();
     if (!profile) throw new Error('no profile');
-    const sheet = await import('../account/sheet.js');
-    identityCatalog = sheet.IDENTITY_CATALOG;
+    identityCatalog = IDENTITY_CATALOG;
     const earned = new Map((profile.achievements || []).map((item) => [item.id, item]));
     const definitions = profile.achievementDefinitions || [];
     const stats = profile.stats || {};
-    const statRows = [['Dailies played', stats.dailies], ['Average Daily score', stats.averageScore], ['Best Daily score', stats.bestScore], ['Bullseyes', stats.bullseyes], ['Postcards', stats.postcards], ['Best streak', stats.bestStreak], ['Countries visited', stats.countries]];
-    box.innerHTML = `<div class="traveler-card pp-id-card" data-card="${ppEsc(bannerId(profile.loadout?.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${Number(profile.level) || 1}</p><h2 class="pp-id-name"></h2><p class="traveler-title pp-id-title"></p></div><button class="account-customize" type="button">Customize</button></div>
+    box.innerHTML = `${identityCardHtml(profile, { className: 'pp-id-card', nameClass: 'pp-id-name', titleClass: 'pp-id-title', customize: true })}
     <div class="profile-xp">${renderXpBar(profile, { compact: true, seal: false })}</div>`;
-    ppEls.record.innerHTML = `<p class="pp-page-eyebrow">Your travel record</p><div class="traveler-stats pp-stats">${statRows.map(([label, value]) => `<div><strong>${Number(value || 0).toLocaleString()}</strong><span>${label}</span></div>`).join('')}</div>`;
-    box.querySelector('.pp-id-name').textContent = profile.displayName || '';
-    box.querySelector('.pp-id-title').textContent = sheet.titleNameFor(profile.loadout);
-    box.querySelector('.traveler-avatar').append(renderAvatar(profile.loadout?.avatar, 80, { name: profile.displayName, level: profile.level }));
-    box.querySelector('.account-customize')?.addEventListener('click', (event) => sheet.openCustomizerSheet(event.currentTarget));
+    ppEls.record.innerHTML = `<p class="pp-page-eyebrow">Your travel record</p><div class="traveler-stats pp-stats">${statGridHtml(stats)}</div>`;
+    mountIdentityCard(box.querySelector('.pp-id-card'), profile, { avatarSize: 80 });
+    box.querySelector('.account-customize')?.addEventListener('click', (event) => openCustomizer(event.currentTarget));
     renderAchievementsPage(definitions, earned);
     ppEls.edgeAchievements.textContent = `${earned.size.toLocaleString()} / ${definitions.length.toLocaleString()}`;
     ppLoaded.identity = true;
@@ -761,46 +760,13 @@ async function applyCachedIdentityLoadout() {
   const avatar = card.querySelector('.traveler-avatar');
   if (avatar) avatar.replaceChildren(renderAvatar(profile.loadout?.avatar, 80, { name: profile.displayName, level: profile.level }));
   const title = card.querySelector('.pp-id-title');
-  if (title) {
-    const sheet = await import('../account/sheet.js');
-    title.textContent = sheet.titleNameFor(profile.loadout);
-  }
+  if (title) title.textContent = titleNameFor(profile.loadout);
 }
 
 async function renderPassportFriends() {
   const box = ppEls?.friends;
   if (!box) return;
-  if (!ACCOUNTS_ENABLED || !isSignedIn()) {
-    ppLoaded.friends = false;
-    box.innerHTML = '<p class="loading-error">Sign in to see this page of your passport.</p>';
-    ppEls.edgeFriends.textContent = knownCount(null);
-    return;
-  }
-  if (!ppLoaded.friends) box.innerHTML = loadingSkeletonHtml('friends');
-  try {
-    const data = await listFriends();
-    if (!data || !Array.isArray(data.friends)) throw new Error('no friends data');
-    const friends = data.friends;
-    const sheet = await import('../account/sheet.js');
-    box.innerHTML = `<section class="traveler-friends pp-friends"><div class="traveler-section-head"><h3>Friends</h3><span>${friends.length}</span></div><ul class="friends-page-list">${friends.length ? friends.map((friend) => `<li class="friend-page-item" data-friend-id="${ppEsc(friend.friendId)}"><button class="friend-page-row traveler-card" data-card="${ppEsc(bannerId(friend.loadout?.cardId))}" type="button"><span class="friend-page-seal"></span><span class="traveler-identity"><strong class="pp-friend-name"></strong><span class="pp-friend-title"></span></span><b>Level ${Number(friend.level) || 1}</b></button></li>`).join('') : '<li class="account-friends-empty">No friends yet. Invite someone to compare Daily pins.</li>'}</ul><button class="text-button pp-add-friends" type="button">Add friends</button></section>`;
-    box.querySelectorAll('.friend-page-item').forEach((item) => {
-      const friend = friends.find((entry) => entry.friendId === item.dataset.friendId);
-      if (!friend) return;
-      const row = item.querySelector('.friend-page-row');
-      row.querySelector('.friend-page-seal')?.append(renderAvatar(friend.loadout?.avatar, 42, { compact: true, name: friend.displayName, level: friend.level }));
-      row.querySelector('.pp-friend-name').textContent = friend.displayName || '';
-      row.querySelector('.pp-friend-title').textContent = sheet.titleNameFor(friend.loadout);
-      row.addEventListener('click', () => sheet.openFriendProfile(friend.friendId, row));
-    });
-    box.querySelector('.pp-add-friends')?.addEventListener('click', (event) => sheet.openFriendsSheet(event.currentTarget));
-    ppEls.edgeFriends.textContent = knownCount(friends.length);
-    ppLoaded.friends = true;
-  } catch {
-    // A swallowed failure here is what left Sean's cover reading Friends 0
-    // (2026-12-11): the edge was hardcoded 0 and nothing ever replaced it.
-    // Now the count stays a dash until a fetch actually lands.
-    if (!ppLoaded.friends) { box.innerHTML = loadingErrorHtml('friends'); ppEls.edgeFriends.textContent = knownCount(null); }
-  }
+  await renderFriendsPage(box, { edge: ppEls.edgeFriends });
 }
 
 // ---------------------------------------------------------------------------
@@ -847,8 +813,7 @@ async function openAchievementModal(id) {
   }
   amEls.unlocksWrap.hidden = !view.showUnlocks;
   if (view.showUnlocks) {
-    const sheet = identityCatalog ? null : await import('../account/sheet.js');
-    amEls.unlocks.textContent = rewardLabel(def.reward, identityCatalog || sheet.IDENTITY_CATALOG);
+    amEls.unlocks.textContent = rewardLabel(def.reward, identityCatalog || IDENTITY_CATALOG);
   }
   amEls.earnedWrap.hidden = !view.showEarned;
   if (view.showEarned) amEls.earnedDate.textContent = ppDateLabel(view.earnedAt);
@@ -896,6 +861,14 @@ export function openPassport(returnTo = passportReturn, held = null) {
   window.__canGuess = false;
   openPassportPage('cover', false);
   ppEls.close.focus();
+}
+
+// The one friends destination: the Passport opened straight onto its Friends
+// page. Used by friends intents from the settings-adjacent flows, results,
+// the Daily Sketch invite, and after sign-in gates return.
+export function openPassportFriends() {
+  openPassport();
+  openPassportPage('friends');
 }
 
 // The tier an upgraded card held before its pack round: the highest tier
@@ -1556,6 +1529,18 @@ export function initPassport(main) {
   // The account sheet routes own-profile entry points here after the fold
   // (Sean, 2026-12-06); an event keeps the import graph one-way.
   window.addEventListener('woe-open-passport', () => openPassport());
+  // Friends intents land on the Passport's Friends page; sign-in gates and
+  // other modules route through this event instead of importing passport.js.
+  window.addEventListener('woe-open-passport-friends', () => openPassportFriends());
+  // A friend removed from the shared detail refreshes the list and edge
+  // count in place, and a sign-in from the Friends page's auth gate repaints
+  // the pages it gated.
+  window.addEventListener('friends-list-change', () => { if (!passportScreen.hidden) refreshFriendsPage(); });
+  window.addEventListener('account-session-change', () => {
+    if (passportScreen.hidden) return;
+    renderPassportIdentity();
+    renderPassportFriends();
+  });
   window.addEventListener('progression-loadout-change', applyCachedIdentityLoadout);
 
 

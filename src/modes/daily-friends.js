@@ -169,9 +169,8 @@ function mountStrip(v, showNudge = false) {
     nudge.className = 'friend-nudge';
     const addFriend = Object.assign(document.createElement('button'), { type: 'button', className: 'text-button', textContent: 'Add a friend' });
     addFriend.addEventListener('click', async () => {
-      const { openAccountSheet } = await import('../account/sheet.js');
-      await openAccountSheet(addFriend);
-      document.querySelector('.account-friends')?.scrollIntoView({ block: 'nearest' });
+      const { openFriendsHome } = await import('../social/friends-page.js');
+      await openFriendsHome();
     });
     const dismiss = Object.assign(document.createElement('button'), { type: 'button', className: 'friend-nudge-dismiss', textContent: '×' });
     dismiss.setAttribute('aria-label', 'Dismiss friend reminder');

@@ -304,11 +304,11 @@ test('one seal palette: at least ten distinct discs, the originals intact, share
   assert.deepEqual([...WORKER_DISCS], Object.keys(SEAL_DISC_COLORS));
   for (const disc of Object.keys(SEAL_DISC_COLORS)) assert.equal(validateSeal({ disc }, new Set())?.disc, disc);
   // No second copy of the hex list anywhere it used to live.
-  for (const path of ['../src/account/avatar.js', '../account-worker/src/progression.js', '../src/game/draw-ink.js', '../src/account/sheet.js']) {
+  for (const path of ['../src/account/avatar.js', '../account-worker/src/progression.js', '../src/game/draw-ink.js', '../src/account/identity.js', '../src/account/customize.js']) {
     assert.doesNotMatch(source(path), /#FF4D8D|#22C7D6|#1e4e9c/i, path);
   }
   assert.match(source('../account-worker/src/progression.js'), /from '\.\.\/\.\.\/src\/account\/seal-palette\.js'/);
-  assert.match(source('../src/account/sheet.js'), /Disc: Object\.keys\(SEAL_DISCS\)\.map\(/);
+  assert.match(source('../src/account/identity.js'), /Disc: Object\.keys\(SEAL_DISCS\)\.map\(/);
 });
 
 test('migration: non-default disc wins, else non-pink ink becomes its disc, else a stable bright default; an explicit pick stays', () => {
@@ -363,9 +363,11 @@ test('one contrast helper serves chips, globe seal tags, and seal initials', () 
 });
 
 test('no ink option remains in Customize', () => {
-  const sheet = source('../src/account/sheet.js');
-  assert.doesNotMatch(sheet, /Outline: \[|kind === 'Outline'|'Outline'\]|>Ink<|outline-swatch|DRAW_INKS|isOutlineOwned/);
-  assert.match(sheet, /\['Seal', 'Titles', 'Banners'\]\.map/);
+  const identity = source('../src/account/identity.js');
+  const customize = source('../src/account/customize.js');
+  assert.doesNotMatch(identity, /Outline: \[|kind === 'Outline'|'Outline'\]|>Ink<|outline-swatch|DRAW_INKS|isOutlineOwned/);
+  assert.doesNotMatch(customize, /Outline: \[|kind === 'Outline'|'Outline'\]|>Ink<|outline-swatch|DRAW_INKS|isOutlineOwned/);
+  assert.match(customize, /\['Seal', 'Titles', 'Banners'\]\.map/);
   assert.doesNotMatch(source('../src/game/draw-ink.js'), /DRAW_INKS|isOutlineOwned|outlineId/);
 });
 

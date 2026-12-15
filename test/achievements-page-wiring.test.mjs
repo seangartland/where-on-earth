@@ -4,6 +4,7 @@ import test from 'node:test';
 
 const passport = readFileSync(new URL('../src/meta/passport.js', import.meta.url), 'utf8');
 const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 'utf8');
+const identity = readFileSync(new URL('../src/account/identity.js', import.meta.url), 'utf8');
 
 test('the cover has a fourth page edge that opens the Achievements page', () => {
   const edgeButtons = [...passport.matchAll(/data-pp-open="(\w+)"/g)].map((match) => match[1]);
@@ -32,12 +33,12 @@ test('the achievement cabinet is gone from the account sheet along with its only
 });
 
 test('IDENTITY_CATALOG is exported so the Achievements modal can build the Unlocks chip', () => {
-  assert.match(sheet, /export const IDENTITY_CATALOG = \{/);
+  assert.match(identity, /export const IDENTITY_CATALOG = \{/);
 });
 
 test('no em dashes anywhere in the new achievement surfaces', () => {
   const badges = readFileSync(new URL('../src/meta/achievement-badges.mjs', import.meta.url), 'utf8');
-  for (const [name, source] of [['passport.js', passport], ['sheet.js', sheet], ['achievement-badges.mjs', badges]]) {
+  for (const [name, source] of [['passport.js', passport], ['sheet.js', sheet], ['identity.js', identity], ['achievement-badges.mjs', badges]]) {
     assert.doesNotMatch(source, /—/, `${name} has no em dashes`);
   }
 });

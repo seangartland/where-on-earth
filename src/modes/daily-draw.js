@@ -343,6 +343,6 @@ export async function openDailySketch({ date, targets }) {
       total: friend.total,
       rounds: [...(friend.rounds || [])].sort((a, b) => a.slot - b.slot),
     }),
-    onInvite: () => import('../account/sheet.js').then(({ openAccountSheet }) => openAccountSheet()).catch(() => {}),
+    onInvite: () => import('../social/friends-page.js').then(({ openFriendsHome }) => openFriendsHome()).catch(() => {}),
   });
 }

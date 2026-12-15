@@ -5,7 +5,7 @@ import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../src/core/l
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const passport = read('../src/meta/passport.js');
-const sheet = read('../src/account/sheet.js');
+const friendsPage = read('../src/social/friends-page.js');
 const css = read('../src/styles/game.css');
 
 test('skeleton carries aria-live Loading copy and hidden shapes', () => {
@@ -35,11 +35,11 @@ test('no Passport page container ships blank and no edge count is a hardcoded 0'
 
 test('friends fetch in parallel with identity, skeleton before the await, failure is not 0', () => {
   assert.match(passport, /renderPassportIdentity\(\);\s*\n\s*renderPassportFriends\(\);/);
-  const friends = passport.slice(passport.indexOf('async function renderPassportFriends'), passport.indexOf('// Achievements: its own'));
-  assert.ok(friends.indexOf("loadingSkeletonHtml('friends')") < friends.indexOf('await listFriends()'));
-  assert.match(friends, /loadingErrorHtml\('friends'\)/);
-  assert.match(friends, /knownCount\(null\)/);
-  assert.doesNotMatch(friends, /catch \{ box\.innerHTML = ''; \}/);
+  const renderFriends = friendsPage.slice(friendsPage.indexOf('export async function renderFriendsPage'));
+  assert.ok(renderFriends.indexOf("loadingSkeletonHtml('friends')") < renderFriends.indexOf('await listFriends()'));
+  assert.match(friendsPage, /loadingErrorHtml\('friends'\)/);
+  assert.match(friendsPage, /knownCount\(null\)/);
+  assert.doesNotMatch(friendsPage, /catch \{ box\.innerHTML = ''; \}/);
   // identity no longer gates friends behind its own early return
   const identity = passport.slice(passport.indexOf('async function renderPassportIdentity'), passport.indexOf('async function renderPassportFriends'));
   assert.doesNotMatch(identity, /renderPassportFriends\(\)/);
@@ -47,14 +47,14 @@ test('friends fetch in parallel with identity, skeleton before the await, failur
 
 test('loaded pages stay up on revisit: skeletons only when nothing is in hand', () => {
   assert.match(passport, /if \(!ppLoaded\.identity\) \{/);
-  assert.match(passport, /if \(!ppLoaded\.friends\) box\.innerHTML = loadingSkeletonHtml/);
+  assert.match(friendsPage, /if \(!loaded\) box\.innerHTML = loadingSkeletonHtml/);
 });
 
-test('account sheet never fakes an empty friends list on a failed fetch', () => {
-  assert.doesNotMatch(sheet, /friendsState = \{ me: \{\}, friends: \[\] \}/);
-  assert.doesNotMatch(sheet, /friendsState = \{ me: \{ displayName: '', sharePins: true \}, friends: \[\] \}/);
-  assert.match(sheet, /loadingSkeletonHtml\('friends'\)/);
-  assert.match(sheet, /loadingErrorHtml\('friends'\)/);
+test('the friends page never fakes an empty friends list on a failed fetch', () => {
+  assert.doesNotMatch(friendsPage, /state = \{ me: \{\}, friends: \[\] \}/);
+  assert.doesNotMatch(friendsPage, /state = \{ me: \{ displayName: '', sharePins: true \}, friends: \[\] \}/);
+  assert.match(friendsPage, /loadingSkeletonHtml\('friends'\)/);
+  assert.match(friendsPage, /loadingErrorHtml\('friends'\)/);
 });
 
 test('the home cover paints the cached profile before the progression fetch', () => {
@@ -69,7 +69,7 @@ test('a loaded identity page updates its card in place on progression-loadout-ch
   assert.match(fn, /if \(!ppLoaded\.identity\) return;/);
   assert.match(fn, /card\.dataset\.card = bannerId\(profile\.loadout\?\.cardId\)/);
   assert.match(fn, /renderAvatar\(profile\.loadout\?\.avatar, 80/);
-  assert.match(fn, /title\.textContent = sheet\.titleNameFor\(profile\.loadout\)/);
+  assert.match(fn, /title\.textContent = titleNameFor\(profile\.loadout\)/);
 });
 
 test('skeleton reuses the profile shimmer in mail paper tones', () => {

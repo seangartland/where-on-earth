@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const passport = readFileSync(new URL('../src/meta/passport.js', import.meta.url), 'utf8');
-const sheet = readFileSync(new URL('../src/account/sheet.js', import.meta.url), 'utf8');
+const customize = readFileSync(new URL('../src/account/customize.js', import.meta.url), 'utf8');
 const progression = readFileSync(new URL('../src/account/progression-view.mjs', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
 
 test('home progression renders its seal on the Passport cover and refreshes after saving', () => {
   assert.match(passport, /passportEls\.coverSeal\.replaceChildren\(renderAvatar\(profile\.loadout\?\.avatar, PASSPORT_COVER_SEAL_SIZE/);
-  assert.match(sheet, /window\.dispatchEvent\(new CustomEvent\('progression-loadout-change', \{ detail: \{ loadout: savedLoadout \} \}\)\)/);
+  assert.match(customize, /window\.dispatchEvent\(new CustomEvent\('progression-loadout-change', \{ detail: \{ loadout: savedLoadout \} \}\)\)/);
   assert.match(progression, /renderAvatar\(profile\.loadout\?\.avatar, sealSize/);
   assert.doesNotMatch(css, /\.home-id/);
   assert.match(css, /\.passport-seal \{[^}]*width: 68px; height: 68px;/s);
