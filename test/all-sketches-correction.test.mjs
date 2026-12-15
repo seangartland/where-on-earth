@@ -123,7 +123,8 @@ test('one camera owner per results transition', () => {
   // The all-view cancels any running sequence before its single frame.
   assert.match(all, /cancelDrawRevealSequence\(\);\s*const plan = solveDrawingsRevealPlan\(/);
   assert.match(all, /host\.frameRevealCap\(assetCapToGlobeCap\(plan\.cap\), strip\);/);
-  assert.match(all, /const strip = resultsStrip\(\);/);
+  // Results chrome while results are up; the reveal keeps its own strip.
+  assert.match(all, /const strip = ui\.results\.hidden \? undefined : resultsStrip\(\);/);
   assert.match(body(mode, 'function resultsStrip('), /host\.safeStrip\(ui\.resultRounds, ui\.resultCard\)/);
   assert.match(body(mode, 'function frameDrawingReveal('), /frameCap: \(cap, arrived\) => host\.frameRevealCap\(cap, strip, arrived\)/);
 });
@@ -195,6 +196,36 @@ test('highlight layers: selected bright and painted last, the rest quiet, each i
   assert.ok(!ana.some((layer) => layer.key === 'cy'), 'a round without points paints nothing');
 });
 
+// --- The painted window is the six-inline chip window (Sean, 2026-12-14) ----
+
+const playerEntry = (score) => ({ you: true, score, displayName: 'You', seal: { initials: 'Y' }, points: [[12, 42]], ink: '#FF4D8D' });
+const friendEntry = (id, score) => ({ friendId: id, displayName: id.toUpperCase(), score, seal: { initials: id[0] }, points: [[13, 43]], ink: SEAL_DISC_COLORS.lime });
+const ROUND_OF_EIGHT = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, index) => friendEntry(id, 900 - index * 10));
+
+test('eight played people paint at most six layers, counting You', () => {
+  const people = [playerEntry(100), ...ROUND_OF_EIGHT];
+  const layers = roundDrawingLayers(people, null, 'SG');
+  assert.equal(layers.length, 6);
+  assert.deepEqual(layers.map((layer) => layer.key), ['a', 'b', 'c', 'd', 'e', 'you']);
+  assert.deepEqual(layers.filter((layer) => layer.selected).map((layer) => layer.key), ['you']);
+  // A shorter round is not capped.
+  assert.equal(roundDrawingLayers([playerEntry(100), ...ROUND_OF_EIGHT.slice(0, 3)], null).length, 4);
+});
+
+test('selecting a friend ranked seventh paints their layer, keeps You, and keeps the cap at six', () => {
+  const people = [playerEntry(100), ...ROUND_OF_EIGHT];
+  const layers = roundDrawingLayers(people, 'g', 'SG');
+  assert.equal(layers.length, 6);
+  assert.deepEqual(layers.map((layer) => layer.key).sort(), ['a', 'b', 'c', 'd', 'g', 'you']);
+  assert.equal(layers.at(-1).key, 'g', 'the pinned selection paints last, bright');
+  assert.equal(layers.at(-1).selected, true);
+  assert.ok(!layers.some((layer) => layer.key === 'e'), 'the lowest-ranked unpinned window member makes room');
+  // An in-window pick leaves the same six painted.
+  assert.deepEqual(roundDrawingLayers(people, 'b', 'SG').map((layer) => layer.key).sort(), ['a', 'b', 'c', 'd', 'e', 'you']);
+  // Back to You is the plain window again.
+  assert.deepEqual(roundDrawingLayers(people, null, 'SG').map((layer) => layer.key), ['a', 'b', 'c', 'd', 'e', 'you']);
+});
+
 test('async race: rounds that arrive after destroy() never paint into the next round', async () => {
   const pending = [];
   const { widget, painted } = mountAll({
@@ -241,6 +272,22 @@ test('late friend rounds join quietly without moving the camera while a friend i
   for (const resolve of pending) resolve();
   await settle();
   assert.deepEqual(painted.at(-1), { ids: ['you', 'ana', 'ben'], selectedFriendId: 'ana', reframe: false });
+});
+
+test('the reveal mount loads everyone at once without moving the camera; a chip tap then reframes', async () => {
+  globalThis.document = fakeDocument();
+  const host = document.createElement('div');
+  const painted = [];
+  const widget = mountDrawFriendChips({
+    host, date: '2026-12-14', slot: 0, targetId: 'country:Italy', ownInk: '#FF4D8D', reframeOnLoad: false,
+    ownRound: { total: 700, points: [[12, 42]] }, friends: [friend('ana', 'Ana', 900, 'lime'), friend('ben', 'Ben', 500, 'cyan')],
+    fetchRound: roundFor(),
+    renderAll: (people, selectedFriendId, reframe) => painted.push({ ids: people.map((person) => (person.you ? 'you' : person.friendId)), selectedFriendId, reframe }),
+  });
+  await settle();
+  assert.deepEqual(painted.at(-1), { ids: ['you', 'ana', 'ben'], selectedFriendId: null, reframe: false }, 'all paint at mount, camera untouched');
+  await chipNamed(widget.element, 'Ana').listeners.click();
+  assert.deepEqual(painted.at(-1), { ids: ['you', 'ana', 'ben'], selectedFriendId: 'ana', reframe: true }, 'a chip tap reframes');
 });
 
 test('draw-mode drops friend summaries for a round the player already left', () => {

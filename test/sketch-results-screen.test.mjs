@@ -319,6 +319,20 @@ test('results open on the last round played and paint through the shared helpers
   assert.equal(body(modeSource, 'function reveal(').match(/finishDrawReveal\(target, stroke, score\)/g).length, 2);
 });
 
+test('the reveal and the results both paint all drawings; only the reveal skips the mount reframe', () => {
+  const mount = body(modeSource, 'function mountRoundFriends(');
+  assert.match(mount, /renderAll: \(people, selectedFriendId, reframe\) => renderAllRoundDrawings\(entry, people, selectedFriendId, reframe\)/);
+  assert.match(mount, /ownInk: drawInkColor\(\)/);
+  assert.match(mount, /\.\.\.\(resultsCard\s*\? \{ ranked: true, sheetHost: ui\.results, targetName: entry\.target\?\.name \}\s*: \{ reframeOnLoad: false \}\)/);
+  // The live reveal is the mount without the results card; the results mount keeps it.
+  assert.match(body(modeSource, 'function finishDrawReveal('), /mountRoundFriends\(entry\)/);
+  assert.match(body(modeSource, 'function showResultRound('), /mountRoundFriends\(entry, true\)/);
+  // One shared load path for both screens, and only the mount paint can skip the reframe.
+  const friendsSource = readFileSync(new URL('../src/modes/daily-draw-friends.js', import.meta.url), 'utf8');
+  assert.match(friendsSource, /if \(!renderAll \|\| !rows\.length\) return;/);
+  assert.match(friendsSource, /paintAll\(reframeOnLoad && !selection\.selectedFriendId && loadingId === null\)/);
+});
+
 test('the separate round viewer is retired: no list-to-viewer screen, no Back to results', () => {
   assert.doesNotMatch(modeSource, /openRoundViewer|closeRoundViewer|viewingSlot|Back to results|draw-result-round"/);
   assert.doesNotMatch(interactionSource, /beginDrawReview/);

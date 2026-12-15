@@ -130,14 +130,27 @@ export function chipStripLayout(ranked, inline = RESULT_CHIPS_INLINE) {
   return { inline: shown, more: ranked.filter((row) => !shown.includes(row)) };
 }
 
-// The results globe shows every drawing of the round at once (Sean,
-// 2026-12-10): the selected person (You by default) bright, the rest quiet,
-// each in their seal colour with their seal tag. Pure: `people` are the own
-// entry ({ you: true }) and each loaded friend; the selected layer is last so
-// it paints on top of the quiet ones.
+// The reveal and results globes show every drawing of the round at once
+// (Sean, 2026-12-10), capped at the six-inline chip window (Sean,
+// 2026-12-14): the painted set is the chip window, so it reuses the strip's
+// rank order and its You-always-in rule instead of a second window rule. A
+// selected friend outside the window is pinned in place of the window's
+// lowest-ranked person who is not You, so their drawing paints from the
+// "+N more" sheet while You stays in and the cap stays six. Pure: `people`
+// are the own entry ({ you: true }) and each loaded friend in rank order;
+// the selected layer is last so it paints on top of the quiet ones.
 export function roundDrawingLayers(people, selectedFriendId = null, ownInitials = null) {
-  return people
-    .filter((person) => person.points?.length && person.ink)
+  const drawable = people.filter((person) => person.points?.length && person.ink);
+  const own = drawable.find((person) => person.you) || null;
+  const ranked = own ? rankedRoundChips(drawable.filter((person) => !person.you), own) : [...drawable];
+  const window = [...chipStripLayout(ranked, RESULT_CHIPS_INLINE).inline];
+  const selected = drawable.find((person) => !person.you && person.friendId === selectedFriendId);
+  if (selected && !window.includes(selected)) {
+    const drop = window.map((person) => !person.you).lastIndexOf(true);
+    if (drop >= 0) window[drop] = selected; else window.push(selected);
+  }
+  return drawable
+    .filter((person) => window.includes(person))
     .map((person) => ({
       key: person.you ? 'you' : person.friendId,
       points: person.points,
@@ -154,10 +167,13 @@ export function roundDrawingLayers(people, selectedFriendId = null, ownInitials 
 // The live reveal mounts it plain (own chip first). The results screen
 // passes `ranked` with inks: You ranked in place, each chip in its seal
 // colour, and a "+N more" sheet (appended to `sheetHost`) past six chips.
-// With `renderAll` (results only) every played friend's round is fetched at
-// mount and painted with yours; a chip then only changes the highlight.
-// destroy() cancels: nothing fetched for this round paints after it.
-export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderAll, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, sheetHost = null, targetName = '' }) {
+// With `renderAll` (the live reveal and the results screen) every played
+// friend's round is fetched at mount and painted with yours; a chip then
+// only changes the highlight. `reframeOnLoad` false paints the mount-time
+// arrivals without moving the camera (the reveal has just framed truth and
+// your drawing); chip taps still reframe. destroy() cancels: nothing fetched
+// for this round paints after it.
+export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderAll, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, sheetHost = null, targetName = '', reframeOnLoad = true }) {
   const selection = createDrawFriendSelection();
   const strip = document.createElement('section');
   strip.className = 'draw-friends';
@@ -218,10 +234,11 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   const paintAll = (reframe = true) => renderAll?.(people(), selection.selectedFriendId, reframe);
 
   // Every friend who drew this round's target, fetched once. The camera
-  // moves only when the all-view (You selected) gains drawings; with a
-  // friend selected the late arrivals just appear, quiet.
+  // moves only when the all-view (You selected) gains drawings, and only if
+  // this mount reframes on load; with a friend selected the late arrivals
+  // just appear, quiet.
   const loadAll = async () => {
-    if (!ranked || !renderAll || !rows.length) return;
+    if (!renderAll || !rows.length) return;
     const settled = await Promise.all(rows.map(async (row) => [row, await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId).catch(() => null)]));
     if (destroyed) return;
     let added = 0;
@@ -229,7 +246,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
       if (!response || !friendRoundMatchesTarget(response, targetId) || loaded.has(row.friendId)) continue;
       loaded.set(row.friendId, response); added++;
     }
-    if (added) paintAll(!selection.selectedFriendId && loadingId === null);
+    if (added) paintAll(reframeOnLoad && !selection.selectedFriendId && loadingId === null);
   };
   const isOn = (row) => (row.you ? !selection.selectedFriendId : selection.selectedFriendId === row.friendId);
   const chipFor = (row) => button(row, isOn(row), () => (row.you ? pickOwn() : pick(row)), !row.you && loadingId === row.friendId, inkOf(row));

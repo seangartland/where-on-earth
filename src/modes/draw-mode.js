@@ -132,18 +132,21 @@ function renderRoundDrawing(targetRef, points, ink = null) {
 // below the slim header) and above the card, from their real rects.
 function resultsStrip() { return host.safeStrip(ui.resultRounds, ui.resultCard); }
 
-// The results globe: every drawing of the round, the selected person bright
-// (You by default). One camera owner per transition: a friend selected, or
-// your drawing alone, frames truth plus that drawing through the antipodal
-// sequence; the all-view cancels any running sequence and frames the N-cap
-// plan (all drawings when one hemisphere holds them, else truth-centred
-// plus the drawings that fit). `reframe` false repaints only.
+// The reveal and results globe: every drawing of the round (capped by
+// roundDrawingLayers), the selected person bright (You by default). One
+// camera owner per transition: a friend selected, or your drawing alone,
+// frames truth plus that drawing through the antipodal sequence; the
+// all-view cancels any running sequence and frames the N-cap plan (all
+// drawings when one hemisphere holds them, else truth-centred plus the
+// drawings that fit). `reframe` false repaints only. The strip is the
+// results chrome only while the results screen is up; on the live reveal the
+// default reveal strip stays in charge.
 function renderAllRoundDrawings(entry, people, selectedFriendId = null, reframe = true) {
   const layers = roundDrawingLayers(people, selectedFriendId, ownDrawSealInitials())
     .map((layer) => ({ ...layer, vectors: layer.points.map(lonLatToGlobeVector) }));
   renderStoredDrawPaths(layers);
   if (!reframe || !layers.length) return;
-  const strip = resultsStrip();
+  const strip = ui.results.hidden ? undefined : resultsStrip();
   const selected = layers.find((layer) => layer.selected);
   if (selected && (selectedFriendId || layers.length === 1)) {
     frameDrawingReveal(entry.target, selected.vectors, undefined, strip);
@@ -178,6 +181,9 @@ function renderTotalsSummary(sessionLike) {
 // card alike. `entry` is a results entry: the own chip shows its stored
 // points, a friend chip fetches and swaps theirs in. On the results card
 // the chips are ranked and inked, and the card names whose drawing it is.
+// Both screens paint every drawing at once; the reveal mount alone paints
+// the arrivals without moving the camera, because its sequence has just
+// framed truth and the player's drawing.
 function mountRoundFriends(entry, resultsCard = false) {
   roundFriendsWidget?.destroy();
   roundFriendsWidget = null;
@@ -196,10 +202,13 @@ function mountRoundFriends(entry, resultsCard = false) {
       ownRound,
       friends: friends || [],
       renderDrawing: (points, _round, ink) => renderRoundDrawing(entry.target, points, ink),
-      renderAll: resultsCard ? (people, selectedFriendId, reframe) => renderAllRoundDrawings(entry, people, selectedFriendId, reframe) : null,
+      renderAll: (people, selectedFriendId, reframe) => renderAllRoundDrawings(entry, people, selectedFriendId, reframe),
       renderScores: resultsCard ? (score, who) => renderResultCard(entry, score, who) : (score) => renderRoundScores(score),
       onInvite: dailySession.onInvite,
-      ...(resultsCard && { ranked: true, ownInk: drawInkColor(), sheetHost: ui.results, targetName: entry.target?.name }),
+      ownInk: drawInkColor(),
+      ...(resultsCard
+        ? { ranked: true, sheetHost: ui.results, targetName: entry.target?.name }
+        : { reframeOnLoad: false }),
     });
   }).catch(() => {});
 }

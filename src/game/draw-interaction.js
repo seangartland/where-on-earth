@@ -194,7 +194,10 @@ function refreshStoredDrawings() {
 }
 
 export function refreshDrawPreview() {
-  if (storedDrawings.length && state.gameMode === 'draw-results') { refreshStoredDrawings(); return; }
+  // Once the all-drawings view is up (the reveal or the results), the layers
+  // own the globe: they follow the camera, and no second copy of the stroke
+  // paints underneath them.
+  if (storedDrawings.length && ['draw-reveal', 'draw-results'].includes(state.gameMode)) { refreshStoredDrawings(); return; }
   if (storedVectors && ['draw-reveal', 'draw-results'].includes(state.gameMode)) {
     renderProjected(storedVectors, storedVectors.length > 2);
     return;
