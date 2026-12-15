@@ -19,15 +19,20 @@ function roundFor(friend, slot) {
 // target, not by slot: the friend's round for this target is the
 // comparable one wherever it sits in their day. A summary round without
 // a targetId (older worker) pairs by slot and is checked again when its
-// drawing is fetched.
+// drawing is fetched. One rule, shared by the round strip and the standings,
+// for a friend's day and your own alike.
+export function roundForTarget(person, slot, targetId = null) {
+  return targetId
+    ? person?.rounds?.find((item) => item.targetId === targetId)
+      || person?.rounds?.find((item) => !item.targetId && Number(item.slot) === Number(slot))
+      || null
+    : roundFor(person, slot);
+}
+
 export function drawFriendRows(friends = [], slot, targetId = null) {
   return friends
     .map((friend, index) => {
-      const round = targetId
-        ? friend?.rounds?.find((item) => item.targetId === targetId)
-          || friend?.rounds?.find((item) => !item.targetId && Number(item.slot) === Number(slot))
-          || null
-        : roundFor(friend, slot);
+      const round = roundForTarget(friend, slot, targetId);
       if (!round) return null;
       return {
         ...friend,
@@ -57,6 +62,47 @@ export function drawFriendSummaryRows(friends = []) {
 export function drawFriendSummaryState(friends = []) {
   const rows = drawFriendSummaryRows(friends);
   return rows.length ? { kind: 'chips', rows } : { kind: 'empty', rows: [] };
+}
+
+// The standings (Option 1, Sean 2026-12-14): every player who completed
+// today ranked by total, You included, winner first. A row carries its five
+// round scores in round order, aligned to the day's targets: every round
+// pairs by target where the summary carries one (roundForTarget), so a
+// differently dealt day still lines up column for column. Only completed players are
+// ranked: `friends` is the completed-friend summary, and a friend without a
+// comparable round for a slot shows a dash there, never a zero. Ties break
+// like the round strip: the earlier finisher first, You first on a tie with
+// a friend. Each round's best score is flagged for the mockup's highlight.
+export function drawStandingsRows({ own = null, friends = [], targets = [] } = {}) {
+  const rows = [];
+  if (own) {
+    rows.push({
+      you: true, name: own.displayName || 'You', seal: own.seal || { initials: 'Y' },
+      total: number(own.total), completedAt: number(own.completedAt),
+      rounds: targets.map((targetId, slot) => {
+        const round = roundForTarget(own, slot, targetId);
+        return round ? number(round.total) : null;
+      }),
+    });
+  }
+  for (const [index, friend] of friends.entries()) {
+    if (friend.played === false) continue;
+    rows.push({
+      friendId: friend.friendId, you: false,
+      name: friend.displayName || friend.name || 'Friend', seal: friend.seal || {},
+      total: number(friend.total), completedAt: number(friend.completedAt ?? friend.completed_at), index,
+      rounds: targets.map((targetId, slot) => {
+        const round = roundForTarget(friend, slot, targetId);
+        return round ? number(round.total) : null;
+      }),
+    });
+  }
+  rows.sort((a, b) => b.total - a.total
+    || Number(b.you) - Number(a.you)
+    || (a.completedAt || Infinity) - (b.completedAt || Infinity)
+    || (a.index ?? -1) - (b.index ?? -1));
+  const best = targets.map((_, slot) => Math.max(...rows.map((row) => row.rounds[slot] ?? -1)));
+  return rows.map((row, rank) => ({ ...row, rank: rank + 1, best: row.rounds.map((score, slot) => score !== null && score === best[slot]) }));
 }
 
 export function createDrawFriendSelection() {
@@ -350,7 +396,57 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   render();
   host.append(strip);
   loadAll();
-  return { element: strip, selection, destroy: () => { destroyed = true; closeSheet(); strip.remove(); } };
+  // A standings numeral tap enters the globe with that player selected; it
+  // runs the same pick a chip tap does, so the score card, highlight and
+  // camera all follow one path.
+  const pickFriend = (friendId) => {
+    const row = rows.find((item) => item.friendId === friendId);
+    return row ? pick(row) : null;
+  };
+  return { element: strip, selection, pickFriend, destroy: () => { destroyed = true; closeSheet(); strip.remove(); } };
+}
+
+// The standings card (Option 1 from the mockup): one row per ranked player,
+// the winner's row gilded, each carrying its five round numerals in round
+// order. Rows are not buttons (Sean, 2026-12-14): only the numerals navigate,
+// through `onPick({ slot, friendId })` (friendId null for You), and the gold
+// button outside this list opens the sketches. A round the player did not
+// play (no comparable round) is a disabled dash, never a tappable zero.
+export function mountDrawStandings({ host, rows = [], onPick = () => {}, ownInk = null }) {
+  host.replaceChildren(...rows.map((row) => {
+    const item = Object.assign(document.createElement('li'), { className: `draw-standings-row${row.rank === 1 ? ' is-winner' : ''}` });
+    const top = Object.assign(document.createElement('div'), { className: 'draw-standings-top' });
+    const name = Object.assign(document.createElement('span'), { className: 'draw-standings-name', textContent: row.name });
+    if (row.rank === 1) name.append(Object.assign(document.createElement('small'), { textContent: 'Winner' }));
+    // The seal disc is the player's colour, as on the chips: their own disc
+    // for a friend, the player's own ink for You.
+    const ink = row.you ? ownInk : friendDrawInkColor(row);
+    // Up to two initials, as the mockup's seals show (SG for You).
+    const seal = Object.assign(document.createElement('span'), { className: 'draw-friend-seal draw-standings-seal', textContent: (row.seal?.initials || row.name || '?').trim().slice(0, 2).toUpperCase() || '?' });
+    if (ink) seal.setAttribute('style', `--ink:${ink};--seal-text:${contrastTextColor(ink)}`);
+    top.append(
+      Object.assign(document.createElement('span'), { className: 'draw-standings-rank', textContent: String(row.rank) }),
+      seal,
+      name,
+      Object.assign(document.createElement('span'), { className: 'draw-standings-total', textContent: number(row.total).toLocaleString() }),
+    );
+    const rounds = Object.assign(document.createElement('div'), { className: 'draw-standings-rounds' });
+    (row.rounds || []).forEach((score, slot) => {
+      const known = score !== null;
+      const cell = Object.assign(document.createElement('button'), {
+        type: 'button',
+        className: `draw-standings-round${row.best?.[slot] ? ' is-best' : ''}`,
+        textContent: known ? number(score).toLocaleString() : '–',
+        disabled: !known,
+      });
+      cell.setAttribute('aria-label', known ? `Round ${slot + 1}, ${number(score).toLocaleString()}, open sketches` : `Round ${slot + 1}, not played`);
+      cell.addEventListener('click', () => { if (known) onPick({ slot, friendId: row.you ? null : row.friendId }); });
+      rounds.append(cell);
+    });
+    item.append(top, rounds);
+    return item;
+  }));
+  return { element: host };
 }
 
 // Summary chips reuse the same selection semantics. Lane 3 supplies a

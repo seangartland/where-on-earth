@@ -119,10 +119,11 @@ body {
 .place-best[hidden] { display: none; }
 .draw-reveal.waiting #draw-next { visibility: hidden; }
 #draw-results { z-index: var(--z-screen); }
-#draw-result-list { margin: 12px 0 0; padding: 0; list-style: none; }
-#draw-result-list li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(var(--rgb-line),.15); }
-/* Sketch results (MOCKUP-RESULTS.html): the globe stays live and draggable
-   under a header, a round selector, and one fixed-height card. */
+/* Sketch results (Option 1, Sean 2026-12-14): the standings card is the first
+   screen, sized to its content and hanging from the bottom like the mockup's
+   card; the gold button enters the globe view (MOCKUP-RESULTS.html), which
+   keeps the header, a round selector, and one fixed-height card. Both sit over
+   the live, draggable globe. */
 .draw-results-screen { pointer-events: none; }
 .draw-results-screen > * { pointer-events: auto; }
 .draw-ui.is-results .draw-header, .draw-ui.is-results > .icon-close, .draw-ui.is-results .draw-message { display: none; }
@@ -131,7 +132,49 @@ body {
 .draw-results-meta .traveler-xp { width: fit-content; margin: 0; padding: 2px 8px; border: 1px solid rgba(var(--rgb-gold),.32); border-radius: 999px; background: rgba(var(--rgb-gold),.08); color: var(--gold); font-size: var(--fs-caption); font-weight: 800; }
 .draw-results-meta .traveler-xp[hidden] { display: none; }
 .draw-results-head .icon-close { position: absolute; top: 3px; right: 6px; }
-.draw-result-rounds { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 70px); left: 14px; right: 14px; display: flex; gap: 6px; }
+
+/* --- Standings (the first results screen) --- */
+.draw-standings-card { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); left: 14px; box-sizing: border-box; max-height: calc(100% - 84px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 14px; border-radius: 18px; }
+.draw-standings-card[hidden], .draw-globe-view[hidden] { display: none; }
+.draw-standings-eyebrow { margin: 0; color: rgba(var(--rgb-muted),.66); font-size: var(--fs-caption); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.draw-standings-winline { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 3px 0 10px; }
+.draw-standings-winline h2 { margin: 0; color: var(--ink-hi); font-size: var(--fs-head); font-weight: 850; letter-spacing: -.01em; }
+.draw-standings-winline h2 em { font-style: normal; color: var(--gold); }
+.draw-standings-margin { flex: none; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-small); font-weight: 800; font-variant-numeric: tabular-nums; }
+.draw-standings-cols { display: flex; justify-content: flex-end; gap: 4px; margin: 0 0 4px; padding-right: 11px; color: rgba(var(--rgb-muted),.72); font-size: var(--fs-micro); font-weight: 700; }
+.draw-standings-cols span { width: 38px; text-align: center; }
+.draw-standings-cols span:first-child { flex: 1; text-align: left; padding-left: 0; }
+.draw-standings-list { margin: 0; padding: 0; list-style: none; }
+.draw-standings-row { margin-bottom: 7px; padding: 8px 10px; border: 1px solid rgba(var(--rgb-line),.28); border-radius: 14px; background: rgba(255,255,255,.02); }
+.draw-standings-row.is-winner { border: 1.5px solid var(--gold); background: linear-gradient(180deg, rgba(var(--rgb-gold),.16), rgba(var(--rgb-gold),.04)); }
+.draw-standings-top { display: flex; align-items: center; gap: 10px; }
+.draw-standings-rank { width: 22px; flex: none; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-title); font-weight: 850; text-align: center; font-variant-numeric: tabular-nums; }
+.draw-standings-row.is-winner .draw-standings-rank { color: var(--gold); }
+.draw-standings-seal { background: var(--ink, #f3e7d3); color: var(--seal-text, #231a05); }
+.draw-standings-row.is-winner .draw-standings-seal { box-shadow: 0 0 0 2px var(--gold); }
+.draw-standings-name { flex: 1; min-width: 0; overflow: hidden; color: var(--ink-hi); font-size: var(--fs-base); font-weight: 750; white-space: nowrap; text-overflow: ellipsis; }
+.draw-standings-name small { display: block; color: var(--gold); font-size: var(--fs-micro); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.draw-standings-total { color: var(--ink-hi); font-size: var(--fs-head); font-weight: 850; font-variant-numeric: tabular-nums; }
+.draw-standings-row.is-winner .draw-standings-total { color: var(--gold); font-size: var(--fs-display); }
+.draw-standings-rounds { display: flex; justify-content: flex-end; gap: 4px; margin-top: 5px; }
+.draw-standings-round { box-sizing: border-box; width: 38px; min-height: 24px; padding: 3px 0; border: 0; border-radius: 6px; background: rgba(var(--rgb-line),.10); color: #cfe0f3; font: inherit; font-size: var(--fs-small); font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; cursor: pointer; touch-action: manipulation; }
+.draw-standings-round.is-best { background: rgba(var(--rgb-gold),.22); box-shadow: inset 0 0 0 1px rgba(var(--rgb-gold),.6); color: #fff; }
+.draw-standings-round:disabled { opacity: .4; cursor: default; }
+.draw-standings-hint { margin: 3px 0 10px; color: rgba(var(--rgb-muted),.7); font-size: var(--fs-caption); text-align: center; }
+.draw-standings-actions { display: flex; flex-direction: column; gap: 8px; }
+.draw-standings-actions .primary { min-height: 48px; }
+.draw-standings-actions .primary[hidden] { display: none; }
+.draw-standings-actions #draw-standings-sketches { min-height: 52px; font-size: var(--fs-base); }
+.draw-standings-ghost { min-height: 44px; border: 1px solid rgba(var(--rgb-line),.4); border-radius: 14px; background: transparent; color: var(--ink-hi); font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.draw-standings-ghost[hidden] { display: none; }
+
+/* --- Globe view (one tap from the standings) --- */
+.draw-globe-view { position: absolute; inset: 0; pointer-events: none; }
+.draw-globe-view > * { pointer-events: auto; }
+.draw-globe-top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 70px); left: 14px; right: 14px; display: flex; align-items: center; gap: 6px; }
+.draw-globe-back { flex: none; min-height: 32px; padding: 0 14px; background: rgba(5,12,29,.78); color: var(--ink-hi); font-size: var(--fs-small); }
+.draw-globe-back[hidden] { display: none; }
+.draw-result-rounds { display: flex; flex: 1; gap: 6px; }
 .draw-result-rounds .review-pill { display: grid; flex: 1; place-items: center; min-width: 0; min-height: 34px; padding: 0 6px; background: rgba(5,12,29,.78); color: var(--gold); font-size: var(--fs-small); line-height: 1.05; }
 .draw-result-rounds .review-pill.is-on { border-color: var(--gold); background: rgba(var(--rgb-gold),.18); color: #fff; }
 .draw-result-card { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); left: 14px; padding: 10px 12px; border-radius: 18px; }
@@ -147,6 +190,8 @@ body {
 .draw-result-actions .primary[hidden] { display: none; }
 /* Results actions, Sketch and Pin alike: slimmer than a full primary. */
 .draw-result-actions .primary, .draw-result-actions .review-pill, .results-card .results-actions .primary { min-height: 40px; }
+#draw-result-list { margin: 12px 0 0; padding: 0; list-style: none; }
+#draw-result-list li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(var(--rgb-line),.15); }
 /* A friend's chip and drawing share one ink; selected, the chip wears it. */
 .draw-friend-chip.has-ink .draw-friend-seal { box-shadow: 0 0 0 2px var(--ink); }
 .draw-friend-chip.has-ink .draw-friend-seal { background: var(--ink); color: var(--seal-text); }

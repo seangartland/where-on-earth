@@ -1,4 +1,6 @@
 import { state } from '../core/state.js';
+import { escapeHtml } from '../core/html.js';
+import { loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { cachedTopFriendIds, loadTopFriends } from '../account/friends.js';
 import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath, renderStoredDrawPaths } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
@@ -9,7 +11,7 @@ import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-e
 import { selectDrawTargets } from '../game/draw-selection.js';
 import { drawInkColor, ownDrawSealInitials } from '../game/draw-ink.js';
 import { shareResult } from '../game/share.js';
-import { mountDrawFriendChips, mountDrawFriendSummary, roundDrawingLayers } from './daily-draw-friends.js';
+import { drawStandingsRows, mountDrawFriendChips, mountDrawStandings, roundDrawingLayers } from './daily-draw-friends.js';
 import { streakText } from './daily-streak.js';
 import { sketchProgressionAwardFor } from './sketch-awards.js';
 import { placeBestLine } from '../game/place-best.js';
@@ -30,9 +32,14 @@ let round = 0;
 let ui;
 let dailySession = null;
 let roundFriendsWidget = null;
-let totalsFriendsWidget = null;
-let resultsSlot = null; // the round the results screen shows, or null off it
+let resultsSlot = null; // the round the globe view shows, or null off it
 let roundFriendsGeneration = 0;
+// The completed-friend summary behind both the standings and the globe view:
+// one fetch per results screen, shared, so the two screens can never disagree.
+let dayFriendsPromise = null;
+// A pending enter-at-round request from a standings numeral tap, applied
+// once the round's friend chips have mounted (they load everyone at mount).
+let pendingPick = null;
 
 function orderedResults() { return [...results].sort((a, b) => Number(a.slot) - Number(b.slot)); }
 
@@ -158,8 +165,10 @@ function renderAllRoundDrawings(entry, people, selectedFriendId = null, reframe 
   host.frameRevealCap(assetCapToGlobeCap(plan.cap), strip);
 }
 
-// One row of the All rounds sheet: the player's round, or a friend's when
-// the sheet's totals chips swap their day in.
+// The All rounds sheet stays for Practice, this screen's only other caller
+// (the daily flow drops it: the standings carry the same information, ranked).
+// One row is the player's round, or a friend's when the sheet's totals chips
+// swap their day in.
 function resultRow(entry, index) {
   const slot = Number(entry?.slot ?? index);
   const name = entry?.target?.name || session[slot]?.name || `Round ${slot + 1}`;
@@ -171,11 +180,61 @@ function renderResultRows(entries) {
   ui.resultList.innerHTML = entries.map((entry, index) => resultRow(entry, index)).join('');
 }
 
-function renderTotalsSummary(sessionLike) {
-  if (!sessionLike) return;
-  ui.roundsTotal.textContent = Number(sessionLike.total || 0).toLocaleString();
-  const rounds = Array.isArray(sessionLike.rounds) ? sessionLike.rounds : [];
-  if (rounds.length) renderResultRows(rounds);
+// Every player who completed today, ranked, from the one completed-friend
+// summary both screens read. `targetIds` is the day's five targets in slot
+// order, the columns of every row. Loading is a skeleton, never a false zero;
+// a failed fetch shows the error line, not an empty standings.
+function renderStandings() {
+  const targetIds = orderedResults().map((entry, slot) => entry.target?.id ?? session[slot]?.id ?? `slot:${slot}`);
+  const own = {
+    displayName: 'You', seal: { initials: ownDrawSealInitials() || 'Y' },
+    total: results.reduce((sum, result) => sum + result.score.total, 0),
+    rounds: orderedResults().map((entry) => ({ slot: Number(entry.slot), targetId: entry.target?.id, total: entry.score.total })),
+  };
+  ui.standingsWinner.textContent = '';
+  ui.standingsMargin.textContent = '';
+  if (!dayFriendsPromise) {
+    ui.standingsList.innerHTML = loadingSkeletonHtml('standings', 'rows');
+    return;
+  }
+  dayFriendsPromise.then((friends) => {
+    const rows = drawStandingsRows({ own, friends: friends || [], targets: targetIds });
+    const winner = rows[0];
+    ui.standingsWinner.innerHTML = winner.you
+      ? '<em>You</em> won the day'
+      : `<em>${escapeHtml(winner.name)}</em> wins the day`;
+    ui.standingsMargin.textContent = rows[1] ? `by ${(winner.total - rows[1].total).toLocaleString()}` : '';
+    mountDrawStandings({ host: ui.standingsList, rows, onPick: openGlobeAt, ownInk: drawInkColor() });
+  }).catch(() => {
+    ui.standingsList.innerHTML = loadingErrorHtml('standings');
+  });
+}
+
+// The gold button enters the globe view on round 1 with You showing (the
+// mockup). A numeral enters it at that round with that player selected.
+function openGlobe({ slot = 0, friendId = null } = {}) {
+  ui.standings.hidden = true;
+  ui.globeView.hidden = false;
+  pendingPick = friendId ? { slot: Number(slot), friendId } : null;
+  showResultRound(Number(slot));
+}
+
+function openGlobeAt({ slot, friendId }) {
+  openGlobe({ slot, friendId });
+}
+
+// Back to the standings: the globe view is a step inside the results, not a
+// place of its own, so the same back affordance the flow uses returns here.
+function showStandings() {
+  resultsSlot = null;
+  pendingPick = null;
+  roundFriendsGeneration++;
+  roundFriendsWidget?.destroy();
+  roundFriendsWidget = null;
+  ui.resultRoundFriends.replaceChildren();
+  ui.globeView.hidden = true;
+  ui.standings.hidden = false;
+  renderStandings();
 }
 
 // Friend chips for one played round, on the live reveal and on the results
@@ -192,6 +251,11 @@ function mountRoundFriends(entry, resultsCard = false) {
   const slot = Number(entry.slot);
   const generation = ++roundFriendsGeneration;
   const ownRound = { ...entry.score, points: entry.points || [] };
+  // A standings numeral tap enters with that player selected: the chips mount
+  // everyone at once, so the pick is applied from the already-loaded round.
+  // The request is one-shot: a later remount of this round starts on You.
+  const initialFriendId = pendingPick && pendingPick.slot === slot ? pendingPick.friendId : null;
+  pendingPick = null;
   Promise.all([
     Promise.resolve(dailySession.friendRoundSummaries?.(slot)),
     loadTopFriends(),
@@ -214,23 +278,8 @@ function mountRoundFriends(entry, resultsCard = false) {
         ? { ranked: true, sheetHost: ui.results, targetName: entry.target?.name }
         : { reframeOnLoad: false }),
     });
-  }).catch(() => {});
-}
-
-function mountTotalsFriends(total) {
-  totalsFriendsWidget?.destroy();
-  totalsFriendsWidget = null;
-  if (!dailySession) return;
-  const ownSession = { total, rounds: orderedResults().map(({ target, score, slot }) => ({ target, slot, total: score.total })) };
-  Promise.resolve(dailySession.friendDaySummaries?.()).then((friends) => {
-    totalsFriendsWidget?.destroy();
-    totalsFriendsWidget = mountDrawFriendSummary({
-      host: ui.resultFriends,
-      ownSession,
-      friends: friends || [],
-      loadFriendSession: dailySession.loadFriendSession,
-      renderSession: renderTotalsSummary,
-    });
+    // A numeral tap asked for this player: run the same pick a chip tap does.
+    if (initialFriendId) roundFriendsWidget.pickFriend?.(initialFriendId);
   }).catch(() => {});
 }
 
@@ -306,10 +355,13 @@ function reveal(target, stroke) {
   });
 }
 
-// The results screen is the globe screen (MOCKUP-RESULTS.html): a header
-// with the day total, a round selector, and one card for the selected round,
-// whose globe shows its truth outline and exactly one drawing. Reached at
-// the end of a day and when a completed day is reopened alike.
+// The Daily's results open on the standings (Option 1, Sean 2026-12-14):
+// every completed player ranked by total, the winner gilded, each row's five
+// round numerals tappable into the globe view. The globe view
+// (MOCKUP-RESULTS.html) is one tap away behind the gold button, with a back
+// affordance to the standings. Reached at the end of a day and when a
+// completed day is reopened. Practice (no daily session) keeps the globe
+// screen and the All rounds sheet it has always had.
 function showResults() {
   endDrawInteraction(); host.clearReveal(); host.hideScreens(); state.gameMode = 'draw-results';
   roundFriendsWidget?.destroy(); roundFriendsWidget = null;
@@ -322,26 +374,46 @@ function showResults() {
   const award = dailySession && sketchProgressionAwardFor(dailySession.date);
   ui.resultXp.hidden = !award;
   if (award) ui.resultXp.textContent = `+${award.total} XP`;
+  const daily = Boolean(dailySession);
+  ui.share.hidden = !daily;
+  ui.again.hidden = daily;
+  ui.resultRoundFriends.hidden = !daily;
   ui.roundsTotal.textContent = total.toLocaleString();
   renderResultRows(orderedResults());
   ui.roundsSheet.hidden = true;
-  ui.share.hidden = !dailySession;
-  ui.again.hidden = Boolean(dailySession);
-  ui.resultRoundFriends.hidden = !dailySession;
   ui.results.hidden = false;
   beginDrawResults();
   if (dailySession && !dailySession.completionNotified) {
     dailySession.completionNotified = true;
     Promise.resolve(dailySession.onResults?.(results)).catch(() => {});
   }
-  mountTotalsFriends(total);
-  // Open on the last round played: the newest entry after a live day, the
-  // highest slot for a stored day (its entries arrive in slot order).
-  showResultRound(Number(results.at(-1)?.slot ?? 0));
+  resultsSlot = null;
+  pendingPick = null;
+  if (!daily) {
+    // Practice keeps its screen as it was: the globe card first, with the
+    // All rounds sheet and Play again; the standings lead is the Daily's.
+    ui.standings.hidden = true;
+    ui.globeView.hidden = false;
+    ui.globeBack.hidden = true;
+    ui.allRounds.hidden = false;
+    // Open on the last round played, as always.
+    showResultRound(Number(results.at(-1)?.slot ?? 0));
+    return;
+  }
+  // One completed-friend fetch feeds the standings and the globe view.
+  // A failed summary fetch keeps its rejection: the standings show the error
+  // line, never a fake "no friends" empty state.
+  dayFriendsPromise = Promise.resolve(dailySession.friendDaySummaries?.());
+  // Open on the standings: the first screen after finishing or reopening.
+  ui.globeView.hidden = true;
+  ui.standings.hidden = false;
+  ui.globeBack.hidden = false;
+  ui.allRounds.hidden = true;
+  renderStandings();
 }
 
 function isShowingRound(slot) {
-  if (resultsSlot !== null) return !ui.results.hidden && resultsSlot === slot;
+  if (resultsSlot !== null) return !ui.results.hidden && !ui.globeView.hidden && resultsSlot === slot;
   return !ui.reveal.hidden && Number(round) - 1 === slot;
 }
 
@@ -396,7 +468,6 @@ function dismissDrawExplainer() {
 export function startDrawMode() {
   dailySession = null; resultsSlot = null;
   roundFriendsGeneration++; roundFriendsWidget?.destroy(); roundFriendsWidget = null;
-  totalsFriendsWidget?.destroy(); totalsFriendsWidget = null;
   ui?.again && (ui.again.hidden = false);
   pool = pools.get('main') || [];
   if (pool.length < 5) return;
@@ -457,21 +528,30 @@ export function initDrawMode(main) {
     entry: document.getElementById('draw-hub-entry'), reveal: document.getElementById('draw-reveal'), revealName: document.getElementById('draw-reveal-name'),
     score: document.getElementById('draw-reveal-score'), components: document.getElementById('draw-components'), best: document.getElementById('draw-best'), next: document.getElementById('draw-next'),
     results: document.getElementById('draw-results'), resultScore: document.getElementById('draw-result-score'), resultLabel: document.getElementById('draw-result-label'),
-    resultBest: document.getElementById('draw-result-best'), resultXp: document.getElementById('draw-result-xp'), resultList: document.getElementById('draw-result-list'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'),
-    revealFriends: document.getElementById('draw-reveal-friends'), resultFriends: document.getElementById('draw-result-friends'),
+    resultBest: document.getElementById('draw-result-best'), resultXp: document.getElementById('draw-result-xp'), again: document.getElementById('draw-again'), share: document.getElementById('draw-share'),
+    revealFriends: document.getElementById('draw-reveal-friends'),
     resultRounds: document.getElementById('draw-result-rounds'), resultName: document.getElementById('draw-result-name'),
     resultComponents: document.getElementById('draw-result-components'), resultBestLine: document.getElementById('draw-result-best-line'), resultRoundFriends: document.getElementById('draw-result-round-friends'), resultCard: document.querySelector('.draw-result-card'),
-    allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'),
+    standings: document.getElementById('draw-standings'), standingsWinner: document.getElementById('draw-standings-winner'), standingsMargin: document.getElementById('draw-standings-margin'),
+    standingsList: document.getElementById('draw-standings-list'), sketches: document.getElementById('draw-standings-sketches'),
+    globeView: document.getElementById('draw-globe-view'), globeBack: document.getElementById('draw-globe-back'),
+    allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'), resultList: document.getElementById('draw-result-list'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
   ui.entry.addEventListener('click', () => startDrawMode());
   ui.next.addEventListener('click', nextRound);
+  // The gold button opens the globe view on round 1, You showing (the mockup);
+  // the back pill returns to the standings without leaving the results.
+  ui.sketches.addEventListener('click', () => openGlobe({ slot: 0 }));
+  ui.globeBack.addEventListener('click', showStandings);
   ui.resultRounds.addEventListener('click', (event) => {
     const pill = event.target.closest('[data-slot]');
-    if (pill && Number(pill.dataset.slot) !== resultsSlot) showResultRound(Number(pill.dataset.slot));
+    if (!pill || Number(pill.dataset.slot) === resultsSlot) return;
+    pendingPick = null; // a plain round switch clears a stale numeral pick
+    showResultRound(Number(pill.dataset.slot));
   });
-  // All rounds is a sheet over the same screen: closing it leaves the
-  // selected round, globe, and chips exactly as they were.
+  // The All rounds sheet is Practice's (the Daily's standings replace it):
+  // closing it leaves the selected round, globe, and chips as they were.
   ui.allRounds.addEventListener('click', () => { ui.roundsSheet.hidden = false; });
   ui.roundsSheet.addEventListener('click', (event) => {
     if (event.target.closest('[data-sheet-close]')) ui.roundsSheet.hidden = true;
