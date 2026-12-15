@@ -379,3 +379,103 @@ test('the live reveal card keeps its stored-round captions (results card only is
   assert.match(card.components.innerHTML, /<span>Shape<\/span><strong>724<\/strong><small>72% similarity<\/small>/);
   assert.equal(card.score.textContent, 812);
 });
+
+// --- The reveal draws the scored silhouette ---------------------------------
+// The Sketch truth reveal must draw the ring the player was scored on
+// (target.silhouette), not the full country border: Draw v2 decision #4,
+// pulled forward by Sean on 2026-12-14 after The Outback and Australia.
+
+const outlinesSource = readFileSync(new URL('../src/globe/outlines.js', import.meta.url), 'utf8');
+const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+
+function loadShowTruth() {
+  const truth = body(modeSource, 'function showTruth(');
+  return new Function('host', 'vectorToLonLat', `${truth}; return showTruth;`);
+}
+
+function truthHost() {
+  const calls = [];
+  return {
+    calls,
+    host: {
+      showSilhouetteOutline: (...args) => calls.push(['silhouette', ...args]),
+      showCountryOutline: (...args) => calls.push(['country', ...args]),
+      showRegionOutline: (...args) => calls.push(['region', ...args]),
+      showExtentOutline: (...args) => calls.push(['extent', ...args]),
+    },
+  };
+}
+
+test('showTruth draws the scored silhouette for country, state and extent targets, never a full outline', () => {
+  const silhouette = [[113, -22], [129, -32], [145, -38], [153, -28], [113, -22]];
+  const inTasmania = ([lng, lat]) => lng > 143 && lng < 149 && lat < -39 && lat > -44;
+  const { host, calls } = truthHost();
+  const showTruth = loadShowTruth()(host, () => [0, 0]);
+  for (const target of [
+    { id: 'country:Australia', source: 'country', country: 'Australia', centroid: [1, 0, 0] },
+    { id: 'state:prince-edward-island', source: 'state', country: 'Canada', stateCode: 'PE', centroid: [1, 0, 0] },
+    { id: 'extent:lake-erie', source: 'extent', centroid: [1, 0, 0] },
+  ]) {
+    calls.length = 0;
+    showTruth({ ...target, silhouette }, () => {});
+    assert.equal(calls.length, 1, `${target.id}: one truth outline`);
+    assert.equal(calls[0][0], 'silhouette', `${target.id}: through the silhouette seam`);
+    assert.equal(calls[0][1], silhouette, `${target.id}: the scored ring, unchanged`);
+    if (target.id === 'country:Australia') assert.ok(!calls[0][1].some(inTasmania), 'Australia: no Tasmania-box points');
+  }
+});
+
+test('showTruth falls back to the full outline, console only, when the silhouette is missing or empty', () => {
+  const { host, calls } = truthHost();
+  const showTruth = loadShowTruth()(host, () => [12, 42]);
+  const warnings = [];
+  const original = console.warn;
+  console.warn = (...args) => warnings.push(args);
+  try {
+    showTruth({ id: 'extent:lake-erie', source: 'extent', centroid: [1, 0, 0] }, () => {});
+    showTruth({ id: 'country:Australia', source: 'country', country: 'Australia', centroid: [1, 0, 0], silhouette: [] }, () => {});
+  } finally {
+    console.warn = original;
+  }
+  assert.deepEqual(calls.map(([kind]) => kind), ['extent', 'country']);
+  assert.equal(warnings.length, 2);
+  assert.ok(warnings.every(([first]) => /^\[draw\] target has no silhouette/.test(first)));
+});
+
+function loadShowSilhouetteOutline() {
+  const outline = body(outlinesSource, 'export function showSilhouetteOutline(').replace('export ', '');
+  return new Function('placeDrawnOutline', `${outline}; return showSilhouetteOutline;`);
+}
+
+test('the silhouette reveal accepts one ring or a ring list and completes on empty geometry', () => {
+  const placed = [];
+  const show = loadShowSilhouetteOutline()((lines, fade, onComplete) => placed.push({ lines, fade, onComplete }));
+  const ring = [[0, 0], [2, 0], [2, 2], [0, 2]];
+  const second = [[5, 5], [6, 5], [6, 6]];
+  show(ring, true, 'done');
+  show([ring, second], false);
+  show([[1, 1], [2, 2]], true);
+  show([], false);
+  show(undefined, false);
+  assert.deepEqual(placed, [
+    { lines: [ring], fade: true, onComplete: 'done' },
+    { lines: [ring, second], fade: false, onComplete: undefined },
+    { lines: [], fade: true, onComplete: undefined },
+    { lines: [], fade: false, onComplete: undefined },
+    { lines: [], fade: false, onComplete: undefined },
+  ]);
+});
+
+test('extent lines and scored silhouettes share one drawn-outline path', () => {
+  assert.match(body(outlinesSource, 'export function showExtentOutline('), /placeDrawnOutline\(extentLines\(item\), fade, onComplete\)/);
+  const place = body(outlinesSource, 'function placeDrawnOutline(');
+  assert.match(place, /buildCountryOutline\(lines\)/);
+  assert.match(place, /extentOutline = \{ \.\.\.built, reveal: fade \? 0 : 1, draw: true, onComplete \}/);
+  assert.equal(outlinesSource.match(/buildCountryOutline\(/g).length, 4, 'country, region and the one drawn path are the only builders');
+});
+
+test('the mode host exposes the silhouette seam to draw mode', () => {
+  assert.match(mainSource, /import \{[^}]*showSilhouetteOutline[^}]*\} from '\.\/globe\/outlines\.js'/);
+  const hostBlock = mainSource.slice(mainSource.indexOf('const modeHost ='), mainSource.indexOf('initEndless(modeHost)'));
+  assert.match(hostBlock, /\bshowSilhouetteOutline,/);
+});

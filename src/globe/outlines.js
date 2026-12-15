@@ -272,18 +272,33 @@ export function showRegionOutline(key, anchor, fade, onComplete) {
   if (stateData || provinceData) placeRegionOutline(regionOutlineWant);
 }
 
-export function showExtentOutline(item, fade, onComplete) {
+// One drawn-outline path for every truth reveal that is not a country or
+// region border: an extent's lines and a Sketch target's scored silhouette
+// alike, so the two can never drift into different materials or animation.
+function placeDrawnOutline(lines, fade, onComplete) {
   clearExtentOutline();
-  const lines = extentLines(item);
   if (!lines.length) { onComplete?.(); return; }
   const built = buildCountryOutline(lines);
-  // Extent outlines draw themselves on segment by segment over the reveal
-  // clock instead of fading in whole (Sean, 2026-12-04). A static or
-  // restored reveal (fade false) starts complete.
+  // Drawn outlines appear segment by segment over the reveal clock instead
+  // of fading in whole (Sean, 2026-12-04). A static or restored reveal
+  // (fade false) starts complete.
   extentOutline = { ...built, reveal: fade ? 0 : 1, draw: true, onComplete };
   if (fade) built.geo.instanceCount = 0;
   globe.add(built.group);
   updateCountryOutline(0);
+}
+
+export function showExtentOutline(item, fade, onComplete) {
+  placeDrawnOutline(extentLines(item), fade, onComplete);
+}
+
+// The Sketch truth reveal draws the exact ring the player was scored against
+// (target.silhouette; for countries the main landmass only), never the full
+// country border. `rings` is one lon/lat ring or a list of them; empty
+// geometry completes at once and the caller falls back to the full outline.
+export function showSilhouetteOutline(rings, fade, onComplete) {
+  const list = Array.isArray(rings) && Array.isArray(rings[0]?.[0]) ? rings : [rings];
+  placeDrawnOutline(list.filter((ring) => Array.isArray(ring) && ring.length >= 3), fade, onComplete);
 }
 
 export function clearExtentOutline() {

@@ -26,7 +26,7 @@ import {
 } from './globe/surface.js';
 import { traceMark } from './globe/zoom-trace.js';
 import {
-  initOutlines, countryData, countryBands, countriesP, countryBandsP, countryGeom, bordersHit, showCountryOutline, showRegionOutline, showExtentOutline,
+  initOutlines, countryData, countryBands, countriesP, countryBandsP, countryGeom, bordersHit, showCountryOutline, showRegionOutline, showExtentOutline, showSilhouetteOutline,
   updateCountryOutline, countryOutline, regionOutline, extentOutline, stateData, statesP, hasKey, keyName, landAreas, landAreasP,
 } from './globe/outlines.js';
 import {
@@ -297,6 +297,7 @@ const modeHost = {
   showCountryOutline,
   showRegionOutline,
   showExtentOutline,
+  showSilhouetteOutline,
   startRevealBeat,
   countryGeom,
   addToPath,

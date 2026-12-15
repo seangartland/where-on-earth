@@ -221,7 +221,17 @@ function mountTotalsFriends(total) {
   }).catch(() => {});
 }
 
+// The reveal outline is the outline the player was scored on: the target's
+// silhouette (for countries, the main landmass only), never the full country
+// border. The full-outline renderers below survive only as the fallback for a
+// target whose silhouette is missing or empty.
 function showTruth(target, onComplete) {
+  const silhouette = target.silhouette;
+  if (Array.isArray(silhouette) && silhouette.length >= 3) {
+    host.showSilhouetteOutline(silhouette, true, onComplete);
+    return;
+  }
+  console.warn('[draw] target has no silhouette; revealing its full outline instead', target.id);
   const [lng, lat] = vectorToLonLat(target.centroid);
   if (target.source === 'country') host.showCountryOutline(target.country, { lat, lng }, true, onComplete);
   else if (target.source === 'state') {

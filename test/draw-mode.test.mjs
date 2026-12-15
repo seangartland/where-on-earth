@@ -221,31 +221,89 @@ function loadShowTruth() {
   return new Function('host', 'vectorToLonLat', `${source.slice(start, end)}; return showTruth;`);
 }
 
-test('a Canada state target reveals its true outline with a CA- region key, not US-', () => {
+function truthHost() {
   const calls = [];
-  const host = {
-    showCountryOutline: (...args) => calls.push(['country', ...args]),
-    showRegionOutline: (...args) => calls.push(['region', ...args]),
-    showExtentOutline: (...args) => calls.push(['extent', ...args]),
+  return {
+    calls,
+    host: {
+      showSilhouetteOutline: (...args) => calls.push(['silhouette', ...args]),
+      showCountryOutline: (...args) => calls.push(['country', ...args]),
+      showRegionOutline: (...args) => calls.push(['region', ...args]),
+      showExtentOutline: (...args) => calls.push(['extent', ...args]),
+    },
   };
+}
+
+function quietly(run) {
+  const warnings = [];
+  const original = console.warn;
+  console.warn = (...args) => warnings.push(args);
+  try { run(); } finally { console.warn = original; }
+  return warnings;
+}
+
+// The reveal outline must be the outline the player was scored on: the
+// target's silhouette, for every source kind, never the full country border.
+test('showTruth hands the scored silhouette to the globe layer for country, state and extent targets', () => {
+  const silhouette = [[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]];
+  const cases = [
+    { id: 'country:Testland', source: 'country', country: 'Testland' },
+    { id: 'state:test', source: 'state', country: 'United States', stateCode: 'CA' },
+    { id: 'extent:test', source: 'extent' },
+  ];
+  for (const target of cases) {
+    const { host, calls } = truthHost();
+    const onComplete = () => {};
+    loadShowTruth()(host, vectorToLonLat)({ ...target, centroid: lonLatToVector([1, 1]), silhouette }, onComplete);
+    assert.deepEqual(calls, [['silhouette', silhouette, true, onComplete]], target.id);
+  }
+});
+
+// Australia is the live case (2026-12-14): the round says main landmass only
+// and the score used the mainland, so the reveal ring must not carry Tasmania.
+test('Australia reveals its scored mainland silhouette, with no Tasmania-box points', () => {
+  const australia = drawTargets.find((target) => target.name === 'Australia');
+  assert.ok(australia, 'Australia is in the draw pool');
+  const inTasmania = ([lng, lat]) => lng > 143 && lng < 149 && lat < -40 && lat > -44;
+  assert.ok(!australia.silhouette.some(inTasmania), 'the scored silhouette is the mainland only');
+  const { host, calls } = truthHost();
+  loadShowTruth()(host, vectorToLonLat)(australia, () => {});
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'silhouette');
+  assert.ok(!calls[0][1].some(inTasmania), 'the ring handed to the globe layer is the mainland only');
+});
+
+// The Prince Edward Island class: a state target whose region key failed.
+// With a silhouette the region key is not consulted at all.
+test('a state target with a silhouette never needs its region key', () => {
+  const { host, calls } = truthHost();
+  const silhouette = [[-63.5, 46.4], [-62.5, 46.4], [-62.5, 46.2], [-63.5, 46.2], [-63.5, 46.4]];
+  const target = { id: 'state:prince-edward-island', source: 'state', country: 'Canada', stateCode: 'PE', centroid: [0.312, 0.7236, -0.6156], silhouette };
+  loadShowTruth()(host, vectorToLonLat)(target, () => {});
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'silhouette');
+  assert.equal(calls[0][1], silhouette);
+});
+
+// Fallback: a target whose silhouette is missing or empty still reveals its
+// full outline rather than nothing, and says so on the console only.
+test('a Canada state target without a silhouette falls back to its CA- region key, not US-', () => {
+  const { host, calls } = truthHost();
   const showTruth = loadShowTruth()(host, vectorToLonLat);
-  const target = { source: 'state', country: 'Canada', stateCode: 'PE', centroid: [0.312, 0.7236, -0.6156] };
-  showTruth(target, () => {});
+  const target = { id: 'state:prince-edward-island', source: 'state', country: 'Canada', stateCode: 'PE', centroid: [0.312, 0.7236, -0.6156] };
+  const warnings = quietly(() => showTruth(target, () => {}));
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], 'region');
   assert.equal(calls[0][1], 'CA-PE');
+  assert.equal(warnings.length, 1);
+  assert.match(String(warnings[0][0]), /no silhouette/);
 });
 
-test('a US state target still reveals its true outline with a US- region key', () => {
-  const calls = [];
-  const host = {
-    showCountryOutline: (...args) => calls.push(['country', ...args]),
-    showRegionOutline: (...args) => calls.push(['region', ...args]),
-    showExtentOutline: (...args) => calls.push(['extent', ...args]),
-  };
+test('a US state target without a silhouette still falls back to its US- region key', () => {
+  const { host, calls } = truthHost();
   const showTruth = loadShowTruth()(host, vectorToLonLat);
-  const target = { source: 'state', country: 'United States', stateCode: 'CA', centroid: [0.5, 0.5, 0.5] };
-  showTruth(target, () => {});
+  const target = { id: 'state:california', source: 'state', country: 'United States', stateCode: 'CA', centroid: [0.5, 0.5, 0.5], silhouette: [] };
+  quietly(() => showTruth(target, () => {}));
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], 'region');
   assert.equal(calls[0][1], 'US-CA');
