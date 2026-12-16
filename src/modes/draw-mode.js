@@ -2,7 +2,7 @@ import { state } from '../core/state.js';
 import { escapeHtml } from '../core/html.js';
 import { loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { cachedTopFriendIds, loadTopFriends } from '../account/friends.js';
-import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath, renderStoredDrawPaths } from '../game/draw-interaction.js';
+import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath, renderStoredDrawPaths, syncPenCursor } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
 import { cancelDrawRevealSequence, createAntipodalRevealSequence, startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector } from '../game/draw-geometry.js';
@@ -330,6 +330,7 @@ function finishDrawReveal(target, stroke, score) {
 
 function reveal(target, stroke) {
   state.gameMode = 'draw-reveal'; state.drawInk = false; state.drawStrokeActive = false;
+  syncPenCursor();
   document.getElementById('draw-controls').hidden = true;
   const path = document.getElementById('draw-path'); path.classList.add('submitted');
   path.style.fill = `${drawInkColor()}47`;

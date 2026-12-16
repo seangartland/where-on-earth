@@ -61,6 +61,10 @@ function setMoveLabel(text, accessibleLabel) {
   ui.move.title = accessibleLabel;
 }
 
+export function syncPenCursor() {
+  canvas.classList.toggle('pen-live', state.gameMode === 'draw' && state.drawInk);
+}
+
 // `facing` (one flag per point) marks a projected drawing that may cross the
 // limb: the path is culled there and the start dot hides behind the globe.
 function renderPath(points = screenPoints, close = false, facing = null) {
@@ -163,6 +167,7 @@ function clear() {
   storedVectors = null; storedInk = null; disposeStoredDrawings(); completed = null; screenPoints = []; rawVectors = []; inProgress = false; segmentStarts = []; renderPath([]); ui.start.hidden = true;
   ui.path.classList.remove('submitted'); ui.path.style.fill = 'none';
   state.drawInk = false;
+  syncPenCursor();
   setMoveLabel('Draw', 'Draw');
   ui.message.textContent = 'Position the globe, then tap Draw.';
   ui.message.classList.remove('warning');
@@ -278,6 +283,7 @@ export function renderStoredDrawPaths(layers = []) {
 // with its own header standing in for the round header and controls.
 export function beginDrawResults() {
   state.drawInk = false; state.drawStrokeActive = false;
+  syncPenCursor();
   onSubmit = null; history = []; clear();
   ui.root.classList.add('is-results');
   ui.root.hidden = false; ui.controls.hidden = true; ui.message.hidden = true;
@@ -285,6 +291,7 @@ export function beginDrawResults() {
 
 export function beginDrawInteraction({ clue, clueNote = '', round, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
+  syncPenCursor();
   onSubmit = submit; history = []; clear();
   ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
   if (ui.clueNote) { ui.clueNote.textContent = clueNote; ui.clueNote.hidden = !clueNote; }
@@ -293,7 +300,7 @@ export function beginDrawInteraction({ clue, clueNote = '', round, submit }) {
 }
 
 export function endDrawInteraction() {
-  storedVectors = null; storedInk = null; disposeStoredDrawings(); ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; renderPath([]);
+  storedVectors = null; storedInk = null; disposeStoredDrawings(); ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; syncPenCursor(); renderPath([]);
 }
 
 export function initDrawInteraction() {
@@ -305,6 +312,7 @@ export function initDrawInteraction() {
   };
   ui.move.addEventListener('click', () => {
     state.drawInk = !state.drawInk;
+    syncPenCursor();
     if (state.drawInk) {
       lockViewInput(); setMoveLabel('Move', 'Move globe');
     } else {

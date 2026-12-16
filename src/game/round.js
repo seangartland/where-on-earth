@@ -12,6 +12,7 @@ import { warmLadderParam, scheduleWarmLadder, stopWarmLadder, scheduleGuessWarm 
 import { preparePageRound } from '../globe/page-render.js';
 import { pagesEnabled } from '../globe/page-plan.js';
 import { traceMark } from '../globe/zoom-trace.js';
+import { syncPenCursor } from './draw-interaction.js';
 
 export { gameEls };
 import { formatKm, formatDailyDate, countryKey } from '../core/format.js';
@@ -98,6 +99,7 @@ export function hideScreens() {
   if (drawReveal) drawReveal.hidden = true;
   if (drawResults) drawResults.hidden = true;
   state.drawInk = false;
+  syncPenCursor();
   state.drawStrokeActive = false;
   host.reviewEls.screen.hidden = true;
   if (state.statsScreenEl) state.statsScreenEl.hidden = true;

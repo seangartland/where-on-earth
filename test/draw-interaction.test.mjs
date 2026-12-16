@@ -51,7 +51,7 @@ test('draw repositioning reprojects both working and completed geographic shapes
   const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const pageSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(pageSource, /id="draw-move"[^>]*aria-label="Move globe"[^>]*title="Move globe"[^>]*>Move<\/button>/);
-  assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*setMoveLabel\('Draw', 'Draw'\)/);
+  assert.match(interactionSource, /ui\.move\.addEventListener\('click', \(\) => \{[\s\S]*state\.drawInk = !state\.drawInk;[\s\S]*syncPenCursor\(\);[\s\S]*if \(state\.drawInk\) \{[\s\S]*lockViewInput\(\);[\s\S]*setMoveLabel\('Draw', 'Draw'\)/);
   // The working stroke reprojects as drawn; a completed shape reprojects
   // through the shared culled projection (it can swing behind the globe).
   assert.match(interactionSource, /export function refreshDrawPreview\(\) \{[\s\S]*\(!completed && !inProgress\)[\s\S]*if \(inProgress\) \{[\s\S]*rawVectors\.map\(\(vector\) => \{\s*const point = projectToScreen\(vector, new THREE\.Vector3\(\)\);[\s\S]*renderPath\(screenPoints, false\);[\s\S]*const points = renderProjected\(completed\.vectors, true\);/);
@@ -60,8 +60,22 @@ test('draw repositioning reprojects both working and completed geographic shapes
 
 test('draw rounds start in Move with controls visible and ready to enter Draw', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
-  assert.match(interactionSource, /export function beginDrawInteraction\(\{ clue, clueNote = '', round, submit \}\) \{[\s\S]*?state\.drawInk = false[\s\S]*?clear\(\);[\s\S]*?setControlsVisible\(true\);/);
-  assert.match(interactionSource, /function clear\(\) \{[\s\S]*?state\.drawInk = false;[\s\S]*?setMoveLabel\('Draw', 'Draw'\);[\s\S]*?ui\.controlMessage\.textContent = 'Position the globe, then tap Draw\.';/);
+  assert.match(interactionSource, /export function beginDrawInteraction\(\{ clue, clueNote = '', round, submit \}\) \{[\s\S]*?state\.drawInk = false;[\s\S]*?syncPenCursor\(\);[\s\S]*?clear\(\);[\s\S]*?setControlsVisible\(true\);/);
+  assert.match(interactionSource, /function clear\(\) \{[\s\S]*?state\.drawInk = false;\s*syncPenCursor\(\);[\s\S]*?setMoveLabel\('Draw', 'Draw'\);[\s\S]*?ui\.controlMessage\.textContent = 'Position the globe, then tap Draw\.';/);
+});
+
+test('the pen cursor class follows ink mode and resets for results or leaving Sketch', () => {
+  const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  const modeSource = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  const roundSource = readFileSync(new URL('../src/game/round.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
+  assert.match(interactionSource, /export function syncPenCursor\(\) \{\s*canvas\.classList\.toggle\('pen-live', state\.gameMode === 'draw' && state\.drawInk\);\s*\}/);
+  assert.match(interactionSource, /state\.drawInk = !state\.drawInk;\s*syncPenCursor\(\);/);
+  assert.match(interactionSource, /export function beginDrawResults\(\) \{\s*state\.drawInk = false; state\.drawStrokeActive = false;\s*syncPenCursor\(\);/);
+  assert.match(interactionSource, /export function endDrawInteraction\(\) \{[\s\S]*?state\.drawInk = false; state\.drawStrokeActive = false; syncPenCursor\(\);/);
+  assert.match(modeSource, /state\.gameMode = 'draw-reveal'; state\.drawInk = false; state\.drawStrokeActive = false;\s*syncPenCursor\(\);/);
+  assert.match(roundSource, /state\.drawInk = false;\s*syncPenCursor\(\);\s*state\.drawStrokeActive = false;/);
+  assert.match(css, /@media \(pointer: fine\) \{[\s\S]*?#globe\.pen-live,\s*#globe\.pen-live\.dragging \{[\s\S]*?data:image\/svg\+xml,[\s\S]*?\) 3 21, crosshair;/);
 });
 
 test('draw controls use one action row and keep the floating message hidden while open', () => {
