@@ -521,27 +521,63 @@ test('showTruth falls back to the full outline, console only, when the silhouett
 });
 
 function loadShowSilhouetteOutline() {
+  const helper = outlinesSource.slice(
+    outlinesSource.indexOf('export const RING_CLOSE_EPS'),
+    outlinesSource.indexOf('export function showSilhouetteOutline('),
+  ).replace(/export /g, '');
   const outline = body(outlinesSource, 'export function showSilhouetteOutline(').replace('export ', '');
-  return new Function('placeDrawnOutline', `${outline}; return showSilhouetteOutline;`);
+  return new Function('placeDrawnOutline', `${helper}${outline}; return showSilhouetteOutline;`);
 }
+
+const ringSegments = (line) => line.length - 1;
 
 test('the silhouette reveal accepts one ring or a ring list and completes on empty geometry', () => {
   const placed = [];
   const show = loadShowSilhouetteOutline()((lines, fade, onComplete) => placed.push({ lines, fade, onComplete }));
   const ring = [[0, 0], [2, 0], [2, 2], [0, 2]];
   const second = [[5, 5], [6, 5], [6, 6]];
+  const ringClosed = [...ring, ring[0]];
+  const secondClosed = [...second, second[0]];
   show(ring, true, 'done');
   show([ring, second], false);
   show([[1, 1], [2, 2]], true);
   show([], false);
   show(undefined, false);
   assert.deepEqual(placed, [
-    { lines: [ring], fade: true, onComplete: 'done' },
-    { lines: [ring, second], fade: false, onComplete: undefined },
+    { lines: [ringClosed], fade: true, onComplete: 'done' },
+    { lines: [ringClosed, secondClosed], fade: false, onComplete: undefined },
     { lines: [], fade: true, onComplete: undefined },
     { lines: [], fade: false, onComplete: undefined },
     { lines: [], fade: false, onComplete: undefined },
   ]);
+});
+
+test('an open-ended silhouette ring gains its closing segment; an already-closed ring does not', () => {
+  const placed = [];
+  const show = loadShowSilhouetteOutline()((lines) => placed.push(lines));
+  const open = [[-96.4536, 43.5001], [-96.4536, 40.375], [-91.2501, 40.375], [-91.2501, 43.501]];
+  const closed = [...open, open[0]];
+  show(open, false);
+  show(closed, false);
+  assert.equal(placed[0][0].length, open.length + 1, 'open ring repeats its first point');
+  assert.deepEqual(placed[0][0][placed[0][0].length - 1], open[0]);
+  assert.equal(ringSegments(placed[0][0]), open.length, 'segment count includes the last-to-first pair');
+  assert.equal(placed[1][0].length, closed.length, 'already-closed ring is unchanged');
+  assert.equal(ringSegments(placed[1][0]), closed.length - 1);
+});
+
+test('an Iowa-shaped ring defined by three sides renders four sides', () => {
+  const placed = [];
+  const show = loadShowSilhouetteOutline()((lines) => placed.push(lines));
+  const NW = [-96.45, 43.5];
+  const SW = [-96.45, 40.375];
+  const SE = [-91.25, 40.375];
+  const NE = [-91.25, 43.5];
+  show([NW, SW, SE, NE], false);
+  const ring = placed[0][0];
+  assert.equal(ring.length, 5);
+  assert.deepEqual(ring[ring.length - 1], NW);
+  assert.equal(ringSegments(ring), 4, 'west, south, east and the closing north side');
 });
 
 test('extent lines and scored silhouettes share one drawn-outline path', () => {
