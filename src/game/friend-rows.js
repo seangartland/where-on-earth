@@ -5,7 +5,7 @@
 // Pure (no DOM, no globe), so node tests can check it directly.
 // ---------------------------------------------------------------------------
 import { formatKm } from '../core/format.js';
-import { distanceScore, scoringDistanceKm } from './scoring.js';
+import { scoreGuess, scoringDistanceKm } from './scoring.js';
 
 export const STRIP_CHIPS = 3; // chips before the "+N" overflow
 
@@ -29,7 +29,7 @@ export function friendRows(friends, answer) {
         guess: friend.guess,
         kmExact,
         distance: formatKm(Math.round(kmExact)),
-        score: Math.round(distanceScore(kmExact)),
+        score: scoreGuess(kmExact),
       };
     })
     .sort((a, b) => a.kmExact - b.kmExact);

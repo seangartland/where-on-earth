@@ -104,7 +104,7 @@ export function postcardSummaryCard(result, item) {
     meta: `${outcome.kind === 'upgrade' ? 'Upgraded' : outcome.kind === 'visited' ? 'Visited' : 'New'} • ${distanceText}`,
   }, { flagForLocation, applyCardTier });
   card.classList.add('postcard-summary-entry');
-  const scoreValue = result.base ?? result.score;
+  const scoreValue = result.score;
   if (scoreValue != null) {
     const score = document.createElement('span');
     score.className = 'postcard-summary-score';
@@ -255,7 +255,7 @@ export function showResults() {
     const city = item?.short || item?.clue || 'Unknown location';
     const country = item?.country || '';
     const flag = item ? flagForLocation(item) : '🌍';
-    const rawScore = result.base ?? result.score;
+    const roundScore = result.score;
 
     number.textContent = i + 1;
     place.className = 'place';
@@ -263,7 +263,7 @@ export function showResults() {
     place.textContent = `${city}${country && !hasCountry ? `, ${country}` : ''} ${flag}`;
     metrics.className = 'result-metrics';
     points.className = 'points';
-    points.textContent = rawScore.toLocaleString();
+    points.textContent = roundScore.toLocaleString();
     distance.className = 'distance';
     distance.textContent = formatKm(result.distance);
     metrics.append(points, distance);

@@ -6,7 +6,7 @@ globalThis.location = { search: '' };
 
 const { formatKm } = await import('../src/core/format.js');
 const { distanceKm } = await import('../src/core/math.js');
-const { distanceScore, scoringDistanceKm } = await import('../src/game/scoring.js');
+const { distanceScore, scoreGuess, scoringDistanceKm } = await import('../src/game/scoring.js');
 const { setExtentData } = await import('../src/game/extents.js');
 const { friendRows, friendTotals, rankLeaderboard, friendInitial, chipText, popoverText, stripChips, sameGuess } = await import('../src/game/friend-rows.js');
 
@@ -52,16 +52,27 @@ test('sorting ignores server order and any server-sent distance or score', () =>
   const rows = friendRows(lying, salta);
   assert.deepEqual(rows.map((row) => row.friendId), friendRows(friends, salta).map((row) => row.friendId));
   for (const row of rows) {
-    assert.equal(row.score, Math.round(distanceScore(scoringDistanceKm(row.guess, salta))));
+    assert.equal(row.score, scoreGuess(scoringDistanceKm(row.guess, salta)));
   }
 });
 
-test('the popover score is distanceScore of the recomputed distance', () => {
+test('the popover score is scoreGuess of the recomputed distance', () => {
   for (const row of friendRows(friends, salta)) {
-    const score = Math.round(distanceScore(scoringDistanceKm(row.guess, salta)));
+    const score = scoreGuess(scoringDistanceKm(row.guess, salta));
     assert.equal(row.score, score);
     assert.equal(popoverText(row), `${row.name} · ${formatKm(Math.round(row.kmExact))} · ${score}`);
   }
+});
+
+test('a friend inside the under-25 km bullseye scores 1000, matching the player', () => {
+  // ~5 km north of the answer: the raw curve rounds to 999, but the round
+  // scorer's under-25 km rule gives the same 1000 the player would get.
+  const guess = { lat: salta.lat + 5 / 111.32, lng: salta.lng };
+  const [row] = friendRows([{ friendId: 'u_near', displayName: 'Ana', guess }], salta);
+  assert.ok(row.kmExact > 0 && row.kmExact < 25);
+  assert.equal(Math.round(distanceScore(row.kmExact)), 999);
+  assert.equal(scoreGuess(row.kmExact), 1000);
+  assert.equal(row.score, 1000);
 });
 
 test('the strip shows three chips then +N, and expands in place', () => {
