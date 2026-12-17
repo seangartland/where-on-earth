@@ -17,6 +17,8 @@ import { gameEls } from '../core/dom.js';
 import { friendRows, chipText, popoverText, stripChips, sameGuess } from '../game/friend-rows.js';
 import { backfillToday, cachedFriendPins, fetchFriendPins, flushPendingQueue, listFriends } from '../account/friends.js';
 import { SEAL_DISCS } from '../account/avatar.js';
+import { friendDrawInkColor } from '../game/draw-ink.js';
+import { contrastTextColor } from '../account/seal-palette.js';
 import { reviewEls, reviewFacing, screenOf, setFriendLayer } from '../game/review-shared.js';
 
 // Warm off-white: neither the guess orange nor ANSWER_COLOR. The exact shade
@@ -236,7 +238,15 @@ function renderChips(v) {
   const { chips, more } = stripChips(v.rows, v.expanded);
   v.chips.replaceChildren(...chips.map((row, i) => {
     const chip = Object.assign(document.createElement('button'), { type: 'button', className: 'review-pill friend-chip' });
-    chip.append(Object.assign(document.createElement('b'), { textContent: row.name }), ` ${row.distance}`);
+    // One colour per player here too: the chip's seal disc is the friend's
+    // seal colour, the same ink their Sketch line uses.
+    const ink = friendDrawInkColor(row);
+    if (ink) {
+      chip.classList.add('has-seal');
+      chip.style.setProperty('--ink', ink);
+      chip.style.setProperty('--seal-text', contrastTextColor(ink, '#f6edd8', '#13254a'));
+    }
+    chip.append(Object.assign(document.createElement('span'), { className: 'friend-chip-seal', textContent: row.initial || '?' }), Object.assign(document.createElement('b'), { textContent: row.name }), ` ${row.distance}`);
     chip.setAttribute('aria-label', chipText(row));
     chip.addEventListener('click', () => showPopover(v, i));
     return chip;

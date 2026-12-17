@@ -3,8 +3,9 @@
 // and writes through the friends data layer (src/account/friends.js); it owns
 // no identity of its own and opens the one shared friend-profile detail.
 import { ACCOUNTS_ENABLED } from '../core/config.js';
-import { isSignedIn } from '../account/session.js';
-import { acceptInvite, createInvite, listFriends, previewInvite, updateProfile } from '../account/friends.js';
+import { isSignedIn, readAccountSession } from '../account/session.js';
+import { acceptInvite, cachedTopFriendIds, createInvite, listFriends, previewInvite, updateProfile } from '../account/friends.js';
+import { TOP_FRIENDS_LIMIT } from '../account/friend-pin.js';
 import { friendRowHtml, mountFriendRow } from '../account/identity.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { escapeHtml } from '../core/html.js';
@@ -14,6 +15,13 @@ let state = null;
 let loaded = false;
 let pendingToken = '';
 let current = { box: null, edge: null };
+// The one client-made invite link, kept for the life of the page: opening the
+// sheet again reuses it while the worker's 7-day expiry still holds instead of
+// minting a new link on every open. Keyed by account so a sign-in change never
+// shows the previous player's link.
+let openInvite = null;
+
+const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function readPendingToken() {
   const value = window.getPendingFriendToken?.()
@@ -70,8 +78,72 @@ function invalidInviteHtml() {
 }
 
 export function addFriendModalHtml(me) {
-  const nameForm = me.displayName ? '' : `<form class="account-name-form"><label for="account-friend-name">Your name for friends</label><div class="account-inline-edit"><input id="account-friend-name" name="displayName" maxlength="20" value="${escapeHtml(me.displayName || '')}" placeholder="Add your name" required><button class="text-button" type="submit">Save</button></div></form>`;
-  return `<div class="account-modal account-add-friend-modal" hidden><div class="account-modal-panel glass" role="dialog" aria-modal="true" aria-labelledby="add-friends-title"><button class="icon-close account-modal-close" aria-label="Close Add friends">×</button><h3 id="add-friends-title">Add friends</h3>${nameForm}<button class="primary account-invite" type="button">Invite a friend</button><div class="account-invite-link" hidden><input class="account-invite-link-input" type="text" readonly aria-label="Friend invite link"><div class="account-invite-link-actions"><button class="account-invite-copy" type="button">Copy</button><button class="account-invite-share" type="button" hidden>Share</button></div></div><p class="account-small-print">Links work once and expire in 7 days.</p><p class="account-small-print">Earn 25 XP when a friend joins and finishes their first Daily, up to 5 friends.</p><p class="account-status" aria-live="polite"></p></div></div>`;
+  const named = Boolean(me.displayName);
+  const nameForm = named ? '' : `<form class="account-name-form"><label for="account-friend-name">Your name for friends</label><input id="account-friend-name" name="displayName" maxlength="20" placeholder="Add your name" required><p class="account-small-print">Your friends see this name. We only ask once.</p></form>`;
+  return `<div class="account-modal account-add-friend-modal" hidden><div class="account-modal-panel account-invite-sheet" role="dialog" aria-modal="true" aria-labelledby="add-friends-title"><button class="icon-close account-modal-close" aria-label="Close invite">×</button><h3 id="add-friends-title">Invite a friend</h3>${nameForm}${named ? `<p class="account-invite-as">Friends will see you as <strong>${escapeHtml(me.displayName)}</strong>.</p>` : ''}<button class="primary account-invite" type="button">${named ? 'Share invite link' : 'Save and share invite'}</button><div class="account-invite-link" hidden><input class="account-invite-link-input" type="text" readonly aria-label="Friend invite link"><button class="account-invite-copy" type="button">Copy</button></div><p class="account-small-print">Earn 25 XP when a friend joins and finishes their first Daily, up to 5 friends.</p><p class="account-status" aria-live="polite"></p></div></div>`;
+}
+
+// The invite link is reused while it is the same account's and the worker's
+// 7-day expiry has not passed; otherwise the sheet mints a new one.
+export function reusableInviteLink(cached, accountKey, now = Date.now()) {
+  if (!cached || cached.accountKey !== accountKey) return null;
+  const expiresAt = cached.expiresAt || (cached.createdAt + INVITE_TTL_MS);
+  return now < expiresAt ? cached : null;
+}
+
+// The pinned group is pure list math: pin order first (You's window rule is
+// unchanged elsewhere), the rest in server order. Pin UI exists only above
+// the 5-friend window, and stops at exactly 5 pins.
+export function friendsPageModel(friends = [], topFriendIds = []) {
+  const byId = new Map(friends.map((friend) => [friend.friendId, friend]));
+  const top = [];
+  const seen = new Set();
+  for (const id of topFriendIds) {
+    const friend = byId.get(id);
+    if (!friend || seen.has(id)) continue;
+    seen.add(id);
+    top.push(friend);
+    if (top.length >= TOP_FRIENDS_LIMIT) break;
+  }
+  return {
+    pinUi: friends.length > TOP_FRIENDS_LIMIT,
+    top,
+    others: friends.filter((friend) => !seen.has(friend.friendId)),
+    limit: TOP_FRIENDS_LIMIT,
+    atLimit: top.length >= TOP_FRIENDS_LIMIT,
+  };
+}
+
+function groupHtml(label, countLabel, friends, pinUi) {
+  return `<div class="friends-group-head"><h3>${label}</h3><span>${countLabel}</span></div><ul class="friends-page-list"${pinUi ? ' data-pin-ui="on"' : ''}>${friends.map(friendRowHtml).join('')}</ul>`;
+}
+
+function emptyHtml() {
+  return `<div class="friends-empty-state"><span class="friends-empty-seal" aria-hidden="true"></span><div><strong>Your first travel companion</strong><p>No friends yet. Invite someone to compare Daily pins.</p></div></div><button class="primary friends-empty-cta account-add-friend" type="button">Invite a friend</button>`;
+}
+
+function shareRowHtml(me) {
+  return `<label class="friends-quiet-row"><span>Share my Daily pins</span><input class="account-share-input" type="checkbox" ${me.sharePins !== false ? 'checked' : ''}><span class="account-toggle" aria-hidden="true"></span></label>`;
+}
+
+function inviteBarHtml() {
+  return '<div class="friends-invite-bar"><button class="primary account-add-friend" type="button">Invite a friend</button></div>';
+}
+
+function listHtml(friends, topFriendIds) {
+  if (!friends.length) return emptyHtml();
+  const model = friendsPageModel(friends, topFriendIds);
+  if (!model.pinUi) {
+    return `<div class="traveler-section-head"><h3>Friends</h3><span>${friends.length}</span></div><ul class="friends-page-list">${friends.map(friendRowHtml).join('')}</ul>`;
+  }
+  const topCount = model.atLimit ? `${model.top.length} of ${model.limit}, unpin one to swap` : `${model.top.length} of ${model.limit}`;
+  return `${groupHtml('Top friends', topCount, model.top, true)}${groupHtml('Other friends', String(model.others.length), model.others, true)}`;
+}
+
+// The whole Friends body under the pending-invite prompt. Exported so the
+// page's three layouts (empty, plain list, grouped list) are testable as text.
+export function friendsBodyHtml({ friends = [], me = {}, topFriendIds = [] } = {}) {
+  return `<section class="traveler-friends pp-friends"><div class="friends-list-zone">${listHtml(friends, topFriendIds)}</div>${friends.length ? shareRowHtml(me) : ''}${friends.length ? inviteBarHtml() : ''}${addFriendModalHtml(me)}</section>`;
 }
 
 function inviteMessage(url) {
@@ -79,38 +151,16 @@ function inviteMessage(url) {
 }
 
 function markInviteCopied() {
-  current.box?.querySelectorAll('.account-invite-copy, .account-invite-share').forEach((button) => button.classList.remove('cta-glow'));
   status('Link copied');
   const copyButton = current.box?.querySelector('.account-invite-copy');
   if (!copyButton || copyButton.dataset.copied) return;
   copyButton.dataset.copied = '1';
-  const label = copyButton.textContent;
   copyButton.textContent = 'Copied';
-  setTimeout(() => { copyButton.textContent = label; delete copyButton.dataset.copied; }, 2500);
-}
-
-function showInviteLink(url) {
-  const wrap = current.box?.querySelector('.account-invite-link');
-  const input = current.box?.querySelector('.account-invite-link-input');
-  const shareButton = current.box?.querySelector('.account-invite-share');
-  if (!wrap || !input) return;
-  input.value = url;
-  wrap.hidden = false;
-  if (shareButton) shareButton.hidden = !navigator.share;
-  status('Invite link ready. Tap Copy, or long-press the link to copy it.');
-  current.box.querySelectorAll('.account-invite-copy, .account-invite-share')
-    .forEach((button) => { if (!button.hidden) button.classList.add('cta-glow'); });
-  input.select();
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(inviteMessage(url)).then(
-      () => markInviteCopied(),
-      () => { /* refused: the illuminated buttons carry it from here */ },
-    );
-  }
+  setTimeout(() => { copyButton.textContent = 'Copy'; delete copyButton.dataset.copied; }, 2500);
 }
 
 async function copyInviteLinkNow(input) {
-  const text = inviteMessage(input.value);
+  const text = input.value;
   try {
     await navigator.clipboard.writeText(text);
     markInviteCopied();
@@ -133,7 +183,52 @@ async function copyInviteLinkNow(input) {
   } catch {
     // Fall through to the manual-copy hint; the link stays visible either way.
   }
-  status('Could not copy automatically. Long-press the link above to copy it.', true);
+  status('Could not copy automatically. Long-press the link to copy it.', true);
+}
+
+async function shareInvite(url) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Where on Earth?', text: inviteMessage(url) });
+      return;
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+    }
+  }
+  const input = current.box?.querySelector('.account-invite-link-input');
+  if (input?.value) await copyInviteLinkNow(input);
+}
+
+// Creates the link on first need (sheet open or first share) and reuses the
+// unexpired one after that.
+async function ensureInviteLink() {
+  const box = current.box;
+  const input = box?.querySelector('.account-invite-link-input');
+  const wrap = box?.querySelector('.account-invite-link');
+  if (!input || !wrap) return null;
+  const session = readAccountSession();
+  const accountKey = session?.accountId || session?.sessionToken || '';
+  let cached = reusableInviteLink(openInvite, accountKey);
+  if (!cached) {
+    status('Making your invite link...');
+    const invite = await createInvite();
+    if (!invite?.token) {
+      status('Could not create an invite. Try again.', true);
+      return null;
+    }
+    const expiresAt = invite?.expiresAt ? new Date(invite.expiresAt).getTime() : 0;
+    cached = {
+      accountKey,
+      url: `${location.origin}/friend-invite/${encodeURIComponent(invite.token)}`,
+      createdAt: Date.now(),
+      expiresAt: Number.isFinite(expiresAt) && expiresAt > 0 ? expiresAt : undefined,
+    };
+    openInvite = cached;
+  }
+  input.value = cached.url;
+  wrap.hidden = false;
+  status('Invite link ready.');
+  return cached;
 }
 
 async function saveName() {
@@ -147,7 +242,6 @@ async function saveName() {
   try {
     const result = await updateProfile({ displayName });
     state.me = result.me;
-    input.value = result.me.displayName;
     status('Name saved');
     return true;
   } catch (error) {
@@ -155,6 +249,26 @@ async function saveName() {
     input?.focus();
     return false;
   }
+}
+
+// After a first-run save the sheet becomes the named one: the form goes, the
+// "Friends will see you as" line arrives, and the primary becomes Share.
+function paintInviteSheet() {
+  const box = current.box;
+  const named = Boolean(state?.me?.displayName);
+  box?.querySelector('.account-name-form')?.remove();
+  let as = box?.querySelector('.account-invite-as');
+  if (named && box && !as) {
+    as = document.createElement('p');
+    as.className = 'account-invite-as';
+    box.querySelector('#add-friends-title')?.after(as);
+  }
+  if (as && named) {
+    as.innerHTML = `Friends will see you as <strong>${escapeHtml(state.me.displayName)}</strong>.`;
+    as.hidden = false;
+  }
+  const primary = box?.querySelector('.account-invite');
+  if (primary) primary.textContent = named ? 'Share invite link' : 'Save and share invite';
 }
 
 async function reload() {
@@ -221,54 +335,68 @@ function bindInvite() {
   });
 }
 
+function mountFriendRows() {
+  const box = current.box;
+  const friends = state?.friends || [];
+  box?.querySelectorAll('.friend-page-item').forEach((item) => {
+    const friend = friends.find((entry) => entry.friendId === item.dataset.friendId);
+    if (friend) mountFriendRow(item, friend, { onOpen: openFriendProfile });
+  });
+}
+
+function repaintList() {
+  const zone = current.box?.querySelector('.friends-list-zone');
+  if (!zone) return;
+  zone.innerHTML = listHtml(state?.friends || [], cachedTopFriendIds());
+  mountFriendRows();
+}
+
 function bindAddFriends() {
   const box = current.box;
   if (!box) return;
   const modal = box.querySelector('.account-add-friend-modal');
-  const open = () => { if (modal) { modal.hidden = false; box.querySelector('#account-friend-name')?.focus(); } };
+  const open = async () => {
+    if (!modal) return;
+    modal.hidden = false;
+    if (state?.me?.displayName) {
+      try { await ensureInviteLink(); } catch (error) {
+        status(error.code === 'INVITE_LIMIT' ? 'You already have too many open invite links.' : (error.message || 'Could not create an invite'), true);
+      }
+    } else box.querySelector('#account-friend-name')?.focus();
+  };
   const close = () => { if (modal) modal.hidden = true; };
-  box.querySelector('.account-add-friend')?.addEventListener('click', open);
+  box.querySelectorAll('.account-add-friend').forEach((button) => button.addEventListener('click', open));
   box.querySelector('.account-modal-close')?.addEventListener('click', close);
   modal?.addEventListener('click', (event) => { if (event.target === modal) close(); });
   box.querySelector('.account-name-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    await saveName();
+    if (!await saveName()) return;
+    paintInviteSheet();
+    try { await ensureInviteLink(); } catch { /* the status line carries the error */ }
   });
   box.querySelector('.account-invite')?.addEventListener('click', async (event) => {
     const button = event.currentTarget;
-    if (!state?.me?.displayName && !await saveName()) return;
-    loading(button, true, 'Making link...');
+    button.disabled = true;
+    button.textContent = 'Making link...';
     try {
-      const invite = await createInvite();
-      const url = `${location.origin}/friend-invite/${encodeURIComponent(invite.token)}`;
-      loading(button, false);
-      showInviteLink(url);
+      if (!state?.me?.displayName) {
+        if (!await saveName()) return;
+        paintInviteSheet();
+      }
+      const link = await ensureInviteLink();
+      if (link) await shareInvite(link.url);
     } catch (error) {
-      loading(button, false);
-      if (error.code === 'NAME_REQUIRED') {
-        status('Add your name first.', true);
-        current.box.querySelector('#account-friend-name')?.focus();
-      } else if (error.code === 'INVITE_LIMIT') status('You already have too many open invite links.', true);
+      if (error.code === 'INVITE_LIMIT') status('You already have too many open invite links.', true);
       else status(error.message || 'Could not create an invite', true);
+    } finally {
+      button.disabled = false;
+      button.textContent = state?.me?.displayName ? 'Share invite link' : 'Save and share invite';
     }
   });
   box.querySelector('.account-invite-copy')?.addEventListener('click', (event) => {
     event.preventDefault();
     const input = box.querySelector('.account-invite-link-input');
     if (input?.value) copyInviteLinkNow(input);
-  });
-  box.querySelector('.account-invite-share')?.addEventListener('click', async (event) => {
-    event.preventDefault();
-    const input = box.querySelector('.account-invite-link-input');
-    if (!input?.value) return;
-    try {
-      // No separate url field: iOS Messages drops the text when both are
-      // present and sends the bare link. The message text carries the URL.
-      await navigator.share({ title: 'Where on Earth?', text: inviteMessage(input.value) });
-      box.querySelectorAll('.account-invite-copy, .account-invite-share').forEach((button) => button.classList.remove('cta-glow'));
-    } catch (error) {
-      if (error.name !== 'AbortError') status('Could not share automatically. Long-press the link above to copy it.', true);
-    }
   });
   box.querySelector('.account-share-input')?.addEventListener('change', async (event) => {
     const input = event.currentTarget;
@@ -297,13 +425,14 @@ async function renderLoaded() {
       invite = error.code === 'INVITE_INVALID' ? invalidInviteHtml() : invitePromptHtml('a friend', me);
     }
   }
-  box.innerHTML = `${invite}<section class="traveler-friends pp-friends"><div class="traveler-section-head"><h3>Friends</h3><span>${friends.length}</span></div><ul class="friends-page-list">${friends.length ? friends.map(friendRowHtml).join('') : '<li class="account-friends-empty">No friends yet. Invite someone to compare Daily pins.</li>'}</ul><label class="account-share-row"><span><strong>Share my Daily pins with friends</strong><small>Turning this off also stops you seeing friends\' pins.</small></span><input class="account-share-input" type="checkbox" ${me.sharePins !== false ? 'checked' : ''}><span class="account-toggle" aria-hidden="true"></span></label><button class="primary account-add-friend" type="button">Add friend</button>${addFriendModalHtml(me)}</section>`;
-  box.querySelectorAll('.friend-page-item').forEach((item) => {
-    const friend = friends.find((entry) => entry.friendId === item.dataset.friendId);
-    if (friend) mountFriendRow(item, friend, { onOpen: openFriendProfile });
-  });
+  box.innerHTML = `${invite}${friendsBodyHtml({ friends, me, topFriendIds: cachedTopFriendIds() })}`;
+  mountFriendRows();
   bindInvite();
   bindAddFriends();
+  if (!box.dataset.friendPinBound) {
+    box.dataset.friendPinBound = '1';
+    box.addEventListener('friend-pin-change', repaintList);
+  }
   if (current.edge) current.edge.textContent = knownCount(friends.length);
 }
 

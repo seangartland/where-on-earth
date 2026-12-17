@@ -240,12 +240,16 @@ body {
 .draw-sheet-item .draw-sheet-row { flex: 1; min-width: 0; }
 .friend-pin-slot { display: flex; flex: none; align-items: center; }
 .friend-pin-control { display: inline-flex; flex: none; align-items: center; gap: 6px; }
-.friend-pin-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 9px; border: 1px solid rgba(var(--rgb-line),.3); border-radius: 999px; background: rgba(var(--rgb-line),.08); color: inherit; font: inherit; font-size: var(--fs-caption); font-weight: 800; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
-.friend-pin-toggle::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .45; }
+.friend-pin-toggle { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 9px; border: 1px solid rgba(var(--rgb-line),.3); border-radius: 999px; background: rgba(var(--rgb-line),.08); color: inherit; font: inherit; font-size: var(--fs-caption); font-weight: 800; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.friend-pin-toggle svg { width: 14px; height: 14px; flex: none; }
 .friend-pin-toggle.is-pinned { border-color: rgba(var(--rgb-gold),.7); background: rgba(var(--rgb-gold),.16); color: var(--gold); }
-.friend-pin-toggle.is-pinned::before { opacity: 1; }
-.friend-pin-toggle:disabled { opacity: .6; cursor: wait; }
-.friend-pin-note { max-width: 150px; font-size: var(--fs-caption); line-height: 1.25; opacity: .82; }
+.friend-pin-toggle.is-pinned svg path { fill: currentColor; }
+.friend-pin-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.friend-pin-toggle.is-saving { cursor: wait; }
+.friend-pin-toggle.is-saving .friend-pin-label, .friend-pin-toggle.is-saving svg { visibility: hidden; }
+.friend-pin-spinner { display: none; }
+.friend-pin-toggle.is-saving .friend-pin-spinner { position: absolute; top: 50%; left: 50%; display: block; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: friend-pin-spin .7s linear infinite; }
+@keyframes friend-pin-spin { to { transform: rotate(360deg); } }
 .draw-explainer { position: fixed; z-index: var(--z-modal); inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); }
 .draw-explainer[hidden] { display: none; }
 .draw-explainer__scrim { position: absolute; inset: 0; border: 0; background: rgba(2,4,9,.66); }
@@ -573,11 +577,12 @@ button { font: inherit; }
 .account-modal-panel .account-inline-edit .text-button { color: var(--gold); }
 .account-modal-panel .account-status { text-align: center; }
 .friends-page-list { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
-.friend-page-item { display: flex; min-height: 0; border: 0; }
+.friend-page-item { display: block; min-height: 0; border: 0; }
 .friend-remove-zone { align-items: center; gap: 10px; flex-wrap: wrap; }
-.friend-page-row.traveler-card { flex: 1; min-height: 50px; margin: 0; padding: 7px 10px; border: 0; border-radius: 13px; color: #f6edd8; }
+.friend-page-row.traveler-card { display: flex; align-items: center; width: 100%; min-height: 56px; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 13px; color: #f6edd8; }
+.friend-page-open { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; min-height: 56px; padding: 6px 4px 6px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .friend-page-row .friend-page-seal { position: relative; z-index: 1; flex: none; }
-.friend-page-row .traveler-identity { display: grid; gap: 3px; }
+.friend-page-row .traveler-identity { display: grid; flex: 1; min-width: 0; gap: 3px; }
 .friend-page-row .traveler-identity strong { overflow: hidden; font-size: var(--fs-base); text-overflow: ellipsis; white-space: nowrap; }
 .friend-page-row .traveler-identity span { color: rgba(246,237,216,.86); font-size: var(--fs-small); }
 .friend-page-row b { position: relative; z-index: 1; flex: none; align-self: flex-start; padding: 5px 7px; border-radius: 999px; background: rgba(5,12,29,.38); color: #ffcb05; font-size: var(--fs-caption); white-space: nowrap; }
@@ -1104,20 +1109,57 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .pp-id-card h2 { font-size: 23px; text-align: left; }
 .pp-stats { margin-bottom: 20px; }
 .pp-friends { margin-top: 24px; }
-.pp-friends .friend-page-row { width: 100%; text-align: left; cursor: pointer; }
-/* Friends management now sits on the Passport's mail paper, so its copy uses
-   the page inks rather than the dark account sheet's. The Add friends modal
-   keeps its own glass panel. */
-.pp-friends > .account-share-row { border-color: rgba(var(--mail-rgb),.2); background: rgba(var(--mail-rgb),.06); }
-.pp-friends > .account-share-row strong, .account-invite-prompt h3 { color: var(--mail-ink); }
-.pp-friends > .account-share-row small, .account-invite-prompt .account-copy, .pp-friends .account-friends-empty, .account-invite-prompt .account-status { color: var(--mail-ink-2); }
-.pp-friends > .account-share-row .account-toggle { border-color: rgba(var(--mail-rgb),.3); background: rgba(var(--mail-rgb),.14); }
-.pp-friends > .account-share-row .account-toggle::after { background: rgba(var(--mail-rgb),.6); }
-.pp-friends .friend-pin-toggle { border-color: rgba(var(--mail-rgb),.3); background: rgba(var(--mail-rgb),.08); color: var(--mail-ink); }
-.pp-friends .friend-pin-toggle.is-pinned { border-color: var(--mail-gold); background: color-mix(in srgb, var(--mail-gold) 14%, transparent); color: var(--mail-gold); }
-.pp-friends .friend-pin-note { color: var(--mail-ink-2); }
+.pp-friends .friend-page-row { width: 100%; text-align: left; }
+/* Friends management sits on the Passport's Dusk Visa paper, so its copy and
+   its sheet use the page inks rather than the dark account sheet's. */
+.pp-friends .friends-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 8px; }
+.pp-friends .friends-list-zone > .friends-group-head:first-child { margin-top: 0; }
+.pp-friends .friends-group-head h3 { margin: 0; color: var(--mail-ink); font-size: 17px; }
+.pp-friends .friends-group-head span { color: var(--mail-ink-2); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pp-friends .friends-group-head + .friends-page-list { margin-top: 0; }
+/* The pin is an in-row 44x44 icon button on the friend's banner; the paper
+   list shows it only above 5 friends, so the pill never teaches a no-op. */
+.pp-friends .friend-pin-slot { margin-right: 4px; }
+.pp-friends .friend-pin-toggle { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: rgba(246,237,216,.8); }
+.pp-friends .friend-pin-toggle svg { width: 22px; height: 22px; }
+.pp-friends .friend-pin-toggle .friend-pin-label { display: none; }
+.pp-friends .friend-pin-toggle.is-pinned { background: rgba(5,12,29,.28); color: #ffcb05; }
+.pp-friends .friend-pin-toggle:focus-visible { outline: 2px solid #ffcb05; outline-offset: -4px; }
+/* The empty state is a designed first run: a placeholder row and one invite. */
+.pp-friends .friends-empty-state { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1.5px dashed rgba(var(--mail-rgb),.45); border-radius: 13px; background: rgba(var(--mail-rgb),.04); }
+.pp-friends .friends-empty-seal { flex: none; width: 42px; height: 42px; border: 2px dashed rgba(var(--mail-rgb),.5); border-radius: 50%; }
+.pp-friends .friends-empty-state strong { display: block; color: var(--mail-ink); font-size: 15px; }
+.pp-friends .friends-empty-state p { margin: 4px 0 0; color: var(--mail-ink-2); font-size: 13px; line-height: 1.45; }
+.pp-friends .friends-empty-cta { width: 100%; min-height: 52px; margin-top: 18px; }
+/* The share-pins preference is a quiet last row, not a card in the middle. */
+.pp-friends .friends-quiet-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 16px; padding: 0 2px; border-top: 1px solid rgba(var(--mail-rgb),.2); color: var(--mail-ink); font-size: 13px; font-weight: 800; cursor: pointer; }
+.pp-friends .friends-quiet-row .account-toggle { border-color: rgba(var(--mail-rgb),.3); background: rgba(var(--mail-rgb),.14); }
+.pp-friends .friends-quiet-row .account-toggle::after { background: rgba(var(--mail-rgb),.6); }
+.pp-friends .friends-quiet-row .account-share-input:checked + .account-toggle { background: rgba(var(--mail-rgb),.34); }
+.pp-friends .friends-quiet-row .account-share-input:checked + .account-toggle::after { background: var(--mail-ink); }
+/* Sticky invite bar: the primary stays reachable at any list length. */
+.pp-friends .friends-invite-bar { position: sticky; z-index: 1; bottom: calc(-34px - env(safe-area-inset-bottom, 0px)); margin: 18px -18px calc(-34px - env(safe-area-inset-bottom, 0px)); padding: 12px 18px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(var(--mail-rgb),.2); background: var(--mail-stamp); }
+.pp-friends .friends-invite-bar .primary { width: 100%; min-height: 52px; }
+/* The Add friends sheet is page paper, not dark glass: one surface with the book. */
+.account-modal-panel.account-invite-sheet { background: var(--mail-paper); color: var(--mail-ink); border: 1px solid rgba(var(--mail-rgb),.22); box-shadow: 0 18px 60px rgba(5,12,29,.52); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.account-invite-sheet h3, .account-invite-sheet .account-name-form label { color: var(--mail-ink); }
+.account-invite-sheet .account-modal-close { color: var(--mail-ink); }
+.account-invite-as { margin: 0 0 16px; color: var(--mail-ink-2); font-size: 13px; }
+.account-invite-as strong { color: var(--mail-ink); }
+.account-invite-sheet .account-invite { width: 100%; min-height: 52px; margin-top: 0; }
+.account-invite-sheet .account-name-form { display: grid; gap: 7px; margin: 0 0 16px; }
+.account-invite-sheet .account-name-form input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 13px; border: 1px solid rgba(var(--mail-rgb),.35); border-radius: 12px; outline: 0; background: var(--mail-stamp); color: var(--mail-ink); font: inherit; }
+.account-invite-sheet .account-name-form input::placeholder { color: var(--mail-ink-2); }
+.account-invite-sheet .account-invite-link { display: flex; flex-direction: row; gap: 8px; margin-top: 12px; padding: 0; border: 0; background: none; }
+.account-invite-sheet .account-invite-link[hidden] { display: none; }
+.account-invite-sheet .account-invite-link-input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid rgba(var(--mail-rgb),.3); border-radius: 12px; background: var(--mail-stamp); color: var(--mail-ink); font: inherit; font-size: 12px; }
+.account-invite-sheet .account-invite-copy { flex: none; min-width: 84px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(var(--mail-rgb),.4); border-radius: 999px; background: transparent; color: var(--mail-ink); font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.account-invite-sheet .account-small-print { margin-top: 12px; color: var(--mail-ink-2); text-align: center; }
+.account-invite-sheet .account-status { color: var(--mail-ink-2); }
+.account-invite-sheet .account-status.is-error { color: #8f1d24; }
 .account-invite-prompt { margin: 0 0 18px; padding: 14px; border: 1px solid rgba(var(--mail-rgb),.2); border-radius: 14px; background: rgba(var(--mail-rgb),.06); text-align: left; }
-.account-invite-prompt h3 { margin: 4px 0 8px; }
+.account-invite-prompt h3 { margin: 4px 0 8px; color: var(--mail-ink); }
+.account-invite-prompt .account-copy, .account-invite-prompt .account-status { color: var(--mail-ink-2); }
 .account-invite-prompt .account-invite-name label { color: var(--mail-ink); }
 .account-invite-prompt .account-invite-name input { border-color: rgba(var(--mail-rgb),.26); background: var(--mail-stamp); color: var(--mail-ink); }
 
@@ -2018,6 +2060,10 @@ body.game-review #hud { opacity: 0; }
 .friends-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .friends-strip .review-pill { min-height: 34px; padding: 0 12px; font-size: var(--fs-small); font-weight: 650; color: rgba(var(--rgb-muted),.85); }
 .friends-strip .review-pill b { color: #f3e7d3; font-weight: 800; }
+/* Pin mode chips carry the player's seal colour, the same ink their Sketch
+   line uses, so one friend is one colour in both modes. */
+.friends-strip .friend-chip.has-seal { border-color: color-mix(in srgb, var(--ink) 60%, transparent); }
+.friend-chip-seal { display: grid; flex: none; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--ink, #f3e7d3); color: var(--seal-text, #231a05); font-size: 10px; font-weight: 800; box-shadow: 0 0 0 2px rgba(5,12,29,.5); }
 .friends-empty, .friends-note { margin: 0; color: rgba(var(--rgb-muted),.55); font-size: var(--fs-small); }
 .friends-note { margin-bottom: 6px; color: rgba(var(--rgb-gold),.8); }
 .friend-nudge { display: block; min-width: 0; margin-top: 6px; color: rgba(var(--rgb-muted),.55); font-size: var(--fs-small); line-height: 1.4; }
@@ -2231,6 +2277,8 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .customize-grid .identity-preview-title { min-height: 36px; margin: 0; padding: 8px; font-size: 13px; }
 .customize-grid .outline-swatch { height: 35px; margin: 0; }
 .customize-seal-preview { display: grid; place-items: center; height: 46px; margin: -2px 0 8px; }
+/* A seal never sits bare on the light paper: here it rides inside an ink ring. */
+.customize-seal-preview .paper-atlas-avatar { border-radius: 50%; outline: var(--mail-ring); outline-offset: 2px; }
 .customize-sections { display: flex; flex-direction: column; gap: 14px; }
 .customize-section-head { margin: 0 0 8px; color: var(--mail-ink-2); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .customize-check { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #ffcb05; color: #152238; font-size: 12px; }

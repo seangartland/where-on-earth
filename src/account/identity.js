@@ -56,9 +56,11 @@ export function mountIdentityCard(card, profile, { avatarSize = 80 } = {}) {
 }
 
 // One friend row definition, used by the Passport Friends list (the sole
-// browse/manage list) wherever the row legitimately appears.
+// browse/manage list) wherever the row legitimately appears. The banner holds
+// two sibling buttons: the row itself, and the in-row pin slot (filled only
+// when the page has more than 5 friends).
 export function friendRowHtml(friend) {
-  return `<li class="friend-page-item" data-friend-id="${escapeHtml(friend.friendId)}"><button class="friend-page-row traveler-card" data-card="${escapeHtml(bannerId(friend.loadout?.cardId))}" type="button"><span class="friend-page-seal"></span><span class="traveler-identity"><strong class="pp-friend-name"></strong><span class="pp-friend-title"></span></span><b>Level ${Number(friend.level) || 1}</b></button><span class="friend-pin-slot"></span></li>`;
+  return `<li class="friend-page-item" data-friend-id="${escapeHtml(friend.friendId)}"><div class="friend-page-row traveler-card" data-card="${escapeHtml(bannerId(friend.loadout?.cardId))}"><button class="friend-page-open" type="button"><span class="friend-page-seal"></span><span class="traveler-identity"><strong class="pp-friend-name"></strong><span class="pp-friend-title"></span></span><b>Level ${Number(friend.level) || 1}</b></button><span class="friend-pin-slot"></span></div></li>`;
 }
 
 export function mountFriendRow(item, friend, { onOpen } = {}) {
@@ -69,8 +71,11 @@ export function mountFriendRow(item, friend, { onOpen } = {}) {
   if (name) name.textContent = friend.displayName || '';
   const title = row.querySelector('.pp-friend-title');
   if (title) title.textContent = titleNameFor(friend.loadout);
-  if (onOpen) row.addEventListener('click', () => onOpen(friend.friendId, row));
-  // Same toggle as the Sketch sheet's rows, mounted only when signed in.
+  const open = row.querySelector('.friend-page-open');
+  if (onOpen && open) open.addEventListener('click', () => onOpen(friend.friendId, open));
+  // Same toggle as the Sketch sheet's rows, mounted only when signed in and
+  // only where the page shows pin UI (more than 5 friends).
+  if (!item.closest('[data-pin-ui="on"]')) return;
   const pin = createFriendPinToggle(friend.friendId);
   if (pin) item.querySelector('.friend-pin-slot')?.append(pin);
 }
