@@ -1,7 +1,7 @@
 import { localDateKey } from '../core/format.js';
 import { readJSON } from '../core/storage.js';
 import { GAME_KEY, STREAK_KEY } from '../core/config.js';
-import { openDailySketch } from './daily-draw.js';
+import { openDailySketch, readLocalDailyDrawSession } from './daily-draw.js';
 
 function pinState() {
   const daily = readJSON(GAME_KEY);
@@ -10,9 +10,9 @@ function pinState() {
   return `Played · ${score.toLocaleString()} pts`;
 }
 
-function sketchState() {
-  const session = readJSON('where-on-earth-daily-draw-v1');
-  if (!session || session.date !== localDateKey() || (!session.completedAt && !session.completed)) return 'Not played yet';
+export function sketchState() {
+  const session = readLocalDailyDrawSession(localDateKey());
+  if (!session || (!session.completedAt && !session.completed_at && !session.completed && !session.complete)) return 'Not played yet';
   return `Played · ${(Number(session.total) || 0).toLocaleString()} pts`;
 }
 

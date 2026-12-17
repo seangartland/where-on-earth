@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { localDateKey } from '../src/core/format.js';
+
+globalThis.location ??= new URL('https://where-on.earth/');
+const { sketchState } = await import('../src/modes/daily-split.js');
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 
@@ -66,4 +70,28 @@ test('returning home refreshes the split played state and streak centrally', () 
   const openNew = game.slice(game.indexOf('export function openNewDaily()'), game.indexOf('export function openNewDaily()') + 400);
   assert.match(openNew, /refreshDailySplit\(\)/);
   assert.match(read('src/main.js'), /refreshDailySplit\(\)/);
+});
+
+test('Sketch tile reads today\'s completed session from the date-keyed storage map', () => {
+  const previousStorage = globalThis.localStorage;
+  const today = localDateKey();
+  const yesterday = localDateKey(new Date(new Date().setDate(new Date().getDate() - 1)));
+  let value = JSON.stringify({
+    [today]: { date: today, completed_at: 'done', total: 4366 },
+  });
+  globalThis.localStorage = {
+    getItem() { return value; },
+    setItem(_, next) { value = next; },
+  };
+  try {
+    assert.equal(sketchState(), 'Played · 4,366 pts');
+    value = JSON.stringify({
+      [today]: { date: today, total: 4366 },
+      [yesterday]: { date: yesterday, completedAt: 'done', total: 4000 },
+    });
+    assert.equal(sketchState(), 'Not played yet');
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
 });
