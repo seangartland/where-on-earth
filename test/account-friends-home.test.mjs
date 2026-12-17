@@ -68,6 +68,18 @@ test('a friends intent that signs in returns to Passport Friends, an account int
   assert.match(main, /\} else if \(returnedFromAuth\) \{[\s\S]*?await openAccountSheet\(\)\.catch\(\(\) => \{\}\);/);
 });
 
+test('the Add friends modal asks for a name only when the profile has none', async () => {
+  globalThis.location = new URL('https://game.local/?accounts=1');
+  const { addFriendModalHtml } = await import('../src/social/friends-page.js');
+  const withName = addFriendModalHtml({ displayName: 'Sean' });
+  assert.doesNotMatch(withName, /account-name-form/);
+  assert.doesNotMatch(withName, /account-friend-name/);
+  assert.match(withName, /class="primary account-invite"/);
+  const withoutName = addFriendModalHtml({ displayName: '' });
+  assert.match(withoutName, /class="account-name-form"/);
+  assert.match(withoutName, /id="account-friend-name"/);
+});
+
 test('friends entry points elsewhere all route to the one friends home', () => {
   assert.match(friendsPage, /export async function openFriendsHome\(\)/);
   assert.match(friendsPage, /openAccountSheet\(null, \{ intent: 'friends' \}\)[\s\S]*?window\.dispatchEvent\(new CustomEvent\('woe-open-passport-friends'\)\)/);
