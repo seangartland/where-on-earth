@@ -1782,6 +1782,7 @@ body.game-passport #hud { opacity: 0; }
 .pp-cover .xp-bar-track { height: 3px; margin-top: 6px; background: rgba(255,255,255,.16); }
 .pp-cover .xp-bar-fill { background: #e7bf72; }
 .pp-cover-prompt { margin: 13px 0 6px; color: rgba(246,237,216,.7); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.pp-cover .pp-page-edges { --mail-edge-1: #c6d5e5; --mail-edge-2: #b9cadd; --mail-ink: #13254a; --mail-ink-2: #34496a; --mail-gold: #6b4a0e; --mail-edge: rgba(19,37,74,.2); --mail-edge-strong: rgba(19,37,74,.2); }
 .pp-page-edges { position: relative; border: 1px solid var(--mail-edge-strong); border-radius: 7px; overflow: hidden; box-shadow: 0 4px 10px var(--mail-edge-shadow); }
 .pp-page-edges button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-top: 1px solid var(--mail-edge); background: var(--mail-edge-1); color: var(--mail-ink); font: inherit; font-size: 14px; font-weight: 800; text-align: left; cursor: pointer; }
 .pp-page-edges button:first-child { border-top: 0; }
