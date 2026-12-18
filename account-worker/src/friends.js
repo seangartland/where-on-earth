@@ -335,7 +335,7 @@ export async function getCanonicalDrawTargets(request, env) {
 
 function normalizeDrawRound(value) {
   if (!value || !Number.isInteger(value.slot) || value.slot < 0 || value.slot > 4
-    || !Array.isArray(value.points) || value.points.length > 800) return null;
+    || !Array.isArray(value.points)) return null;
   const scores = ['location', 'shape', 'size', 'total'];
   if (!scores.every((key) => Number.isInteger(value[key]) && value[key] >= 0 && value[key] <= 1000)) return null;
   // The total is the weighted mean of the raw components (Location 40,

@@ -6,19 +6,13 @@ import { recordSketchProgressionAward } from './sketch-awards.js';
 // The worker validates this integer with each saved Sketch session.
 export const DAILY_DRAW_SESSION_VERSION = 1;
 export const DAILY_DRAW_ROUNDS = 5;
-export const DAILY_DRAW_POINT_LIMIT = 800;
 const DRAW_SESSION_KEY = 'where-on-earth-daily-draw-v1';
 const DRAW_LAST_SAVE_KEY = 'where-on-earth-daily-draw-last-save-v1';
 
 
 export function normalizeDrawing(points) {
   if (!Array.isArray(points)) return [];
-  const storedPoints = points.length <= DAILY_DRAW_POINT_LIMIT
-    ? points
-    : Array.from({ length: DAILY_DRAW_POINT_LIMIT }, (_, index) => (
-      points[Math.round(index * (points.length - 1) / (DAILY_DRAW_POINT_LIMIT - 1))]
-    ));
-  return storedPoints.flatMap((point) => {
+  return points.flatMap((point) => {
     const lon = Number(point?.[0]); const lat = Number(point?.[1]);
     return Number.isFinite(lon) && Number.isFinite(lat) ? [[Math.round(lon * 100) / 100, Math.round(lat * 100) / 100]] : [];
   });

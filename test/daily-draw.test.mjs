@@ -5,7 +5,7 @@ import {
   dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
   sketchState, fetchSketchSession, openDailySketch, drawRoundPoints, dailyDrawNeedsSync,
   syncDailySketchOnOpen, resetDailySketchIfRequested, saveLocalSession, readLocalDailyDrawSession,
-  DAILY_DRAW_POINT_LIMIT, normalizeDrawing,
+  normalizeDrawing,
 } from '../src/modes/daily-draw.js';
 
 // core/config.js reads the page URL at import time; openDailySketch reaches
@@ -50,14 +50,12 @@ test('Sketch share text follows the Pin headline, date, separator, and 1K conven
   assert.match(sketchShareText({ date: '2026-12-06', rounds: [1000] }), /1K$/);
 });
 
-test('Sketch storage samples an over-limit stroke from its start through its tail', () => {
+test('Sketch storage keeps every point of an over-limit stroke', () => {
   const stroke = Array.from({ length: 2000 }, (_, index) => [index, index < 1900 ? 0 : index - 1900]);
   const stored = normalizeDrawing(stroke);
-  assert.equal(stored.length, DAILY_DRAW_POINT_LIMIT);
+  assert.equal(stored.length, 2000);
   assert.deepEqual(stored[0], [0, 0]);
   assert.deepEqual(stored.at(-1), [1999, 99]);
-  assert.ok(stored.some(([lon]) => lon >= 1900), 'the distinct tail is retained');
-  assert.ok(stored.some(([lon]) => lon > 800), 'points span beyond the old prefix cap');
 });
 
 test('Sketch storage leaves an under-limit stroke unchanged', () => {
