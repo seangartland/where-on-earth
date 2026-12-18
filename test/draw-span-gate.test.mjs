@@ -35,12 +35,11 @@ test('Russia is in the pool', () => {
   assert.ok(russia.boundingCap.radiusDeg < 80);
 });
 
-test('the Soviet Union and the Mongol Empire are absent after quarantine', () => {
+test('the Soviet Union and the Mongol Empire are banked as eligible Sketch targets', () => {
   const pool = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url)));
-  const targetIds = new Set(pool.targets.map((target) => target.id));
-  const rejectedIds = new Set(pool.rejected.map((record) => record.id));
+  const targets = new Map(pool.targets.map((target) => [target.id, target]));
   for (const id of ['extent:soviet-union', 'extent:mongol-empire']) {
-    assert.equal(targetIds.has(id), false, `${id} should not be a target`);
-    assert.equal(rejectedIds.has(id), false, `${id} should not be rejected`);
+    assert.ok(targets.has(id), `${id} should be banked`);
+    assert.equal(targets.get(id).eligible, true, `${id} should be eligible`);
   }
 });

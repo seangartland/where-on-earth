@@ -57,6 +57,10 @@ const MULTIPART_QUARANTINE_IDS = new Set([
   'country:Equatorial Guinea',
   'country:Timor-Leste',
   'country:Palestine',
+  // The historical Empire of Japan is intentionally retained in extents but
+  // has many disconnected components; hold it out with the same Draw v2
+  // quarantine mechanism as the other multipart targets.
+  'extent:japanese-empire',
 ]);
 const DISPLAY_NAME_OVERRIDES = {
   'country:Georgia': 'Republic of Georgia',
@@ -237,12 +241,11 @@ const previous = SKIP_EXISTING_CHECK ? null : JSON.parse(fs.readFileSync(OUT));
 const previousTargets = previous?.targets || [];
 const extents2Ids = new Set(Object.keys(extents).slice(153).map((id) => `extent:${id}`));
 const sourceIds = new Set(sourceRecords.map((record) => record.id));
-// The existing-targets guard permits only Sean's explicitly approved 2026-12-10
-// multipart removals. Every other pre-existing source target must remain
-// byte-for-byte identical, and each approved removal must actually be absent.
+// Every pre-existing source target, including multipart quarantines retained
+// as eligible:false for old canonical-day rendering, must remain byte-for-byte
+// identical in its scored geometry fields.
 const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((target) => sourceIds.has(target.id) && !extents2Ids.has(target.id)).every((target) => {
   const next = targets.find((candidate) => candidate.id === target.id);
-  if (MULTIPART_QUARANTINE_IDS.has(target.id)) return !next;
   return next && EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
     ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
     : JSON.stringify(next[field]) === JSON.stringify(target[field]));
@@ -250,7 +253,6 @@ const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((
 if (!existingTargetsIdentical) {
   const changedIds = previousTargets.filter((target) => sourceIds.has(target.id) && !extents2Ids.has(target.id)).filter((target) => {
     const next = targets.find((candidate) => candidate.id === target.id);
-    if (MULTIPART_QUARANTINE_IDS.has(target.id)) return Boolean(next);
     return !next || !EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
       ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
       : JSON.stringify(next[field]) === JSON.stringify(target[field]));
