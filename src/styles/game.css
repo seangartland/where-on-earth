@@ -187,7 +187,7 @@ body {
 .draw-standings-actions .primary { min-height: 48px; }
 .draw-standings-actions .primary[hidden] { display: none; }
 .draw-standings-actions #draw-standings-sketches { min-height: 52px; font-size: var(--fs-base); }
-.draw-standings-ghost { min-height: 44px; border: 1px solid rgba(var(--rgb-line),.4); border-radius: 14px; background: transparent; color: var(--ink-hi); font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.draw-standings-ghost { min-height: 44px; border: 1px solid rgba(var(--rgb-line),.4); border-radius: 999px; background: transparent; color: var(--ink-hi); font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
 .draw-standings-ghost[hidden] { display: none; }
 
 /* --- Globe view (one tap from the standings) --- */
