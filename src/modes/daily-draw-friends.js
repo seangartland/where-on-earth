@@ -6,6 +6,7 @@ import { createFriendPinToggle } from '../account/friend-pin.js';
 import { isSignedIn, readAccountSession } from '../account/session.js';
 import { friendDrawInkColor } from '../game/draw-ink.js';
 import { contrastTextColor } from '../account/seal-palette.js';
+import { assignRevealLineStyles } from '../game/draw-line-styles.js';
 
 function number(value) { return Number(value) || 0; }
 
@@ -211,7 +212,7 @@ export function roundDrawingLayers(people, selectedFriendId = null, ownInitials 
     const drop = window.map((person) => !person.you).lastIndexOf(true);
     if (drop >= 0) window[drop] = selected; else window.push(selected);
   }
-  return drawable
+  const layers = drawable
     .filter((person) => window.includes(person))
     .map((person) => ({
       key: person.you ? 'you' : person.friendId,
@@ -222,6 +223,7 @@ export function roundDrawingLayers(people, selectedFriendId = null, ownInitials 
       selected: person.you ? !selectedFriendId : person.friendId === selectedFriendId,
     }))
     .sort((a, b) => Number(a.selected) - Number(b.selected));
+  return assignRevealLineStyles(layers);
 }
 
 // Mount underneath Lane 3's globe/card. `ownRound` is the local round record;

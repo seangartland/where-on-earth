@@ -182,13 +182,13 @@ test('a friend seal colour paints swapped drawings in reveal and ranked results'
     const widget = mountDrawFriendChips({
       host, date: '2026-12-08', slot: 1, targetId: 'country:United Arab Emirates', ranked,
       ownRound: { total: 800, points: [[54, 24]] }, ownInk: '#FF4D8D',
-      friends: [{ friendId: 'thadd', displayName: 'Thadd', seal: { disc: 'lime', initials: 'T' }, completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
+      friends: [{ friendId: 'thadd', displayName: 'Thadd', seal: { disc: 'green', initials: 'T' }, completedAt: 1, rounds: [{ slot: 1, targetId: 'country:United Arab Emirates', total: 700 }] }],
       renderDrawing: (_points, _round, ink) => inks.push(ink),
-      fetchRound: async () => ({ targetId: 'country:United Arab Emirates', seal: { disc: 'lime', initials: 'T' }, round: { slot: 1, points: [[55, 25]], total: 700 } }),
+      fetchRound: async () => ({ targetId: 'country:United Arab Emirates', seal: { disc: 'green', initials: 'T' }, round: { slot: 1, points: [[55, 25]], total: 700 } }),
     });
     const thadd = chipButtons(widget.element).find((chip) => chip.children?.[1]?.textContent === 'Thadd');
     await thadd.listeners.click();
-    assert.deepEqual(inks, ['#8CE83D']);
+    assert.deepEqual(inks, ['#2E9B3E']);
   }
 });
 

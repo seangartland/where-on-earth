@@ -243,7 +243,7 @@ test('signed out, the +N sheet shows no pin toggle', async () => {
 // --- Inks -------------------------------------------------------------------
 
 test('a friend ink is their seal disc; a payload without one gets the stable bright default', () => {
-  assert.equal(friendDrawInkColor({ friendId: 'ana', seal: { disc: 'forest' } }), SEAL_DISC_COLORS.forest);
+  assert.equal(friendDrawInkColor({ friendId: 'ana', seal: { disc: 'green' } }), SEAL_DISC_COLORS.green);
   const bright = BRIGHT_SEAL_DISCS.map((disc) => SEAL_DISC_COLORS[disc]);
   const first = friendDrawInkColor({ friendId: 'ana' });
   assert.equal(friendDrawInkColor({ friendId: 'ana' }), first, 'stable for the same account');
@@ -683,7 +683,7 @@ test('the winner row wears the mockup gold treatment and its seal the player col
   assert.equal(find(winner, (node) => node.className === 'draw-standings-name').children[0].textContent, 'Winner');
   assert.equal(find(winner, (node) => node.className === 'draw-standings-total').textContent, '3,678');
   const winnerSeal = find(winner, (node) => node.className?.includes('draw-standings-seal'));
-  assert.match(winnerSeal.attributes.style, /^--ink:#FF3B30;--seal-text:/, "Thadd's seal disc");
+  assert.match(winnerSeal.attributes.style, /^--ink:#D9302A;--seal-text:/, "Thadd's seal disc");
   const youSeal = find(you, (node) => node.className?.includes('draw-standings-seal'));
   assert.match(youSeal.attributes.style, /^--ink:#FF4D8D;--seal-text:/, 'your own ink');
 });

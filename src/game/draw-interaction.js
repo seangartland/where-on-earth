@@ -260,7 +260,10 @@ export function renderStoredDrawPaths(layers = []) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('class', `draw-stored-path ${tone}`);
     path.style.stroke = layer.color;
-    path.style.filter = LIGHT_CASING;
+    // No keyline here: it is intentionally carved out pending real-tile
+    // sampling. Styles are reveal/results only; drawing remains solid.
+    path.style.filter = layer.lineStyle?.glow ? `drop-shadow(0 0 6px ${layer.color}73)` : LIGHT_CASING;
+    if (layer.lineStyle?.dash) { path.setAttribute('stroke-dasharray', layer.lineStyle.dash); if (layer.lineStyle.name === 'dot' || layer.lineStyle.name === 'dash-dot') path.setAttribute('stroke-linecap', 'round'); }
     path.style.fill = layer.selected ? `${layer.color}47` : 'none';
     const tag = document.createElementNS(SVG_NS, 'g');
     tag.setAttribute('class', `draw-seal-tag ${tone}`);

@@ -181,7 +181,7 @@ test('highlight state: You by default, a chip highlights that friend, tapping ag
 test('highlight layers: selected bright and painted last, the rest quiet, each in its seal colour with contrast text', () => {
   const people = [
     { you: true, points: [[1, 1]], ink: '#FF4D8D' },
-    { friendId: 'ana', displayName: 'Ana', seal: { initials: 'AN' }, points: [[2, 2]], ink: SEAL_DISC_COLORS.navy },
+    { friendId: 'ana', displayName: 'Ana', seal: { initials: 'AN' }, points: [[2, 2]], ink: SEAL_DISC_COLORS.blue },
     { friendId: 'ben', displayName: 'Ben', points: [[3, 3]], ink: SEAL_DISC_COLORS.gold },
     { friendId: 'cy', displayName: 'Cy', points: [], ink: SEAL_DISC_COLORS.red },
   ];
@@ -199,7 +199,7 @@ test('highlight layers: selected bright and painted last, the rest quiet, each i
 // --- The painted window is the six-inline chip window (Sean, 2026-12-14) ----
 
 const playerEntry = (score) => ({ you: true, score, displayName: 'You', seal: { initials: 'Y' }, points: [[12, 42]], ink: '#FF4D8D' });
-const friendEntry = (id, score) => ({ friendId: id, displayName: id.toUpperCase(), score, seal: { initials: id[0] }, points: [[13, 43]], ink: SEAL_DISC_COLORS.lime });
+const friendEntry = (id, score) => ({ friendId: id, displayName: id.toUpperCase(), score, seal: { initials: id[0] }, points: [[13, 43]], ink: SEAL_DISC_COLORS.green });
 const ROUND_OF_EIGHT = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, index) => friendEntry(id, 900 - index * 10));
 
 test('eight played people paint at most six layers, counting You', () => {
@@ -345,10 +345,10 @@ test('draw-mode drops friend summaries for a round the player already left', () 
 
 // --- 6. Identity: one palette, migration, contrast --------------------------
 
-test('one seal palette: at least ten distinct discs, the originals intact, shared by client and worker', () => {
-  assert.ok(Object.keys(SEAL_DISC_COLORS).length >= 10);
+test('one seal palette: exactly nine distinct discs, shared by client and worker', () => {
+  assert.equal(Object.keys(SEAL_DISC_COLORS).length, 9);
   assert.equal(new Set(Object.values(SEAL_DISC_COLORS).map((hex) => hex.toLowerCase())).size, Object.keys(SEAL_DISC_COLORS).length);
-  assert.deepEqual({ navy: SEAL_DISC_COLORS.navy, burgundy: SEAL_DISC_COLORS.burgundy, forest: SEAL_DISC_COLORS.forest, charcoal: SEAL_DISC_COLORS.charcoal }, { navy: '#3056C4', burgundy: '#A83248', forest: '#2E9E6B', charcoal: '#6F7887' });
+  assert.deepEqual(SEAL_DISC_COLORS, { red: '#D9302A', orange: '#F07C1E', gold: '#C99A06', green: '#2E9B3E', cyan: '#16AEC2', blue: '#3864F0', violet: '#A07CF8', magenta: '#C23CC6', pink: '#F2559C' });
   assert.deepEqual([...WORKER_DISCS], Object.keys(SEAL_DISC_COLORS));
   for (const disc of Object.keys(SEAL_DISC_COLORS)) assert.equal(validateSeal({ disc }, new Set())?.disc, disc);
   // No second copy of the hex list anywhere it used to live.
@@ -359,12 +359,12 @@ test('one seal palette: at least ten distinct discs, the originals intact, share
   assert.match(source('../src/account/identity.js'), /Disc: Object\.keys\(SEAL_DISCS\)\.map\(/);
 });
 
-test('migration: non-default disc wins, else non-pink ink becomes its disc, else a stable bright default; an explicit pick stays', () => {
-  assert.equal(migrateSealIdentity('a', JSON.stringify({ v: 2, disc: 'forest' }), 'ink-red').disc, 'forest', 'non-default disc wins');
+test('migration: retired ids resolve on read, else non-pink ink becomes its disc, else a stable bright default; an explicit pick stays', () => {
+  assert.equal(migrateSealIdentity('a', JSON.stringify({ v: 2, disc: 'forest' }), 'ink-red').disc, 'red', 'legacy ink wins when the stored value was not explicitly chosen');
   assert.equal(migrateSealIdentity('b', JSON.stringify({ v: 2, disc: 'navy' }), 'ink-violet').disc, 'violet', 'legacy ink becomes the disc');
   assert.equal(migrateSealIdentity('c', null, 'ink-pink').disc, stableSealDisc('c'), 'never picked: stable default');
   assert.equal(migrateSealIdentity('c', JSON.stringify({ v: 2, disc: 'navy' }), 'ink-pink').disc, stableSealDisc('c'));
-  assert.equal(migrateSealIdentity('d', JSON.stringify({ v: 2, disc: 'navy', discChosen: true }), 'ink-red').disc, 'navy', 'a Customize pick of navy is kept');
+  assert.equal(migrateSealIdentity('d', JSON.stringify({ v: 2, disc: 'navy', discChosen: true }), 'ink-red').disc, 'blue', 'a retired Customize pick resolves to blue');
   assert.equal(migrateSealIdentity('e', JSON.stringify({ v: 2, disc: 'cyan', discChosen: true }), 'ink-red').disc, 'cyan');
 });
 
@@ -406,8 +406,8 @@ test('one contrast helper serves chips, globe seal tags, and seal initials', () 
   // The Pin friend pin medallion is a seal too.
   assert.match(source('../src/globe/pin.js'), /g\.fillStyle = discColor \? contrastTextColor\(discColor, '#f6edd8', '#21152f'\) : '#1a1206';/);
   // Seal initials stay cream on the dark discs and flip dark on bright ones.
-  assert.equal(contrastTextColor(SEAL_DISC_COLORS.navy, '#f6edd8', '#21152f'), '#f6edd8');
-  assert.equal(contrastTextColor(SEAL_DISC_COLORS.lime, '#f6edd8', '#21152f'), '#21152f');
+  assert.equal(contrastTextColor(SEAL_DISC_COLORS.blue, '#f6edd8', '#21152f'), '#f6edd8');
+  assert.equal(contrastTextColor(SEAL_DISC_COLORS.green, '#f6edd8', '#21152f'), '#21152f');
 });
 
 test('no ink option remains in Customize', () => {

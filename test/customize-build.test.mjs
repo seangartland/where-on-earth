@@ -8,7 +8,8 @@ const identity = readFileSync(new URL('../src/account/identity.js', import.meta.
 test('customizer has three data-driven tabs and no Ink option or save action', () => {
   assert.match(identity, /  Seal: \{/);
   assert.match(identity, /    Disc: Object\.keys\(SEAL_DISCS\)\.map\(\(disc\) => \[`disc:\$\{disc\}`/);
-  for (const section of ['Motif', 'Ring', 'Topper']) assert.match(identity, new RegExp(`    ${section}: \\[`));
+  for (const section of ['Ring', 'Topper']) assert.match(identity, new RegExp(`    ${section}: \\[`));
+  assert.doesNotMatch(identity, /Motif:|motif:/);
   for (const kind of ['Titles', 'Banners']) assert.match(identity, new RegExp(`  ${kind}: \\[`));
   assert.doesNotMatch(identity, />Ink<|IDENTITY_CATALOG\.Outline/);
   assert.match(customize, /class="customize-grid/);

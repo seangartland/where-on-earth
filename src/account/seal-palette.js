@@ -3,23 +3,31 @@
 // Pure data and math, no DOM: the client imports it through avatar.js and
 // the account worker imports it directly (account-worker/src/progression.js).
 export const SEAL_DISC_COLORS = Object.freeze({
-  navy: '#3056C4', burgundy: '#A83248', forest: '#2E9E6B', charcoal: '#6F7887',
-  pink: '#FF4D8D', orange: '#FF8A3D', gold: '#FFC93D', blue: '#3D7BFF',
-  violet: '#9D6BFF', lime: '#8CE83D', red: '#FF3B30', cyan: '#22C7D6',
+  red: '#D9302A', orange: '#F07C1E', gold: '#C99A06', green: '#2E9B3E',
+  cyan: '#16AEC2', blue: '#3864F0', violet: '#A07CF8', magenta: '#C23CC6', pink: '#F2559C',
 });
 export const SEAL_DISC_IDS = Object.freeze(Object.keys(SEAL_DISC_COLORS));
+// Kept only for reading pre-palette loadouts. Never write these ids back.
+export const SEAL_DISC_MIGRATIONS = Object.freeze({ navy: 'blue', burgundy: 'red', forest: 'green', lime: 'green', charcoal: 'blue' });
+export function resolveSealDisc(disc, fallback = 'blue') {
+  const resolved = SEAL_DISC_MIGRATIONS[disc] || disc;
+  return SEAL_DISC_COLORS[resolved] ? resolved : fallback;
+}
 // Bright discs read as a sketch line on the dark globe. Accounts that never
 // picked a disc get one of these, never one of the four dark originals.
-export const BRIGHT_SEAL_DISCS = Object.freeze(['pink', 'orange', 'gold', 'blue', 'violet', 'lime', 'red', 'cyan']);
+const LEGACY_BRIGHT_SEAL_DISCS = Object.freeze(['pink', 'orange', 'gold', 'blue', 'violet', 'lime', 'red', 'cyan']);
+export const BRIGHT_SEAL_DISCS = Object.freeze(['pink', 'orange', 'gold', 'blue', 'violet', 'green', 'red', 'cyan']);
 // The retired Customize ink option, read only to migrate a player's pick.
-export const LEGACY_INK_DISCS = Object.freeze({ 'ink-pink': 'pink', 'ink-orange': 'orange', 'ink-gold': 'gold', 'ink-blue': 'blue', 'ink-violet': 'violet', 'ink-lime': 'lime', 'ink-red': 'red' });
+export const LEGACY_INK_DISCS = Object.freeze({ 'ink-pink': 'pink', 'ink-orange': 'orange', 'ink-gold': 'gold', 'ink-blue': 'blue', 'ink-violet': 'violet', 'ink-lime': 'green', 'ink-red': 'red' });
 
 // Stable and distinct per account (FNV-1a), so friends who never picked
 // a disc are spread over the bright discs instead of all being pink.
 export function stableSealDisc(accountId) {
   let hash = 2166136261;
   for (const char of String(accountId)) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
-  return BRIGHT_SEAL_DISCS[(hash >>> 0) % BRIGHT_SEAL_DISCS.length];
+  // Preserve the old hash slot before resolving lime, so unpicked accounts
+  // do not reshuffle merely because the palette became smaller.
+  return resolveSealDisc(LEGACY_BRIGHT_SEAL_DISCS[(hash >>> 0) % LEGACY_BRIGHT_SEAL_DISCS.length]);
 }
 
 // WCAG 2 relative luminance and contrast ratio.

@@ -12,7 +12,6 @@ export const IDENTITY_CATALOG = {
   Seal: {
     // Every disc in the shared palette (seal-palette.js), all available.
     Disc: Object.keys(SEAL_DISCS).map((disc) => [`disc:${disc}`, `${disc[0].toUpperCase()}${disc.slice(1)} disc`, 'Available now']),
-    Motif: [['motif:globe', 'Globe motif', 'Available now'], ['motif:plane', 'Plane motif', 'Earn Frequent Flyer'], ['motif:compass', 'Compass motif', 'Earn Border Crosser'], ['motif:camera', 'Camera motif', 'Earn Postmarked'], ['motif:mountain', 'Mountain motif', 'Earn Around the World'], ['motif:star', 'Star motif', 'Earn New Stamp']],
     Ring: [['ring:level', 'Level ring', 'Available now'], ['ring:bronze', 'Bronze ring', 'Available now'], ['ring:silver', 'Silver ring', 'Reach Level 5'], ['ring:gold', 'Gold ring', 'Reach Level 10']],
     Topper: [['topper:none', 'No topper', 'Available now'], ['topper:santa-hat', 'Santa hat', 'Complete a Holiday Daily'], ['topper:antlers', 'Antlers', 'Complete a Holiday Daily']],
   },

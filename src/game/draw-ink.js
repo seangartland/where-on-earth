@@ -1,4 +1,4 @@
-import { SEAL_DISC_COLORS, stableSealDisc } from '../account/seal-palette.js';
+import { SEAL_DISC_COLORS, resolveSealDisc, stableSealDisc } from '../account/seal-palette.js';
 import { initialsFor } from '../account/avatar.js';
 
 // A Sketch line is its player's seal colour (Sean, 2026-12-10: one colour per
@@ -15,7 +15,7 @@ function mirroredSeal() {
 }
 
 export function drawInkColor() {
-  return SEAL_DISC_COLORS[mirroredSeal()?.disc] || SEAL_DISC_COLORS[SIGNED_OUT_DISC];
+  return SEAL_DISC_COLORS[resolveSealDisc(mirroredSeal()?.disc, SIGNED_OUT_DISC)];
 }
 
 export function ownDrawSealInitials() {
@@ -30,15 +30,16 @@ export function hasDrawInkMirror() {
 // gets the same stable default the worker derives for a never-picked account.
 export function friendDrawInkColor(friend) {
   const disc = friend?.seal?.disc || friend?.loadout?.avatar?.disc;
-  if (SEAL_DISC_COLORS[disc]) return SEAL_DISC_COLORS[disc];
+  if (disc) return SEAL_DISC_COLORS[resolveSealDisc(disc)];
   return friend?.friendId ? SEAL_DISC_COLORS[stableSealDisc(friend.friendId)] : null;
 }
 
 export function syncDrawInk(loadout, displayName = '') {
   const seal = loadout?.avatar;
-  if (!SEAL_DISC_COLORS[seal?.disc]) return;
+  const disc = resolveSealDisc(seal?.disc, null);
+  if (!disc) return;
   const initials = /^[A-Za-z]{1,2}$/.test(seal.initials || '') ? seal.initials.toUpperCase() : initialsFor(displayName);
-  try { localStorage.setItem(DRAW_INK_KEY, JSON.stringify({ disc: seal.disc, initials })); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(DRAW_INK_KEY, JSON.stringify({ disc, initials })); } catch { /* storage unavailable */ }
 }
 
 export function clearDrawInk() {

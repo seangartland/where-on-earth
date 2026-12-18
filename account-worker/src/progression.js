@@ -1,5 +1,5 @@
 import { isBullseye, isPostcard } from './daily-score.js';
-import { LEGACY_INK_DISCS, SEAL_DISC_IDS, stableSealDisc } from '../../src/account/seal-palette.js';
+import { LEGACY_INK_DISCS, resolveSealDisc, SEAL_DISC_IDS, stableSealDisc } from '../../src/account/seal-palette.js';
 
 export const SEAL_DISCS = SEAL_DISC_IDS;
 export const SEAL_MOTIFS = Object.freeze({ globe: null, plane: 'frequent-flyer', compass: 'border-crosser', camera: 'postmarked', mountain: 'around-the-world', star: 'new-stamp' });
@@ -23,6 +23,10 @@ export function migrateSealIdentity(accountId, rawAvatar, rawOutlineId) {
   const avatar = parsed && typeof parsed === 'object' ? { ...parsed } : { ...DEFAULT_SEAL };
   const rawDisc = avatar.disc;
   const valid = SEAL_DISCS.includes(rawDisc);
+  const migratedDisc = resolveSealDisc(rawDisc, null);
+  // An explicit choice made before the redesign remains a choice: retired
+  // ids resolve to their active counterpart before legacy ink is considered.
+  if (avatar.discChosen === true && migratedDisc) return { ...avatar, disc: migratedDisc };
   if (valid && (avatar.discChosen === true || rawDisc !== DEFAULT_SEAL.disc)) return avatar;
   const inkDisc = rawOutlineId !== DEFAULT_OUTLINE ? LEGACY_INK_DISCS[rawOutlineId] : null;
   return { ...avatar, disc: inkDisc || stableSealDisc(accountId) };
