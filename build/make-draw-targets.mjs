@@ -143,6 +143,7 @@ function extentRecords() {
     name: value.name || title(id),
     source: 'extent',
     country: value.country || null,
+    clueNote: value.clueNote || '',
     geometryType: value.type,
     rings: value.type === 'polygon' ? value.polygons.map((polygon) => polygon[0]) : [],
   }));
@@ -179,6 +180,7 @@ function process(record, minArea = MIN_AREA, mainPartGateBelow = PREVIOUS_MIN_AR
   if (cap.radiusDeg > MAX_CAP) return { ...record, eligible: false, exclusion: `bounding cap exceeds ${MAX_CAP} degrees`, areaKm2: area, boundingCap: cap, reduction };
   return {
     id: record.id, name: displayName, source: record.source, country: record.country, ...(record.stateCode ? { stateCode: record.stateCode } : {}),
+    ...(record.clueNote ? { clueNote: record.clueNote } : {}),
     eligible: true, exclusion: null, reduction, silhouette: ring,
     areaKm2: area, centroid, equivalentRadiusKm: equivalentRadius(area), boundingCap: cap,
   };

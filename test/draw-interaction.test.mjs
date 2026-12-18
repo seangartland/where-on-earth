@@ -3,6 +3,14 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { bboxDiagonal, finalSegmentDistanceToStart, finishIndex, firstSelfIntersection, repairLargestFace, resampleStroke } from '../src/game/draw-stroke.js';
 
+test('Confederate target carries its 1861 clue and target notes override the country fallback', () => {
+  const targets = JSON.parse(readFileSync(new URL('../assets/draw-targets.json', import.meta.url), 'utf8')).targets;
+  const confederate = targets.find((target) => target.id === 'extent:confederate-states');
+  assert.equal(confederate?.clueNote, "1861 boundary, not today's state lines");
+  const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  assert.match(source, /clueNote: target\.clueNote \|\| \(target\.source === 'country' \? 'main landmass only' : ''\)/);
+});
+
 test('stroke resampling limits spherical segment spacing to about 25 km', () => {
   const a = [1, 0, 0]; const b = [Math.cos(0.1), 0, Math.sin(0.1)];
   const points = resampleStroke([a, b]);
