@@ -240,10 +240,12 @@ body {
 .draw-sheet-item .draw-sheet-row { flex: 1; min-width: 0; }
 .friend-pin-slot { display: flex; flex: none; align-items: center; }
 .friend-pin-control { display: inline-flex; flex: none; align-items: center; gap: 6px; }
-.friend-pin-toggle { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 9px; border: 1px solid rgba(var(--rgb-line),.3); border-radius: 999px; background: rgba(var(--rgb-line),.08); color: inherit; font: inherit; font-size: var(--fs-caption); font-weight: 800; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
-.friend-pin-toggle svg { width: 14px; height: 14px; flex: none; }
-.friend-pin-toggle.is-pinned { border-color: rgba(var(--rgb-gold),.7); background: rgba(var(--rgb-gold),.16); color: var(--gold); }
+.friend-pin-toggle { position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: rgba(246,237,216,.8); font: inherit; cursor: pointer; touch-action: manipulation; }
+.friend-pin-toggle svg { width: 22px; height: 22px; flex: none; }
+.friend-pin-label { display: none; }
+.friend-pin-toggle.is-pinned { background: transparent; color: #ffcb05; }
 .friend-pin-toggle.is-pinned svg path { fill: currentColor; }
+.friend-pin-toggle:focus-visible { outline: 2px solid #ffcb05; outline-offset: -4px; }
 .friend-pin-toggle:disabled { opacity: .45; cursor: not-allowed; }
 .friend-pin-toggle.is-saving { cursor: wait; }
 .friend-pin-toggle.is-saving .friend-pin-label, .friend-pin-toggle.is-saving svg { visibility: hidden; }
@@ -1117,14 +1119,8 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .pp-friends .friends-group-head h3 { margin: 0; color: var(--mail-ink); font-size: 17px; }
 .pp-friends .friends-group-head span { color: var(--mail-ink-2); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pp-friends .friends-group-head + .friends-page-list { margin-top: 0; }
-/* The pin is an in-row 44x44 icon button on the friend's banner; the paper
-   list shows it only above 5 friends, so the pill never teaches a no-op. */
+/* The pin is an in-row 44x44 icon button on the friend's banner. */
 .pp-friends .friend-pin-slot { margin-right: 4px; }
-.pp-friends .friend-pin-toggle { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: rgba(246,237,216,.8); }
-.pp-friends .friend-pin-toggle svg { width: 22px; height: 22px; }
-.pp-friends .friend-pin-toggle .friend-pin-label { display: none; }
-.pp-friends .friend-pin-toggle.is-pinned { background: rgba(5,12,29,.28); color: #ffcb05; }
-.pp-friends .friend-pin-toggle:focus-visible { outline: 2px solid #ffcb05; outline-offset: -4px; }
 /* The empty state is a designed first run: a placeholder row and one invite. */
 .pp-friends .friends-empty-state { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1.5px dashed rgba(var(--mail-rgb),.45); border-radius: 13px; background: rgba(var(--mail-rgb),.04); }
 .pp-friends .friends-empty-seal { flex: none; width: 42px; height: 42px; border: 2px dashed rgba(var(--mail-rgb),.5); border-radius: 50%; }
