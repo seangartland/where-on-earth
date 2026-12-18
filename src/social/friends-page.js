@@ -4,7 +4,7 @@
 // no identity of its own and opens the one shared friend-profile detail.
 import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn, readAccountSession } from '../account/session.js';
-import { acceptInvite, cachedTopFriendIds, createInvite, listFriends, previewInvite, updateProfile } from '../account/friends.js';
+import { acceptInvite, cachedTopFriendIds, getPersonalInvite, listFriends, previewInvite, resetPersonalInvite, updateProfile } from '../account/friends.js';
 import { TOP_FRIENDS_LIMIT } from '../account/friend-pin.js';
 import { friendRowHtml, mountFriendRow } from '../account/identity.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
@@ -15,13 +15,9 @@ let state = null;
 let loaded = false;
 let pendingToken = '';
 let current = { box: null, edge: null };
-// The one client-made invite link, kept for the life of the page: opening the
-// sheet again reuses it while the worker's 7-day expiry still holds instead of
-// minting a new link on every open. Keyed by account so a sign-in change never
-// shows the previous player's link.
+// The worker owns the stable personal link; this tiny cache only avoids a
+// redundant request during one open sheet.
 let openInvite = null;
-
-const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function readPendingToken() {
   const value = window.getPendingFriendToken?.()
@@ -80,15 +76,14 @@ function invalidInviteHtml() {
 export function addFriendModalHtml(me) {
   const named = Boolean(me.displayName);
   const nameForm = named ? '' : `<form class="account-name-form"><label for="account-friend-name">Your name for friends</label><input id="account-friend-name" name="displayName" maxlength="20" placeholder="Add your name" required><p class="account-small-print">Your friends see this name. We only ask once.</p></form>`;
-  return `<div class="account-modal account-add-friend-modal" hidden><div class="account-modal-panel account-invite-sheet" role="dialog" aria-modal="true" aria-labelledby="add-friends-title"><button class="icon-close account-modal-close" aria-label="Close invite">×</button><h3 id="add-friends-title">Invite a friend</h3>${nameForm}${named ? `<p class="account-invite-as">Friends will see you as <strong>${escapeHtml(me.displayName)}</strong>.</p>` : ''}<button class="primary account-invite" type="button">${named ? 'Share invite link' : 'Save and share invite'}</button><div class="account-invite-link" hidden><input class="account-invite-link-input" type="text" readonly aria-label="Friend invite link"><button class="account-invite-copy" type="button">Copy</button></div><p class="account-small-print">Earn 25 XP when a friend joins and finishes their first Daily, up to 5 friends.</p><p class="account-status" aria-live="polite"></p></div></div>`;
+  return `<div class="account-modal account-add-friend-modal" hidden><div class="account-modal-panel account-invite-sheet" role="dialog" aria-modal="true" aria-labelledby="add-friends-title"><button class="icon-close account-modal-close" aria-label="Close invite">×</button><h3 id="add-friends-title">Invite a friend</h3>${nameForm}${named ? `<p class="account-invite-as">Friends will see you as <strong>${escapeHtml(me.displayName)}</strong>.</p>` : ''}<button class="primary account-invite" type="button">${named ? 'Share invite link' : 'Save and share invite'}</button><div class="account-invite-link" hidden><input class="account-invite-link-input" type="text" readonly aria-label="Friend invite link"><button class="account-invite-copy" type="button">Copy</button></div><button class="text-button account-invite-reset" type="button" hidden>Reset link</button><p class="account-small-print">Earn 25 XP when a friend joins and finishes their first Daily, up to 5 friends.</p><p class="account-status" aria-live="polite"></p></div></div>`;
 }
 
 // The invite link is reused while it is the same account's and the worker's
 // 7-day expiry has not passed; otherwise the sheet mints a new one.
 export function reusableInviteLink(cached, accountKey, now = Date.now()) {
   if (!cached || cached.accountKey !== accountKey) return null;
-  const expiresAt = cached.expiresAt || (cached.createdAt + INVITE_TTL_MS);
-  return now < expiresAt ? cached : null;
+  return cached;
 }
 
 // The pinned group is pure list math: pin order first (You's window rule is
@@ -199,8 +194,8 @@ async function shareInvite(url) {
   if (input?.value) await copyInviteLinkNow(input);
 }
 
-// Creates the link on first need (sheet open or first share) and reuses the
-// unexpired one after that.
+// Gets the account's reusable link on sheet open. The server owns its stable
+// lifetime, so this never creates a one-use invite.
 async function ensureInviteLink() {
   const box = current.box;
   const input = box?.querySelector('.account-invite-link-input');
@@ -211,22 +206,22 @@ async function ensureInviteLink() {
   let cached = reusableInviteLink(openInvite, accountKey);
   if (!cached) {
     status('Making your invite link...');
-    const invite = await createInvite();
+    const invite = await getPersonalInvite();
     if (!invite?.token) {
       status('Could not create an invite. Try again.', true);
       return null;
     }
-    const expiresAt = invite?.expiresAt ? new Date(invite.expiresAt).getTime() : 0;
     cached = {
       accountKey,
       url: `${location.origin}/friend-invite/${encodeURIComponent(invite.token)}`,
       createdAt: Date.now(),
-      expiresAt: Number.isFinite(expiresAt) && expiresAt > 0 ? expiresAt : undefined,
     };
     openInvite = cached;
   }
   input.value = cached.url;
   wrap.hidden = false;
+  const reset = box?.querySelector('.account-invite-reset');
+  if (reset) reset.hidden = false;
   status('Invite link ready.');
   return cached;
 }
@@ -294,6 +289,7 @@ async function acceptPending(button) {
       if (prompt) prompt.outerHTML = invalidInviteHtml();
       bindInvite();
     } else if (error.code === 'FRIEND_LIMIT') status('You or this friend already has 50 friends.', true);
+    else if (error.code === 'ALREADY_FRIENDS') status('You are already friends.', true);
     else if (error.code === 'SELF_INVITE') status("You can't accept your own invite.", true);
     else if (error.code === 'NAME_REQUIRED') status('Add your name first.', true);
     else status(error.message || 'Could not add this friend', true);
@@ -329,6 +325,7 @@ function bindInvite() {
       if (error.code === 'INVALID_NAME') status('Use a name from 1 to 20 characters.', true);
       else if (error.code === 'INVITE_INVALID') status('This invite link is no longer valid.', true);
       else if (error.code === 'FRIEND_LIMIT') status('You or this friend already has 50 friends.', true);
+      else if (error.code === 'ALREADY_FRIENDS') status('You are already friends.', true);
       else if (error.code === 'SELF_INVITE') status("You can't accept your own invite.", true);
       else status(error.message || 'Could not add this friend', true);
     }
@@ -360,7 +357,7 @@ function bindAddFriends() {
     modal.hidden = false;
     if (state?.me?.displayName) {
       try { await ensureInviteLink(); } catch (error) {
-        status(error.code === 'INVITE_LIMIT' ? 'You already have too many open invite links.' : (error.message || 'Could not create an invite'), true);
+        status(error.message || 'Could not load your invite link.', true);
       }
     } else box.querySelector('#account-friend-name')?.focus();
   };
@@ -386,8 +383,7 @@ function bindAddFriends() {
       const link = await ensureInviteLink();
       if (link) await shareInvite(link.url);
     } catch (error) {
-      if (error.code === 'INVITE_LIMIT') status('You already have too many open invite links.', true);
-      else status(error.message || 'Could not create an invite', true);
+      status(error.message || 'Could not load your invite link', true);
     } finally {
       button.disabled = false;
       button.textContent = state?.me?.displayName ? 'Share invite link' : 'Save and share invite';
@@ -397,6 +393,18 @@ function bindAddFriends() {
     event.preventDefault();
     const input = box.querySelector('.account-invite-link-input');
     if (input?.value) copyInviteLinkNow(input);
+  });
+  box.querySelector('.account-invite-reset')?.addEventListener('click', async () => {
+    if (!window.confirm('Reset this invite link? Your old link will stop working everywhere.')) return;
+    try {
+      const invite = await resetPersonalInvite();
+      if (!invite?.token) throw new Error('Could not reset your invite link');
+      const session = readAccountSession();
+      openInvite = { accountKey: session?.accountId || session?.sessionToken || '', url: `${location.origin}/friend-invite/${encodeURIComponent(invite.token)}`, createdAt: Date.now() };
+      const input = box.querySelector('.account-invite-link-input');
+      if (input) input.value = openInvite.url;
+      status('Invite link reset. Your old link no longer works.');
+    } catch (error) { status(error.message || 'Could not reset your invite link.', true); }
   });
   box.querySelector('.account-share-input')?.addEventListener('change', async (event) => {
     const input = event.currentTarget;

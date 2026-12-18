@@ -188,6 +188,19 @@ async function tokenHash(token) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// Personal tokens are derived from the account, its current token version,
+// and the worker secret. This lets get-or-create return the same opaque token
+// without ever storing a recoverable token alongside its hash.
+async function personalToken(env, id, version) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.BETTER_AUTH_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key,
+    new TextEncoder().encode(`personal-invite:${id}:${version}`)));
+  let binary = '';
+  for (const byte of signature.slice(0, 16)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 async function reserveAttempt(env, id, now) {
   const result = await env.DB.prepare(`INSERT INTO friend_attempt_events (account_id, created_at)
     SELECT ?, ? WHERE (SELECT COUNT(*) FROM friend_attempt_events
@@ -199,10 +212,15 @@ async function reserveAttempt(env, id, now) {
 async function validInvite(env, token, now) {
   const hash = await tokenHash(token);
   if (!hash) return null;
-  return env.DB.prepare(`SELECT i.token_hash, i.inviter_id, p.display_name
+  const oneUse = await env.DB.prepare(`SELECT i.token_hash, i.inviter_id, p.display_name
     FROM friend_invites i JOIN profiles p ON p.account_id = i.inviter_id
     WHERE i.token_hash = ? AND i.used_at IS NULL AND i.expires_at > ?`)
     .bind(hash, now).first();
+  if (oneUse) return { ...oneUse, kind: 'one_use' };
+  const personal = await env.DB.prepare(`SELECT i.token_hash, i.account_id AS inviter_id, p.display_name
+    FROM personal_invites i JOIN profiles p ON p.account_id = i.account_id
+    WHERE i.token_hash = ?`).bind(hash).first();
+  return personal ? { ...personal, kind: 'personal' } : null;
 }
 
 function inviteLandingHtml({ inviterName, gameUrl }) {
@@ -599,6 +617,36 @@ async function createInvite(request, env, id) {
   return json({ token, expiresAt });
 }
 
+async function personalInvite(env, id, { reset = false } = {}) {
+  const own = await profile(env, id);
+  if (!own.display_name) return json({ code: 'NAME_REQUIRED' }, 409);
+  const now = Date.now();
+  if (reset) {
+    const existing = await env.DB.prepare('SELECT updated_at FROM personal_invites WHERE account_id = ?').bind(id).first();
+    if (!existing) return json({ code: 'PERSONAL_INVITE_NOT_FOUND' }, 404);
+    // Keep a reset fresh even if two requests happen within one millisecond.
+    const version = Math.max(now, Number(existing.updated_at) + 1);
+    const token = await personalToken(env, id, version);
+    const hash = await tokenHash(token);
+    const changed = await env.DB.prepare(`UPDATE personal_invites SET token_hash = ?, updated_at = ?
+      WHERE account_id = ?`).bind(hash, version, id).run();
+    if (changed.meta.changes !== 1) return json({ code: 'PERSONAL_INVITE_NOT_FOUND' }, 404);
+    return json({ token });
+  }
+  const existing = await env.DB.prepare('SELECT updated_at FROM personal_invites WHERE account_id = ?').bind(id).first();
+  if (existing) return json({ token: await personalToken(env, id, existing.updated_at) });
+  const token = await personalToken(env, id, now);
+  const hash = await tokenHash(token);
+  await env.DB.prepare(`INSERT OR IGNORE INTO personal_invites
+    (account_id, token_hash, created_at, updated_at) VALUES (?, ?, ?, ?)`)
+    .bind(id, hash, now, now).run();
+  const row = await env.DB.prepare('SELECT updated_at FROM personal_invites WHERE account_id = ?').bind(id).first();
+  return json({ token: await personalToken(env, id, row.updated_at) });
+}
+
+async function getPersonalInvite(request, env, id) { return personalInvite(env, id); }
+async function resetPersonalInvite(request, env, id) { return personalInvite(env, id, { reset: true }); }
+
 async function previewInvite(request, env, id) {
   const now = Date.now();
   if (!(await reserveAttempt(env, id, now))) return json({ code: 'RATE_LIMITED' }, 429);
@@ -620,34 +668,43 @@ async function acceptInvite(request, env, id) {
   const existing = await env.DB.prepare(`SELECT created_at FROM friendships
     WHERE account_id = ? AND friend_id = ?`).bind(id, invite.inviter_id).first();
   if (existing) {
-    await env.DB.prepare(`UPDATE friend_invites SET used_by = ?, used_at = ?
+    if (invite.kind === 'personal') return json({ code: 'ALREADY_FRIENDS' }, 409);
+    if (invite.kind === 'one_use') await env.DB.prepare(`UPDATE friend_invites SET used_by = ?, used_at = ?
       WHERE token_hash = ? AND used_at IS NULL`).bind(id, now, invite.token_hash).run();
     return json({ friend: {
       friendId: invite.inviter_id, displayName: invite.display_name, since: existing.created_at,
     } });
   }
-  const results = await env.DB.batch([
+  const validSource = invite.kind === 'personal'
+    ? 'SELECT 1 FROM personal_invites WHERE token_hash = ?'
+    : 'SELECT 1 FROM friend_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?';
+  const sourceBinds = invite.kind === 'personal' ? [invite.token_hash] : [invite.token_hash, now];
+  const statements = [
     env.DB.prepare(`INSERT INTO friendships (account_id, friend_id, created_at)
-      SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM friend_invites
-        WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?)
+      SELECT ?, ?, ? WHERE EXISTS (${validSource})
       AND (SELECT COUNT(*) FROM friendships WHERE account_id = ?) < ?
       AND (SELECT COUNT(*) FROM friendships WHERE account_id = ?) < ?`)
-      .bind(id, invite.inviter_id, now, invite.token_hash, now,
+      .bind(id, invite.inviter_id, now, ...sourceBinds,
         id, FRIEND_LIMIT, invite.inviter_id, FRIEND_LIMIT),
     env.DB.prepare(`INSERT INTO friendships (account_id, friend_id, created_at)
       SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM friendships
         WHERE account_id = ? AND friend_id = ? AND created_at = ?)`)
       .bind(invite.inviter_id, id, now, id, invite.inviter_id, now),
-    env.DB.prepare(`UPDATE friend_invites SET used_by = ?, used_at = ?
+  ];
+  if (invite.kind === 'one_use') statements.push(env.DB.prepare(`UPDATE friend_invites SET used_by = ?, used_at = ?
       WHERE token_hash = ? AND used_at IS NULL AND EXISTS
         (SELECT 1 FROM friendships WHERE account_id = ? AND friend_id = ? AND created_at = ?)`)
       .bind(id, now, invite.token_hash, id, invite.inviter_id, now),
+  );
+  statements.push(
     env.DB.prepare(`INSERT OR IGNORE INTO referral_credits (invitee_id, inviter_id, status, created_at)
       SELECT ?, ?, 'pending', ? WHERE EXISTS
         (SELECT 1 FROM friendships WHERE account_id = ? AND friend_id = ? AND created_at = ?)`)
       .bind(id, invite.inviter_id, now, id, invite.inviter_id, now),
-  ]);
-  if (results[2].meta.changes !== 1) {
+  );
+  const results = await env.DB.batch(statements);
+  const created = results[0].meta.changes === 1;
+  if (!created) {
     const stillValid = await validInvite(env, input.token, now);
     return stillValid
       ? json({ code: 'FRIEND_LIMIT' }, 409)
@@ -784,6 +841,8 @@ export async function handleFriends(request, env, auth) {
   if (pathname === '/v1/friends' && request.method === 'GET') return listFriends(request, env, id);
   if (pathname === '/v1/friends/profile' && request.method === 'POST') return updateProfile(request, env, id);
   if (pathname === '/v1/friends/invites' && request.method === 'POST') return createInvite(request, env, id);
+  if (pathname === '/v1/friends/personal-invite' && request.method === 'POST') return getPersonalInvite(request, env, id);
+  if (pathname === '/v1/friends/personal-invite/reset' && request.method === 'POST') return resetPersonalInvite(request, env, id);
   if (pathname === '/v1/friends/invites/preview' && request.method === 'POST') return previewInvite(request, env, id);
   if (pathname === '/v1/friends/invites/accept' && request.method === 'POST') return acceptInvite(request, env, id);
   if (pathname === '/v1/friends/remove' && request.method === 'POST') return removeFriend(request, env, id);

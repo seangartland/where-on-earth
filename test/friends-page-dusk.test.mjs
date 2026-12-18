@@ -79,15 +79,21 @@ test('the Add friends sheet: first run asks once with one save-and-share primary
   assert.doesNotMatch(first, /Share invite link/);
 });
 
-test('an invite link is reused only while unexpired and for the same account', () => {
+test('a personal invite link is reused for the same account until it is explicitly reset', () => {
   const now = 1_000_000_000_000;
   const cached = { accountKey: 'a1', url: 'https://x/friend-invite/t', createdAt: now - 1000 };
   assert.equal(reusableInviteLink(cached, 'a1', now), cached);
   assert.equal(reusableInviteLink(cached, 'a2', now), null);
-  assert.equal(reusableInviteLink(cached, 'a1', now + 7 * 24 * 60 * 60 * 1000), null);
-  const expiring = { ...cached, expiresAt: now + 5000 };
-  assert.equal(reusableInviteLink(expiring, 'a1', now + 4000), expiring);
-  assert.equal(reusableInviteLink(expiring, 'a1', now + 6000), null);
+  assert.equal(reusableInviteLink(cached, 'a1', now + 7 * 24 * 60 * 60 * 1000), cached);
+});
+
+test('the personal invite sheet offers reset and never calls the one-use invite endpoint', () => {
+  const page = read('../src/social/friends-page.js');
+  assert.match(addFriendModalHtml({ displayName: 'Sean' }), /account-invite-reset/);
+  assert.match(page, /getPersonalInvite\(\)/);
+  assert.match(page, /resetPersonalInvite\(\)/);
+  assert.match(page, /Your old link will stop working everywhere/);
+  assert.doesNotMatch(page, /createInvite\(\)/);
 });
 
 test('the pin chip in Pin mode carries the friend seal ink', () => {

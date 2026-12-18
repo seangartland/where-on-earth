@@ -215,6 +215,14 @@ export function createInvite() {
   return request('/v1/friends/invites', { method: 'POST' });
 }
 
+export function getPersonalInvite() {
+  return request('/v1/friends/personal-invite', { method: 'POST' });
+}
+
+export function resetPersonalInvite() {
+  return request('/v1/friends/personal-invite/reset', { method: 'POST' });
+}
+
 export function previewInvite(token) {
   return request('/v1/friends/invites/preview', { method: 'POST', body: { token } });
 }
