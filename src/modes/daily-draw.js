@@ -13,7 +13,12 @@ const DRAW_LAST_SAVE_KEY = 'where-on-earth-daily-draw-last-save-v1';
 
 export function normalizeDrawing(points) {
   if (!Array.isArray(points)) return [];
-  return points.slice(0, DAILY_DRAW_POINT_LIMIT).flatMap((point) => {
+  const storedPoints = points.length <= DAILY_DRAW_POINT_LIMIT
+    ? points
+    : Array.from({ length: DAILY_DRAW_POINT_LIMIT }, (_, index) => (
+      points[Math.round(index * (points.length - 1) / (DAILY_DRAW_POINT_LIMIT - 1))]
+    ));
+  return storedPoints.flatMap((point) => {
     const lon = Number(point?.[0]); const lat = Number(point?.[1]);
     return Number.isFinite(lon) && Number.isFinite(lat) ? [[Math.round(lon * 100) / 100, Math.round(lat * 100) / 100]] : [];
   });

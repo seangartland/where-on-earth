@@ -5,6 +5,7 @@ import {
   dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
   sketchState, fetchSketchSession, openDailySketch, drawRoundPoints, dailyDrawNeedsSync,
   syncDailySketchOnOpen, resetDailySketchIfRequested, saveLocalSession, readLocalDailyDrawSession,
+  DAILY_DRAW_POINT_LIMIT, normalizeDrawing,
 } from '../src/modes/daily-draw.js';
 
 // core/config.js reads the page URL at import time; openDailySketch reaches
@@ -47,6 +48,21 @@ test('Sketch share text follows the Pin headline, date, separator, and 1K conven
   assert.equal(sketchShareText({ date: '2026-12-06', rounds: [100, 200, 300, 400, 500] }),
     'I scored 1,500 on\nwww.where-on.earth/sketch ✍️\n\nSunday, December 6\n100 | 200 | 300 | 400 | 500');
   assert.match(sketchShareText({ date: '2026-12-06', rounds: [1000] }), /1K$/);
+});
+
+test('Sketch storage samples an over-limit stroke from its start through its tail', () => {
+  const stroke = Array.from({ length: 2000 }, (_, index) => [index, index < 1900 ? 0 : index - 1900]);
+  const stored = normalizeDrawing(stroke);
+  assert.equal(stored.length, DAILY_DRAW_POINT_LIMIT);
+  assert.deepEqual(stored[0], [0, 0]);
+  assert.deepEqual(stored.at(-1), [1999, 99]);
+  assert.ok(stored.some(([lon]) => lon >= 1900), 'the distinct tail is retained');
+  assert.ok(stored.some(([lon]) => lon > 800), 'points span beyond the old prefix cap');
+});
+
+test('Sketch storage leaves an under-limit stroke unchanged', () => {
+  const stroke = [[-73.99, 40.75], [-73.98, 40.75], [-73.97, 40.76]];
+  assert.deepEqual(normalizeDrawing(stroke), stroke);
 });
 
 test('Sketch seeding excludes targets actually served in the preceding 29 days', () => {
