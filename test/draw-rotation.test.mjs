@@ -226,7 +226,7 @@ test('calibration: a Crete tracing with ordinary hand wobble (no twist beyond th
   assert.ok(result.displayed.shape >= 855 && result.displayed.shape <= 885, `Shape ${result.displayed.shape} far from the ~865 anchor`);
 });
 
-test('calibration: Algeria clipped north of 28.75N moves from the legacy ~733 to v2 ~717-719', () => {
+test('calibration: Algeria clipped north of 28.75N moves from the legacy ~733 to v2 ~757', () => {
   const algeria = findTarget('Algeria');
   const clipAboveLat = (ring, latMin) => {
     const out = [];
@@ -251,7 +251,7 @@ test('calibration: Algeria clipped north of 28.75N moves from the legacy ~733 to
   // orientation plus 15 degrees") and Shape drops.
   assert.ok(Math.abs(result.raw.twistDeg - 15) <= 3, `expected the twist to settle near +15, got ${result.raw.twistDeg}`);
   assert.ok(result.displayed.shape >= 660 && result.displayed.shape <= 690, `Shape ${result.displayed.shape} far from the ~675 anchor`);
-  assert.ok(result.total >= 705 && result.total <= 725, `total ${result.total} far from the ~717 anchor`);
+  assert.ok(result.total >= 745 && result.total <= 765, `total ${result.total} far from the ~757 anchor`);
   assert.equal(result.displayed.size, 415);
   assert.equal(result.displayed.location, 947);
 });

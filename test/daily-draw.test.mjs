@@ -83,8 +83,8 @@ test('the hub reader and the Sketch session flow coexist in daily-draw.js', () =
 });
 
 // Stored rounds carry the raw component scores (0 to 1000 each, the
-// scale the live reveal displays) and the weighted total: Location 40,
-// Shape 35, Size 25.
+// scale the live reveal displays) and the weighted total: Location 50,
+// Shape 30, Size 20.
 test('drawRoundPoints stores raw component scores and the weighted total', () => {
   for (const score of [
     { proximity: 1, shape: 1, size: 1 },
@@ -96,7 +96,7 @@ test('drawRoundPoints stores raw component scores and the weighted total', () =>
     assert.equal(points.location, Math.round(1000 * score.proximity));
     assert.equal(points.shape, Math.round(1000 * score.shape));
     assert.equal(points.size, Math.round(1000 * score.size));
-    const weighted = Math.round(0.40 * points.location + 0.35 * points.shape + 0.25 * points.size);
+    const weighted = Math.round(0.50 * points.location + 0.30 * points.shape + 0.20 * points.size);
     assert.ok(Math.abs(points.total - weighted) <= 1, `total ${points.total} vs weighted ${weighted}`);
     for (const key of ['location', 'shape', 'size', 'total']) {
       assert.ok(Number.isInteger(points[key]) && points[key] >= 0 && points[key] <= 1000, `${key}=${points[key]}`);

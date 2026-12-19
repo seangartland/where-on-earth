@@ -7,6 +7,28 @@ const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const asLonLat = (point) => point.length === 3 ? vectorToLonLat(point) : point;
 const DEFAULTS = { resolution: 96, tolerance: 0.05 };
 
+// Shape metric version (DESIGN-SHAPE-SCORING.md, "Compatibility, rollout,
+// and risks"): version 1 is the plain area-normalized IoU, version 2 adds the
+// elongation-gated gesture term below. Every new round carries this tag so
+// v1 and v2 scores are never silently mixed in a comparison, best, or record.
+export const SHAPE_METRIC_VERSION = 2;
+
+// The gesture blend (DESIGN-SHAPE-SCORING.md, "Proposed score"): a weight
+// that rises smoothly with the target's elongation, capped at 0.60 (60%
+// stretch-frame / 40% ordinary overlap). The anchors are the design's
+// "start the transition around aspect ratio 3 and reach the 0.60 cap
+// around 6", with a smoothstep between them so the weight and its slope are
+// continuous at both ends. The measure fed in is elongationOf below: the
+// target's length along its principal axis over its average width.
+export const GESTURE_CAP = 0.60;
+export const GESTURE_ASPECT_START = 3;
+export const GESTURE_ASPECT_FULL = 6;
+
+export function gestureWeight(elongation) {
+  const t = clamp01((elongation - GESTURE_ASPECT_START) / (GESTURE_ASPECT_FULL - GESTURE_ASPECT_START));
+  return GESTURE_CAP * t * t * (3 - 2 * t);
+}
+
 // Orientation is part of a shape's identity (design: DESIGN-DRAW-V2.md
 // section 1.3): free within 15 degrees, a linear ramp to zero at 90, and
 // zero from there on (the drawing is then scored as drawn, never worse).
@@ -34,8 +56,14 @@ export function proximityScore(distanceKm, targetArea) {
 }
 
 export function totalDrawScore(size, shape, proximity) {
-  return Math.round(1000 * (0.25 * size + 0.35 * shape + 0.40 * proximity));
+  return Math.round(1000 * (0.20 * size + 0.30 * shape + 0.50 * proximity));
 }
+
+// These weights apply only to share-shaped rounds stored before 2026-12-08.
+// They must never follow live scoring weights.
+const LEGACY_LOCATION_WEIGHT = 0.40;
+const LEGACY_SHAPE_WEIGHT = 0.35;
+const LEGACY_SIZE_WEIGHT = 0.25;
 
 // Rounds stored before 2026-12-08 hold each component already scaled to
 // its weighted share (Location out of 400, Shape out of 350, Size out of
@@ -48,12 +76,12 @@ export function displayRoundComponents(round) {
   const shape = Number(round?.shape) || 0;
   const size = Number(round?.size) || 0;
   const total = Number(round?.total) || 0;
-  const weighted = Math.round(0.40 * location + 0.35 * shape + 0.25 * size);
+  const weighted = Math.round(LEGACY_LOCATION_WEIGHT * location + LEGACY_SHAPE_WEIGHT * shape + LEGACY_SIZE_WEIGHT * size);
   if (total === location + shape + size && Math.abs(total - weighted) > 2) {
     return {
-      location: Math.min(1000, Math.round(location / 0.40)),
-      shape: Math.min(1000, Math.round(shape / 0.35)),
-      size: Math.min(1000, Math.round(size / 0.25)),
+      location: Math.min(1000, Math.round(location / LEGACY_LOCATION_WEIGHT)),
+      shape: Math.min(1000, Math.round(shape / LEGACY_SHAPE_WEIGHT)),
+      size: Math.min(1000, Math.round(size / LEGACY_SIZE_WEIGHT)),
       total,
     };
   }
@@ -152,6 +180,67 @@ function iou(a, b) {
   return union ? intersection / union : 0;
 }
 
+function principalMoments(points) {
+  let mxx = 0; let mxy = 0; let myy = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [x0, y0] = points[i]; const [x1, y1] = points[(i + 1) % points.length];
+    const cross = x0 * y1 - x1 * y0;
+    mxx += cross * (x0 * x0 + x0 * x1 + x1 * x1);
+    mxy += cross * (x0 * y0 + x0 * y1 + x1 * y0 + x1 * y1);
+    myy += cross * (y0 * y0 + y0 * y1 + y1 * y1);
+  }
+  mxx /= 12; mxy /= 24; myy /= 12;
+  if (mxx + myy < 0) { mxx = -mxx; mxy = -mxy; myy = -myy; }
+  const trace = mxx + myy;
+  const det = mxx * myy - mxy * mxy;
+  const disc = Math.max(0, trace * trace / 4 - det);
+  const l1 = trace / 2 + Math.sqrt(disc);
+  const l2 = Math.max(0, trace / 2 - Math.sqrt(disc));
+  return { l1, l2, angle: 0.5 * Math.atan2(2 * mxy, mxx - myy) };
+}
+
+export function elongationOf(points) {
+  const { area } = planarCentroidArea(points);
+  if (!(area > 0)) return 1;
+  const { angle } = principalMoments(points);
+  const cos = Math.cos(angle); const sin = Math.sin(angle);
+  let min = Infinity; let max = -Infinity;
+  for (const [x, y] of points) {
+    const u = x * cos + y * sin;
+    if (u < min) min = u;
+    if (u > max) max = u;
+  }
+  const extent = max - min;
+  return extent * extent / area;
+}
+
+function gestureExtents(points) {
+  const { angle } = principalMoments(points);
+  const cos = Math.cos(angle); const sin = Math.sin(angle);
+  let u0 = Infinity; let u1 = -Infinity;
+  for (const [x, y] of points) { const u = x * cos + y * sin; if (u < u0) u0 = u; if (u > u1) u1 = u; }
+  const { area } = planarCentroidArea(points);
+  const length = u1 - u0;
+  return { length, width: area / Math.max(length, 1e-9), angle };
+}
+
+function stretchPairToCommonFrame(a, b) {
+  const ea = gestureExtents(a);
+  const eb = gestureExtents(b);
+  const reference = { length: (ea.length + eb.length) / 2, width: (ea.width + eb.width) / 2 };
+  const stretch = (points, e) => {
+    const s1 = reference.length / Math.max(e.length, 1e-9);
+    const s2 = reference.width / Math.max(e.width, 1e-9);
+    const cos = Math.cos(e.angle); const sin = Math.sin(e.angle);
+    return points.map(([x, y]) => {
+      const u = (x * cos + y * sin) * s1;
+      const v = (-x * sin + y * cos) * s2;
+      return [u * cos - v * sin, u * sin + v * cos];
+    });
+  };
+  return [stretch(a, ea), stretch(b, eb)];
+}
+
 export function shapeScore(draw, target, options = {}) {
   const { resolution, tolerance } = { ...DEFAULTS, ...options };
   const flatten = (ring) => {
@@ -162,7 +251,10 @@ export function shapeScore(draw, target, options = {}) {
   const targetFlat = flatten(target.map(asLonLat));
   const drawFlat = flatten(draw.map(asLonLat));
   if (!(targetFlat.area > 0) || !(drawFlat.area > 0)) {
-    return { score: 0, twistDeg: 0, iouAtTwist: 0, rotationWeight: 0, resolution, toleranceKm: 0 };
+    return {
+      score: 0, twistDeg: 0, iouAtTwist: 0, stretchIouAtTwist: 0, gestureWeight: 0,
+      elongation: 0, shapeMetric: SHAPE_METRIC_VERSION, rotationWeight: 0, resolution, toleranceKm: 0,
+    };
   }
   const scale = Math.sqrt(targetFlat.area / drawFlat.area);
   const scaledDraw = drawFlat.points.map(([x, y]) => [x * scale, y * scale]);
@@ -177,39 +269,62 @@ export function shapeScore(draw, target, options = {}) {
   const targetMask = new Uint8Array(n); const drawMask = new Uint8Array(n);
   rasterize(targetFlat.points, half, resolution, raw); dilate(raw, resolution, toleranceCells, distance, targetMask);
 
+  const elongation = elongationOf(targetFlat.points);
+  const gesture = gestureWeight(elongation);
+  let gestureFrame = null;
+  if (gesture > 0) {
+    const [targetStretched, drawStretched] = stretchPairToCommonFrame(targetFlat.points, scaledDraw);
+    const halfStretched = (Math.max(radius(targetStretched), radius(drawStretched)) + toleranceKm) * 1.02;
+    const cellStretched = (2 * halfStretched) / resolution;
+    const toleranceCellsStretched = toleranceKm / cellStretched;
+    const targetMaskStretched = new Uint8Array(n); const drawMaskStretched = new Uint8Array(n);
+    rasterize(targetStretched, halfStretched, resolution, raw);
+    dilate(raw, resolution, toleranceCellsStretched, distance, targetMaskStretched);
+    gestureFrame = { drawStretched, halfStretched, toleranceCellsStretched, targetMaskStretched, drawMaskStretched };
+  }
+
   // Search procedure (design section 1.5): a dense 1 degree pass inside the
   // plus-or-minus-15 window (always weight 1), a weighted pass every 10
   // degrees outside it, then a plus-or-minus-9 degree refinement around the
   // best outside angle. IoU is cached by integer angle so an angle visited
   // twice (refinement can land back on an already-evaluated angle) is not
   // re-rasterised.
-  const iouCache = new Map();
-  const iouAt = (theta) => {
+  const valueCache = new Map();
+  const valueAt = (theta) => {
     const key = normalizeDeg(theta);
-    if (iouCache.has(key)) return iouCache.get(key);
+    if (valueCache.has(key)) return valueCache.get(key);
     const angle = key * Math.PI / 180; const cos = Math.cos(angle); const sin = Math.sin(angle);
-    rasterize(scaledDraw.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]), half, resolution, raw);
+    const rotated = scaledDraw.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]);
+    rasterize(rotated, half, resolution, raw);
     dilate(raw, resolution, toleranceCells, distance, drawMask);
-    const value = iou(drawMask, targetMask);
-    iouCache.set(key, value);
+    const ordinary = iou(drawMask, targetMask);
+    let stretch = 0;
+    if (gestureFrame) {
+      const { drawStretched, halfStretched, toleranceCellsStretched, targetMaskStretched, drawMaskStretched } = gestureFrame;
+      rasterize(drawStretched.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]), halfStretched, resolution, raw);
+      dilate(raw, resolution, toleranceCellsStretched, distance, drawMaskStretched);
+      stretch = iou(drawMaskStretched, targetMaskStretched);
+    }
+    const value = { blended: ordinary + gesture * Math.max(0, stretch - ordinary), ordinary, stretch };
+    valueCache.set(key, value);
     return value;
   };
 
   let best = null;
   const consider = (theta, value, weight) => {
     const key = normalizeDeg(theta);
-    const weighted = value * weight;
-    if (!best || weighted > best.weighted) best = { theta: key, iou: value, weight, weighted };
+    const weighted = value.blended * weight;
+    if (!best || weighted > best.weighted) best = { theta: key, ...value, weight, weighted };
     return weighted;
   };
 
-  for (let theta = -15; theta <= 15; theta++) consider(theta, iouAt(theta), 1);
+  for (let theta = -15; theta <= 15; theta++) consider(theta, valueAt(theta), 1);
 
   let bestOutsideTheta = null; let bestOutsideWeighted = -1;
   for (let theta = 20; theta <= 340; theta += 10) {
     const key = normalizeDeg(theta);
     const weight = rotationWeight(foldDelta(key));
-    const weighted = consider(key, iouAt(key), weight);
+    const weighted = consider(key, valueAt(key), weight);
     if (weighted > bestOutsideWeighted) { bestOutsideWeighted = weighted; bestOutsideTheta = key; }
   }
 
@@ -217,14 +332,18 @@ export function shapeScore(draw, target, options = {}) {
     for (let offset = -9; offset <= 9; offset++) {
       if (offset === 0) continue;
       const key = normalizeDeg(bestOutsideTheta + offset);
-      consider(key, iouAt(key), rotationWeight(foldDelta(key)));
+      consider(key, valueAt(key), rotationWeight(foldDelta(key)));
     }
   }
 
   return {
     score: clamp01(best.weighted),
     twistDeg: toSignedTwist(best.theta),
-    iouAtTwist: best.iou,
+    iouAtTwist: best.ordinary,
+    stretchIouAtTwist: best.stretch,
+    gestureWeight: gesture,
+    elongation,
+    shapeMetric: SHAPE_METRIC_VERSION,
     rotationWeight: best.weight,
     resolution,
     toleranceKm,
@@ -243,10 +362,13 @@ export function scoreDrawing(draw, target, options = {}) {
   const total = totalDrawScore(size, shape.score, proximity);
   return {
     total, band: drawScoreBand(total), size, shape: shape.score, proximity,
+    shapeMetric: SHAPE_METRIC_VERSION,
     displayed: { size: Math.round(size * 1000), shape: Math.round(shape.score * 1000), location: Math.round(proximity * 1000) },
     raw: {
       drawAreaKm2, targetAreaKm2, distanceKm,
-      twistDeg: shape.twistDeg, iouAtTwist: shape.iouAtTwist, rotationWeight: shape.rotationWeight,
+      twistDeg: shape.twistDeg, iouAtTwist: shape.iouAtTwist, stretchIouAtTwist: shape.stretchIouAtTwist,
+      gestureWeight: shape.gestureWeight, elongation: shape.elongation, shapeMetric: shape.shapeMetric,
+      rotationWeight: shape.rotationWeight,
       rasterResolution: shape.resolution, toleranceKm: shape.toleranceKm,
     },
   };

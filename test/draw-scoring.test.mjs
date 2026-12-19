@@ -23,8 +23,18 @@ test('shape alignment ignores translation, uniform size, and twist without refle
   assert.ok(shapeScore([...boot].reverse(), boot, { resolution: 128 }).score > 0.95);
 });
 
+test('v2 applies its stretch-frame gesture blend to the elongated Andes target', () => {
+  const andes = drawTargets.targets.find((target) => target.id === 'extent:andes');
+  assert.ok(andes, 'missing Andes from draw pool');
+  const result = shapeScore(andes.silhouette.map(([lng, lat]) => [lng * 0.97, lat]), andes.silhouette, { resolution: 96 });
+  assert.equal(result.shapeMetric, 2);
+  assert.ok(result.elongation > 6);
+  assert.equal(result.gestureWeight, 0.60);
+  assert.ok(result.stretchIouAtTwist >= result.iouAtTwist);
+});
+
 test('draw total is the weighted arithmetic sum', () => {
-  const examples = [[0.92, 0.84, 0.95, 904], [0.50, 0.82, 0.98, 804], [1, 0.90, 0.02, 573], [0.247, 0.817, 0, 348]];
+  const examples = [[0.92, 0.84, 0.95, 911], [0.50, 0.82, 0.98, 836], [1, 0.90, 0.02, 480], [0.247, 0.817, 0, 295]];
   for (const [size, shape, proximity, expected] of examples) assert.equal(totalDrawScore(size, shape, proximity), expected);
   const target = { silhouette: boot, areaKm2: polygonArea(boot) };
   const placed = scoreDrawing(boot, target, { resolution: 128 });
@@ -45,9 +55,9 @@ test('location pays the kinder Gaussian or Daily distance curve', () => {
 });
 
 test('zero-valued components contribute their weighted zero without special casing', () => {
-  assert.equal(totalDrawScore(1, 0, 1), 650);
-  assert.equal(totalDrawScore(1, 1, 0), 600);
-  assert.equal(totalDrawScore(0, 1, 1), 750);
+  assert.equal(totalDrawScore(1, 0, 1), 700);
+  assert.equal(totalDrawScore(1, 1, 0), 500);
+  assert.equal(totalDrawScore(0, 1, 1), 800);
 });
 
 test('a target silhouette drawn on the globe keeps an accurate location across hemispheres', () => {
