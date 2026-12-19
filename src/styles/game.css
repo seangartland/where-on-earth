@@ -1224,7 +1224,7 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .pack-screen::after { position: fixed; right: 12%; bottom: 8%; left: 12%; height: 15%; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.62), transparent 68%); filter: blur(10px); content: ''; pointer-events: none; }
 .pack-screen.sealed-on { touch-action: none; }
 .pack-screen[hidden] { display: none; }
-.expedition-panel.pack-panel { --pack-w: min(387px, 96vw); z-index: 1; max-height: none; overflow: visible; padding: 24px 4px 32px; border: 0; background: transparent; box-shadow: none; text-align: center; }
+.expedition-panel.pack-panel { --pack-w: min(387px, 96vw); z-index: 1; overflow: visible; padding: 24px 4px 32px; border: 0; background: transparent; box-shadow: none; text-align: center; }
 /* The sealed pack at full --pack-w still fits a 390x844 screen with no
    scroll (the heading wraps to two lines at 390). */
 .pack-panel h2 { padding: 0 34px; color: #fff5d4; font-size: var(--fs-display); line-height: 1.1; text-shadow: 0 2px 14px rgba(0,0,0,.8); }
@@ -2143,9 +2143,9 @@ body.game-review #hud { opacity: 0; }
 /* ---------------------------------------------------------------------------
    Expeditions picker (was injected by src/main.js).
    --------------------------------------------------------------------------- */
-.expedition-picker { position: fixed; inset: 0; z-index: var(--z-picker); display: grid; place-items: center; padding: 18px; background: rgba(2,4,9,.78); backdrop-filter: blur(12px); }
+.expedition-picker { position: fixed; inset: 0; z-index: var(--z-picker); display: grid; place-items: center; padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px calc(env(safe-area-inset-bottom, 0px) + 18px); background: rgba(2,4,9,.78); backdrop-filter: blur(12px); }
 .expedition-picker[hidden] { display: none; }
-.expedition-panel { position: relative; width: min(100%, 390px); max-height: calc(100vh - 36px); overflow: auto; box-sizing: border-box; padding: 18px; border: 1px solid rgba(103,232,255,.25); border-radius: 24px; background: rgba(8,16,34,.96); color: var(--ink); }
+.expedition-panel { position: relative; width: min(100%, 390px); max-height: calc(100vh - 36px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: auto; box-sizing: border-box; padding: 18px; border: 1px solid rgba(103,232,255,.25); border-radius: 24px; background: rgba(8,16,34,.96); color: var(--ink); }
 .expedition-panel .icon-close { position: absolute; top: 5px; right: 5px; }
 .expedition-panel h2 { margin: 0; font-size: 27px; }
 .expedition-panel > p { margin: 6px 0 18px; color: rgba(var(--rgb-muted),.68); }
