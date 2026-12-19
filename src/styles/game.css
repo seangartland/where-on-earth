@@ -619,7 +619,7 @@ button { font: inherit; }
 .settings-danger:active, .settings-cancel:active { transform: scale(.98); }
 .settings-cancel { width: 100%; min-height: 48px; padding: 0 18px; border: 1px solid rgba(var(--rgb-line), .22); border-radius: 14px; background: rgba(var(--rgb-line),.08); color: var(--ink-dim); font-size: var(--fs-base); font-weight: 800; cursor: pointer; touch-action: manipulation; }
 body.game-settings #hud { opacity: 0; }
-.start-screen { display: flex; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 28px) 28px calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; background: linear-gradient(180deg, rgba(2,4,9,.12), rgba(2,4,9,.56)); }
+.start-screen { display: flex; box-sizing: border-box; height: 100svh; max-height: 100svh; flex-direction: column; align-items: center; justify-content: safe center; overflow: hidden; padding: calc(env(safe-area-inset-top, 0px) + 28px) 28px calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; background: linear-gradient(180deg, rgba(2,4,9,.12), rgba(2,4,9,.56)); }
 .eyebrow { margin: 0 0 10px; color: #77caff; font-size: var(--fs-caption); font-weight: 750; letter-spacing: .18em; text-transform: uppercase; }
 h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Luckiest Guy', 'Arial Black', sans-serif; color: #F6EDD8; font-size: clamp(50px, 16.5vw, 72px); line-height: .95; letter-spacing: .01em; -webkit-text-stroke: 2px #1E4E9C; text-shadow: 0 3px 0 #1E4E9C, 0 6px 14px rgba(0,0,0,.45); }
 @media (max-width: 600px) {
@@ -1079,12 +1079,12 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
    0.70 width to height). A grid, not flex, so Packs and Practice keep
    their plain button-cell placement while the Passport gets its own
    column and a two-row span. */
-.home-panels { --passport-tile-height: 220px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto repeat(2, calc((var(--passport-tile-height) - var(--pg)) / 2)); }
-.home-panels #play-button { grid-column: 1 / -1; height: 158px; }
+.home-panels { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: 1fr auto; grid-template-rows: minmax(0, 158fr) minmax(0, 110fr) minmax(0, 110fr); }
+.home-panels #play-button { grid-column: 1 / -1; height: 100%; }
 .home-panels #play-button .panel-slice { left: 0; width: 100%; object-position: 50% 42%; }
 .home-panels #play-button .mode-name { font-size: 23px; }
 .home-panels #play-button .mode-desc { min-height: 0; }
-.daily-split { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; height: 158px; overflow: hidden; border: 1px solid rgba(224,243,255,.46); border-radius: 20px; background: rgba(5,19,48,.38); box-shadow: 0 10px 26px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.30); }
+.daily-split { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; height: 100%; overflow: hidden; border: 1px solid rgba(224,243,255,.46); border-radius: 20px; background: rgba(5,19,48,.38); box-shadow: 0 10px 26px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.30); }
 .daily-split__half { position: relative; display: block; min-width: 0; overflow: hidden; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--ink-hi); text-decoration: none; touch-action: manipulation; }
 .daily-split__half:disabled { cursor: default; }
 .daily-split__half + .daily-split__half { border-left: 1px solid rgba(224,243,255,.58); }
@@ -1107,14 +1107,12 @@ body:not(.game-start) .load-pill.on { opacity: 0; visibility: hidden; transition
 .home-panels #pack-button .panel-info, .home-panels #survival-hub-button .panel-info { gap: 2px; padding: 16px 12px 13px; }
 .home-panels #pack-button .mode-name, .home-panels #survival-hub-button .mode-name { font-size: var(--fs-base); }
 .home-panels #pack-button .mode-desc, .home-panels #survival-hub-button .mode-desc { min-height: 0; line-height: 1.2; }
-.home-panels > .passport { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; justify-content: space-between; width: 155px; height: var(--passport-tile-height); margin: 0; }
+.home-panels > .passport { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; justify-content: space-between; width: 155px; height: 100%; margin: 0; }
 
 /* Short screens (Sean, 2026-12-06): the hero and the stack give back height
    so the title keeps its top padding at 700px tall. */
 @media (max-height: 720px) {
   .start-screen .home-panels { margin-top: 16px; }
-  .home-panels #play-button { height: 140px; }
-  .daily-split { height: 140px; }
 }
 
 /* The fold (Sean, 2026-12-06): the traveler identity lives at the top of the
