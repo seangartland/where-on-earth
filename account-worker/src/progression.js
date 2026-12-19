@@ -3,7 +3,7 @@ import { LEGACY_INK_DISCS, resolveSealDisc, SEAL_DISC_IDS, stableSealDisc } from
 
 export const SEAL_DISCS = SEAL_DISC_IDS;
 export const SEAL_MOTIFS = Object.freeze({ globe: null, plane: 'frequent-flyer', compass: 'border-crosser', camera: 'postmarked', mountain: 'around-the-world', star: 'new-stamp' });
-export const DEFAULT_SEAL = Object.freeze({ v: 2, initials: null, disc: 'navy', motif: 'globe', ring: 'level', topper: null });
+export const DEFAULT_SEAL = Object.freeze({ v: 2, initials: null, disc: 'navy', motif: 'globe', ring: 'level' });
 export const TRUE_NAVY_BANNER = 'true-navy';
 export const REMOVED_BANNER_IDS = Object.freeze(['blue-horizon', 'airmail']);
 export function normalizeBannerId(value) { return REMOVED_BANNER_IDS.includes(value) || !value ? TRUE_NAVY_BANNER : value; }
@@ -41,9 +41,6 @@ export function identitySeal(accountId, rawAvatar, rawOutlineId, earnedIds, leve
 }
 export const THANKSGIVING_2026_WINDOW = Object.freeze({ month: 11, startDay: 25, endDay: 29 });
 export const CHRISTMAS_2026_WINDOW = Object.freeze({ month: 12, startDay: 20, endDay: 26 });
-// Kept as the public name used by the first seasonal drop.
-export const HOLIDAY_TOPPER_WINDOW = CHRISTMAS_2026_WINDOW;
-const SEASONAL_TOPPER_ACHIEVEMENTS = Object.freeze({ 'santa-hat': 'holiday-santa', antlers: 'holiday-antlers' });
 
 export const ACHIEVEMENTS = Object.freeze([
   ['first-departure', 'consistency', 'First Departure', 'Complete 1 Daily', 'title:day-tripper', (s) => s.dailies >= 1],
@@ -67,8 +64,6 @@ export const ACHIEVEMENTS = Object.freeze([
   ['plus-one', 'consistency', 'Plus One', 'Refer 1 friend', null, (s) => s.referrals >= 1],
   ['travel-agent', 'consistency', 'Travel Agent', 'Refer 3 friends', null, (s) => s.referrals >= 3],
   ['tour-guide', 'consistency', 'Tour Guide', 'Refer 5 friends', null, (s) => s.referrals >= 5],
-  ['holiday-santa', 'seasonal', 'Holiday Hat', 'Complete a Daily December 20–26', 'topper:santa-hat', () => false],
-  ['holiday-antlers', 'seasonal', 'Holiday Antlers', 'Complete a Daily December 20–26', 'topper:antlers', () => false],
   ['thanksgiving-2026-harvest', 'seasonal', 'Thanksgiving 2026: Harvest', 'Complete a Daily November 25–29', 'card:harvest', () => false],
   ['thanksgiving-2026-grateful-traveler', 'seasonal', 'Thanksgiving 2026: Grateful Traveler', 'Complete a Daily November 25–29', 'title:grateful-traveler', () => false],
   ['christmas-2026-winter-post', 'seasonal', 'Christmas 2026: Winter Post', 'Complete a Daily December 20–26', 'card:winter-post', () => false],
@@ -82,7 +77,7 @@ export const ACHIEVEMENT_SEALS = Object.freeze({
   postmarked: ['PM', 1], 'right-on-the-map': ['RM', 1], 'sharp-eye': ['SE', 10], 'five-star-landing': ['FS', 5], 'perfect-itinerary': ['PI', '5K'], 'high-flyer': ['HF', 10],
   'new-stamp': ['NS', 5], 'border-crosser': ['BC', 25], worldly: ['WY', 50], 'continental-breakfast': ['CB', 3], 'around-the-world': ['AW', null], 'frequent-flyer': ['FF', 10],
   'plus-one': ['PO', 1], 'travel-agent': ['TA', 3], 'tour-guide': ['TG', 5],
-  'holiday-santa': ['HH', null], 'holiday-antlers': ['HA', null], 'thanksgiving-2026-harvest': ['TH', null], 'thanksgiving-2026-grateful-traveler': ['GT', null], 'christmas-2026-winter-post': ['WP', null], 'christmas-2026-sleigh-captain': ['SC', null],
+  'thanksgiving-2026-harvest': ['TH', null], 'thanksgiving-2026-grateful-traveler': ['GT', null], 'christmas-2026-winter-post': ['WP', null], 'christmas-2026-sleigh-captain': ['SC', null],
 });
 
 export function xpForCompletion(total, rounds) {
@@ -106,12 +101,14 @@ export function xpAtLevel(level) { return level <= 1 ? 0 : (level - 1) * (100 + 
 export function validateSeal(value, earnedIds, level = 1) {
   if (!value || typeof value !== 'object') return null;
   if ('backdrop' in value || 'skinTone' in value || (value.v != null && value.v !== 2)) return null;
-  const disc = value.disc || DEFAULT_SEAL.disc; const motif = value.motif || DEFAULT_SEAL.motif; const ring = value.ring || DEFAULT_SEAL.ring; const topper = Object.hasOwn(SEASONAL_TOPPER_ACHIEVEMENTS, value.topper) ? value.topper : null;
-  if (!SEAL_DISCS.includes(disc) || !Object.hasOwn(SEAL_MOTIFS, motif) || (SEAL_MOTIFS[motif] && !earnedIds?.has(SEAL_MOTIFS[motif]))) return null;
+  const disc = value.disc || DEFAULT_SEAL.disc; const motif = value.motif || DEFAULT_SEAL.motif; const ring = value.ring || DEFAULT_SEAL.ring;
+  // `navy` remains the persisted default for loadouts created before the
+  // palette migration. It is valid as that default even though it is no
+  // longer offered as a selectable disc.
+  if ((!SEAL_DISCS.includes(disc) && disc !== DEFAULT_SEAL.disc) || !Object.hasOwn(SEAL_MOTIFS, motif) || (SEAL_MOTIFS[motif] && !earnedIds?.has(SEAL_MOTIFS[motif]))) return null;
   if (!['level', 'bronze', 'silver', 'gold'].includes(ring) || (ring === 'silver' && level < 5) || (ring === 'gold' && level < 10)) return null;
-  if (topper && !earnedIds?.has(SEASONAL_TOPPER_ACHIEVEMENTS[topper])) return null;
   if (value.initials != null && (typeof value.initials !== 'string' || !/^[A-Za-z]{1,2}$/.test(value.initials))) return null;
-  return { v: 2, initials: value.initials == null ? null : value.initials.toUpperCase(), disc, motif, ring, topper, ...(value.discChosen === true ? { discChosen: true } : {}) };
+  return { v: 2, initials: value.initials == null ? null : value.initials.toUpperCase(), disc, motif, ring, ...(value.discChosen === true ? { discChosen: true } : {}) };
 }
 export function normalizeSeal(value, earnedIds, level = null) {
   try {
@@ -126,7 +123,7 @@ function isSeasonalDate(date, window, now = Date.now()) {
   return date >= start && date <= end;
 }
 export function isThanksgiving2026Date(date, now = Date.now()) { return isSeasonalDate(date, THANKSGIVING_2026_WINDOW, now); }
-export function isHolidayTopperDate(date, now = Date.now()) { return isSeasonalDate(date, CHRISTMAS_2026_WINDOW, now); }
+export function isChristmas2026Date(date, now = Date.now()) { return isSeasonalDate(date, CHRISTMAS_2026_WINDOW, now); }
 export function ownsIdentity(type, id, level, earned, levelTwoTitle = null) {
   const defaults = { title: ['traveler'], card: ['true-navy', 'open-field', 'low-tide'] };
   if (defaults[type]?.includes(id)) return true;
@@ -182,7 +179,7 @@ export async function processCompletion(env, accountId, date, now = Date.now()) 
   const snapshot = await stats(env, accountId);
   const holidayIds = new Set();
   if (isThanksgiving2026Date(date, now)) ['thanksgiving-2026-harvest', 'thanksgiving-2026-grateful-traveler'].forEach((id) => holidayIds.add(id));
-  if (isHolidayTopperDate(date, now)) ['holiday-santa', 'holiday-antlers', 'christmas-2026-winter-post', 'christmas-2026-sleigh-captain'].forEach((id) => holidayIds.add(id));
+  if (isChristmas2026Date(date, now)) ['christmas-2026-winter-post', 'christmas-2026-sleigh-captain'].forEach((id) => holidayIds.add(id));
   const statements = ACHIEVEMENTS.filter(([id, , , , , condition]) => holidayIds.has(id) || condition(snapshot)).map(([id]) => env.DB.prepare('INSERT OR IGNORE INTO user_achievements (account_id, achievement_id, earned_at, qualifying_key) VALUES (?, ?, ?, ?)').bind(accountId, id, now, `daily:${date}`));
   if (statements.length) await env.DB.batch(statements);
   if (xpAfter === xpBefore) return null;

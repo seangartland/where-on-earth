@@ -61,14 +61,13 @@ function renderCustomizer(profile) {
   const earnedIds = new Set(profile.achievements.map((item) => item.id));
   const sealOwned = (id) => {
     const [part, value] = id.split(':');
-    if (part === 'disc' || id === 'ring:level' || id === 'ring:bronze' || id === 'topper:none') return true;
+    if (part === 'disc' || id === 'ring:level' || id === 'ring:bronze') return true;
     if (id === 'ring:silver') return profile.level >= 5;
     if (id === 'ring:gold') return profile.level >= 10;
-    if (part === 'topper') return earnedIds.has(value === 'santa-hat' ? 'holiday-santa' : 'holiday-antlers');
     return earnedIds.has({ plane: 'frequent-flyer', compass: 'border-crosser', camera: 'postmarked', mountain: 'around-the-world', star: 'new-stamp' }[value]);
   };
   const isEquipped = (id) => {
-    if (kind === 'Seal') { const [part, value] = id.split(':'); return (part === 'topper' ? (draft.topper || 'none') : draft[part]) === value; }
+    if (kind === 'Seal') { const [part, value] = id.split(':'); return draft[part] === value; }
     return loadout[kind === 'Titles' ? 'titleId' : 'cardId'] === id;
   };
   const owned = (id) => kind === 'Seal' ? sealOwned(id) : identityOwned(kind === 'Titles' ? 'title' : 'card', id);
@@ -77,7 +76,7 @@ function renderCustomizer(profile) {
     if (kind === 'Seal') return `<i class="customize-seal-preview" data-seal-preview="${id}" aria-hidden="true"></i>`;
     return `<i class="identity-preview-title" aria-hidden="true">${escapeHtml(name)}</i>`;
   };
-  const sealPreviewLoadout = (part, value) => ({ ...draft, [part]: part === 'topper' && value === 'none' ? null : value });
+  const sealPreviewLoadout = (part, value) => ({ ...draft, [part]: value });
   const save = async () => {
     try {
       await authedApi('/v1/progression/loadout', { method: 'POST', body: { avatar: draft, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId } });
@@ -117,7 +116,7 @@ function renderCustomizer(profile) {
       const field = kind === 'Seal' ? id.split(':')[0] : kind === 'Titles' ? 'titleId' : 'cardId';
       const prior = kind === 'Seal' ? draft[field] : loadout[field];
       const value = kind === 'Seal' ? id.split(':')[1] : id;
-      if (kind === 'Seal') { draft[field] = field === 'topper' && value === 'none' ? null : value; if (field === 'disc') draft.discChosen = true; }
+      if (kind === 'Seal') { draft[field] = value; if (field === 'disc') draft.discChosen = true; }
       else loadout[field] = value;
       if (!await save()) { if (kind === 'Seal') draft[field] = prior; else loadout[field] = prior; }
       redraw();

@@ -5,12 +5,12 @@ import test from 'node:test';
 const customize = readFileSync(new URL('../src/account/customize.js', import.meta.url), 'utf8');
 const identity = readFileSync(new URL('../src/account/identity.js', import.meta.url), 'utf8');
 
-test('the Seal catalog is split into Disc, Ring sections in that order, before Topper', () => {
+test('the Seal catalog is split into Disc and Ring sections in that order', () => {
   const sealBlock = identity.match(/Seal: \{([\s\S]*?)\n  \},/)[1];
   // Disc is built from the shared seal palette; the others are literal lists.
   const order = [...sealBlock.matchAll(/^\s{4}(\w+): (?:\[|Object\.keys\(SEAL_DISCS\))/gm)].map((match) => match[1]);
   assert.deepEqual(order.slice(0, 2), ['Disc', 'Ring']);
-  assert.deepEqual(order, ['Disc', 'Ring', 'Topper']);
+  assert.deepEqual(order, ['Disc', 'Ring']);
 });
 
 test('the Seal tab renders one labeled section per catalog group, in catalog order', () => {
@@ -26,11 +26,11 @@ test('every Seal tile previews the real avatar render, not a letter swatch', () 
 });
 
 test('a Seal preview swaps only the one part the tile stands for, leaving the rest of the current seal intact', () => {
-  assert.match(customize, /const sealPreviewLoadout = \(part, value\) => \(\{ \.\.\.draft, \[part\]: part === 'topper' && value === 'none' \? null : value \}\);/);
+  assert.match(customize, /const sealPreviewLoadout = \(part, value\) => \(\{ \.\.\.draft, \[part\]: value \}\);/);
 });
 
 test('each Seal section keeps exactly one equipped tile: isEquipped compares one field per part, never two', () => {
-  assert.match(customize, /const \[part, value\] = id\.split\(':'\); return \(part === 'topper' \? \(draft\.topper \|\| 'none'\) : draft\[part\]\) === value;/);
+  assert.match(customize, /const \[part, value\] = id\.split\(':'\); return draft\[part\] === value;/);
 });
 
 test('the loading skeleton reserves the same per-section layout as the loaded Seal tab', () => {

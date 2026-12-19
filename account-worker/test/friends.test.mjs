@@ -359,7 +359,7 @@ test('invite lifecycle, names, limits, unified invalid response, and mutual remo
   assert.deepEqual(Object.keys(listed.body.friends[0]).sort(), ['displayName', 'friendId', 'level', 'loadout', 'since']);
   assert.deepEqual(listed.body.friends[0], {
     friendId: 'b', displayName: 'Bo', since: listed.body.friends[0].since, level: 2,
-    loadout: { titleId: 'window-seat', cardId: 'true-navy', avatar: { v: 2, initials: 'BO', disc: 'forest', motif: 'plane', ring: 'level', topper: null } },
+    loadout: { titleId: 'window-seat', cardId: 'true-navy', avatar: { v: 2, initials: 'BO', disc: 'forest', motif: 'plane', ring: 'level' } },
   });
   assert.equal((await post(env, 'a', '/v1/friends/remove', { friendId: 'b' })).status, 204);
   assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM friendships').first()).n, 0);
@@ -630,6 +630,18 @@ test('removed banner selections return and save as True Navy', async (t) => {
   assert.equal(updated.status, 200);
   assert.equal(updated.body.loadout.cardId, 'true-navy');
   assert.equal((await env.DB.prepare('SELECT card_id FROM profile_loadouts WHERE account_id = ?').bind('a').first()).card_id, 'true-navy');
+});
+
+test('a stored topper renders and saves with no topper', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await name(env, 'a', 'Ana');
+  await env.DB.prepare(`INSERT INTO profile_loadouts (account_id, title_id, card_id, avatar_json, updated_at)
+    VALUES (?, ?, ?, ?, ?)`).bind('a', 'traveler', 'true-navy', JSON.stringify({ v: 2, initials: 'AN', disc: 'navy', motif: 'globe', ring: 'level', topper: 'santa-hat' }), Date.now()).run();
+  assert.equal((await get(env, 'a', '/v1/progression')).body.loadout.avatar.topper, undefined);
+  const updated = await post(env, 'a', '/v1/progression/loadout', { avatar: { v: 2, initials: 'AN', disc: 'navy', motif: 'globe', ring: 'level', topper: 'santa-hat' } });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.loadout.avatar.topper, undefined);
+  assert.equal(JSON.parse((await env.DB.prepare('SELECT avatar_json FROM profile_loadouts WHERE account_id = ?').bind('a').first()).avatar_json).topper, undefined);
 });
 
 test('open-field remains a selectable banner', async (t) => {

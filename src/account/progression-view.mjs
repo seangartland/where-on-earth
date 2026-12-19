@@ -10,8 +10,6 @@ export const LEVEL_UNLOCKS = Object.freeze([
 export function unlocksBetween(levelBefore, levelAfter) { return LEVEL_UNLOCKS.filter((unlock) => unlock.level > levelBefore && unlock.level <= levelAfter); }
 export function stripWindow(level) { const start = Math.max(1, Math.min(level - 4, 91)); return Array.from({ length: 10 }, (_, index) => start + index); }
 export function rewardLabel(reward, catalogs) {
-  if (reward === 'topper:santa-hat') return 'Santa Hat topper';
-  if (reward === 'topper:antlers') return 'Antlers topper';
   const [type, id] = String(reward || '').split(':');
   const group = type === 'title' ? catalogs?.Titles : type === 'card' ? catalogs?.Banners : type === 'outline' ? catalogs?.Outline : null;
   const found = group?.find(([itemId]) => itemId === id);
