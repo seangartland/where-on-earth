@@ -34,9 +34,11 @@ await page.goto('https://game.local/?accounts=1', { waitUntil: 'domcontentloaded
 await page.waitForFunction(() => window.__booted, null, { timeout: 180000 });
 await page.evaluate(async () => { const sheet = await import('/src/account/sheet.js'); await sheet.openCustomizerSheet(document.body); });
 await page.waitForSelector('.customize-grid');
+await page.screenshot({ path: resolve(out, 'seal-390x700.png') });
+await page.getByRole('button', { name: 'Titles' }).click();
+await page.waitForSelector('.customize-list');
+await page.screenshot({ path: resolve(out, 'titles-390x700.png') });
 await page.getByRole('button', { name: 'Banners' }).click();
 await page.screenshot({ path: resolve(out, 'banners-390x700.png') });
-await page.getByRole('button', { name: 'Ink' }).click();
-await page.screenshot({ path: resolve(out, 'ink-390x700.png') });
 await browser.close();
-console.log(`Wrote ${out}/banners-390x700.png and ${out}/ink-390x700.png`);
+console.log(`Wrote ${out}/seal-390x700.png, ${out}/titles-390x700.png, and ${out}/banners-390x700.png`);

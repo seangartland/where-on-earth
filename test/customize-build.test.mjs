@@ -4,6 +4,7 @@ import test from 'node:test';
 
 const customize = readFileSync(new URL('../src/account/customize.js', import.meta.url), 'utf8');
 const identity = readFileSync(new URL('../src/account/identity.js', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
 
 test('customizer has three data-driven tabs and no Ink option or save action', () => {
   assert.match(identity, /  Seal: \{/);
@@ -28,6 +29,16 @@ test('locked items remain disabled and the latest selection receives the check a
   assert.match(customize, /customize-strip/);
   // The Sketch line follows the saved seal disc (the draft just posted).
   assert.match(customize, /syncDrawInk\(\{ avatar: draft \}, profile\.displayName\)/);
+});
+
+test('Titles render as page-edge rows: owned rows have no caption and title text is never truncated', () => {
+  assert.match(customize, /const listHtml = \(choices\) => `<div class="customize-list customize-scroll">\$\{choices\.map\(tileHtml\)\.join\(''\)\}<\/div>`;/);
+  assert.match(customize, /kind === 'Titles'\n        \? listHtml\(IDENTITY_CATALOG\.Titles \|\| \[\]\)/);
+  assert.match(customize, /\$\{owned\(id\) \? '' : `<small>\$\{escapeHtml\(condition\)\}<\/small>`\}/);
+  assert.match(customize, /aria-pressed="\$\{kind === item\}"/);
+  assert.doesNotMatch(customize, /identity-preview-title/);
+  assert.match(styles, /\.customize-list button > span \{ min-width: 0; color: var\(--mail-ink\); font-size: 15px; font-weight: 800; line-height: 1\.15; \}/);
+  assert.doesNotMatch(styles, /\.customize-list button > span[^}]*text-overflow/);
 });
 
 test('the save path applies the saved loadout before dispatching the change event', () => {

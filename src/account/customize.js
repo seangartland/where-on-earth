@@ -42,7 +42,7 @@ function status(message, error = false) {
 function renderCustomizerLoading() {
   panel.dataset.view = 'customize';
   const sections = Object.entries(IDENTITY_CATALOG.Seal).map(([section, items]) => `<section class="customize-section"><h3 class="customize-section-head">${section}</h3><div class="customize-grid" aria-hidden="true">${'<i></i>'.repeat(items.length)}</div></section>`).join('');
-  panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer customizer-loading" aria-live="polite"><h2 id="customize-title">Customize</h2><div class="customize-strip" aria-hidden="true"><i></i><span><b></b><small></small></span></div><div class="customize-kind-tabs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="customize-sections customize-scroll" aria-hidden="true">${sections}</div><p>Loading customization…</p></section>`;
+  panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer customizer-loading" aria-live="polite"><h2 id="customize-title">Customize</h2><div class="customize-strip" aria-hidden="true"><i></i><span><b></b><small></small></span></div><div class="customize-kind-tabs" aria-hidden="true"><i></i><i></i><i></i></div><div class="customize-sections customize-scroll" aria-hidden="true">${sections}</div><p>Loading customization…</p></section>`;
   panel.querySelector('.account-customize-back').addEventListener('click', closeCustomizer);
 }
 
@@ -71,10 +71,11 @@ function renderCustomizer(profile) {
     return loadout[kind === 'Titles' ? 'titleId' : 'cardId'] === id;
   };
   const owned = (id) => kind === 'Seal' ? sealOwned(id) : identityOwned(kind === 'Titles' ? 'title' : 'card', id);
-  const preview = (id, name) => {
+  const preview = (id) => {
     if (kind === 'Banners') return `<i class="banner-swatch" data-card="${id}" aria-hidden="true"></i>`;
     if (kind === 'Seal') return `<i class="customize-seal-preview" data-seal-preview="${id}" aria-hidden="true"></i>`;
-    return `<i class="identity-preview-title" aria-hidden="true">${escapeHtml(name)}</i>`;
+    if (kind === 'Titles') return '';
+    return '';
   };
   const sealPreviewLoadout = (part, value) => ({ ...draft, [part]: value });
   const save = async () => {
@@ -87,8 +88,9 @@ function renderCustomizer(profile) {
       return true;
     } catch (error) { status(error.code === 'UNOWNED_COSMETIC' ? 'That item is not unlocked.' : 'Could not save customization.', true); return false; }
   };
-  const tileHtml = ([id, name, condition]) => `<button type="button" data-identity="${id}" class="${isEquipped(id) ? 'selected' : ''}" ${owned(id) ? '' : 'disabled'}>${preview(id, name)}<span>${escapeHtml(name)}</span><small>${escapeHtml(condition)}</small>${isEquipped(id) ? '<b class="customize-check" aria-label="Equipped">✓</b>' : ''}</button>`;
+  const tileHtml = ([id, name, condition]) => `<button type="button" data-identity="${id}" class="${isEquipped(id) ? 'selected' : ''}" ${owned(id) ? '' : 'disabled'}>${preview(id)}<span>${escapeHtml(name)}</span>${owned(id) ? '' : `<small>${escapeHtml(condition)}</small>`}${isEquipped(id) ? '<b class="customize-check" aria-label="Equipped">✓</b>' : ''}</button>`;
   const gridHtml = (choices, extraClass = '') => `<div class="customize-grid${extraClass ? ` ${extraClass}` : ''}">${choices.map(tileHtml).join('')}</div>`;
+  const listHtml = (choices) => `<div class="customize-list customize-scroll">${choices.map(tileHtml).join('')}</div>`;
   const redraw = () => {
     panel.dataset.view = 'customize';
     const currentTitle = identityName('Titles', loadout.titleId || 'traveler');
@@ -96,7 +98,9 @@ function renderCustomizer(profile) {
     const notice = showMigration ? `<p class="customize-migration-note">Your colour moved to ${escapeHtml(movedDisc[0].toUpperCase() + movedDisc.slice(1))} so it shows on every banner and map. <button type="button" class="customize-migration-link">Change it in Customize.</button></p>` : '';
     const body = kind === 'Seal'
       ? `<div class="customize-sections customize-scroll">${Object.entries(IDENTITY_CATALOG.Seal).map(([section, items]) => `<section class="customize-section"><h3 class="customize-section-head">${section}</h3>${gridHtml(items)}</section>`).join('')}</div>`
-      : gridHtml(IDENTITY_CATALOG[kind] || [], 'customize-scroll');
+      : kind === 'Titles'
+        ? listHtml(IDENTITY_CATALOG.Titles || [])
+        : gridHtml(IDENTITY_CATALOG[kind] || [], 'customize-scroll');
     panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer"><h2 id="customize-title">Customize</h2>${notice}<div class="customize-strip" data-card="${escapeHtml(bannerId(loadout.cardId))}">${strip}</div><div class="customize-kind-tabs">${['Seal', 'Titles', 'Banners'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item}</button>`).join('')}</div>${body}</section>`;
     panel.querySelector('.customize-strip-seal')?.append(renderAvatar(draft, 40, { compact: true, name: profile.displayName, level: profile.level }));
     panel.querySelectorAll('[data-seal-preview]').forEach((el) => {
