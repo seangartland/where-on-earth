@@ -356,12 +356,14 @@ function normalizeDrawRound(value) {
     || !Array.isArray(value.points)) return null;
   const scores = ['location', 'shape', 'size', 'total'];
   if (!scores.every((key) => Number.isInteger(value[key]) && value[key] >= 0 && value[key] <= 1000)) return null;
-  // The total is the weighted mean of the raw components (Location 40,
-  // Shape 35, Size 25). Rounds stored by older clients instead carry
-  // each component pre-scaled to its weighted share, with the total as
-  // their plain sum; accept that legacy shape too.
-  const weightedTotal = Math.round(0.40 * value.location + 0.35 * value.shape + 0.25 * value.size);
-  if (value.total !== value.location + value.shape + value.size && Math.abs(value.total - weightedTotal) > 2) return null;
+  // The total is either the plain sum of pre-scaled legacy components, or
+  // within two points of the current (Location 50, Shape 30, Size 20) or
+  // previous (Location 40, Shape 35, Size 25) weighted total.
+  const currentWeightedTotal = Math.round(0.50 * value.location + 0.30 * value.shape + 0.20 * value.size);
+  const oldWeightedTotal = Math.round(0.40 * value.location + 0.35 * value.shape + 0.25 * value.size);
+  if (value.total !== value.location + value.shape + value.size
+    && Math.abs(value.total - currentWeightedTotal) > 2
+    && Math.abs(value.total - oldWeightedTotal) > 2) return null;
   const points = [];
   for (const point of value.points) {
     if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)

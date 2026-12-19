@@ -181,6 +181,29 @@ test('Daily Draw sessions round trip, normalize points, and stay private', async
   assert.deepEqual(tooMany, { status: 400, body: { code: 'INVALID_DRAW_SESSION' } });
 });
 
+test('Daily Draw sessions accept current and old weighted round totals but reject other totals', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a');
+  const date = dateOffset(0);
+  const targetIds = ['london', 'paris', 'rome', 'berlin-germany', 'tokyo-japan'];
+  const current = { slot: 0, points: [[1, 2]], location: 500, shape: 300, size: 200, total: 380 };
+  const old = { slot: 1, points: [[1, 2]], location: 500, shape: 300, size: 200, total: 355 };
+  assert.ok(Math.abs(current.total - old.total) > 2);
+
+  const currentSaved = await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds, rounds: [current],
+  });
+  assert.equal(currentSaved.status, 200);
+  assert.deepEqual(currentSaved.body.session.rounds, [current]);
+  assert.equal((await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds, rounds: [old],
+  })).status, 200);
+  assert.deepEqual(await post(env, 'a', '/v1/daily/draw/session', {
+    date, seedVersion: 1, targetIds,
+    rounds: [{ slot: 2, points: [[1, 2]], location: 500, shape: 300, size: 200, total: 300 }],
+  }), { status: 400, body: { code: 'INVALID_DRAW_SESSION' } });
+});
+
 test('Daily Draw sessions accept real Draw pool target ids', async (t) => {
   const env = await fixture(t);
   await addUser(env, 'a'); await name(env, 'a', 'Ana');
