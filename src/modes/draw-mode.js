@@ -1,7 +1,7 @@
 import { state } from '../core/state.js';
 import { escapeHtml } from '../core/html.js';
 import { loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
-import { cachedTopFriendIds, loadTopFriends } from '../account/friends.js';
+import { cachedTopFriendIds, loadTopFriends, progression } from '../account/friends.js';
 import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath, renderStoredDrawPaths, syncPenCursor } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
 import { cancelDrawRevealSequence, createAntipodalRevealSequence, startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
@@ -15,6 +15,7 @@ import { drawStandingsRows, mountDrawFriendChips, mountDrawStandings, roundDrawi
 import { streakText } from './daily-streak.js';
 import { sketchProgressionAwardFor } from './sketch-awards.js';
 import { placeBestLine } from '../game/place-best.js';
+import { showLevelUp } from '../account/level-up.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
@@ -42,6 +43,13 @@ let dayFriendsPromise = null;
 let pendingPick = null;
 
 function orderedResults() { return [...results].sort((a, b) => Number(a.slot) - Number(b.slot)); }
+
+async function showSketchLevelUp(award) {
+  const profile = await progression();
+  if (profile && award?.levelAfter > award?.levelBefore && dailySession && !ui.results.hidden) {
+    showLevelUp({ award, profile, mode: 'sketch', date: dailySession.date, host: ui.results, returnFocus: ui.resultXp });
+  }
+}
 
 function saveAttempt(target, stroke, score) {
   let attempts = [];
@@ -375,6 +383,7 @@ function showResults() {
   const award = dailySession && sketchProgressionAwardFor(dailySession.date);
   ui.resultXp.hidden = !award;
   if (award) ui.resultXp.textContent = `+${award.total} XP`;
+  if (award?.levelAfter > award?.levelBefore) showSketchLevelUp(award);
   const daily = Boolean(dailySession);
   ui.share.hidden = !daily;
   ui.again.hidden = daily;
@@ -573,6 +582,7 @@ export function initDrawMode(main) {
     if (!award || ui.results.hidden) return;
     ui.resultXp.hidden = false;
     ui.resultXp.textContent = `+${award.total} XP`;
+    if (award.levelAfter > award.levelBefore) showSketchLevelUp(award);
   });
   window.addEventListener('sketch-place-bests', refreshVisibleBest);
   document.addEventListener('keydown', (event) => {

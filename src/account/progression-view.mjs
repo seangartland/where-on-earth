@@ -18,7 +18,12 @@ export function rewardLabel(reward, catalogs) {
   return found ? `${found[1]} ${type === 'title' ? 'title' : type === 'card' ? 'banner' : 'outline'}` : 'Achievement reward';
 }
 
-function nextUnlock(level) { return LEVEL_UNLOCKS.find((unlock) => unlock.level > level); }
+export function nextUnlock(level) { return LEVEL_UNLOCKS.find((unlock) => unlock.level > level); }
+export function unlockOverflow(list, max = 3) {
+  const visible = list.slice(0, max);
+  if (list.length > max) visible[max - 1] = { overflow: list.length - max + 1 };
+  return visible;
+}
 export function renderXpBar(profile, { awarded = null, compact = false, sealSize = 30, seal = true } = {}) {
   const span = Math.max(1, Number(profile.levelSpan) || 1); const into = Math.max(0, Number(profile.xpIntoLevel) || 0);
   const percent = Math.min(100, (into / span) * 100); const before = awarded && awarded.levelBefore === profile.level ? Math.max(0, into - awarded.total) : into;

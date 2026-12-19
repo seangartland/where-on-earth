@@ -285,7 +285,7 @@ async function syncTravelerXp() {
     if (!profile) return;
     const award = progressionAwardFor(state.daily?.date);
     if (award) {
-      const { renderXpBar, unlocksBetween } = await import('../account/progression-view.mjs');
+      const { renderXpBar } = await import('../account/progression-view.mjs');
       const rows = [['Daily completed', award.base], ['Score bonus', award.score], ['Postcards earned', award.postcards], ['Bullseyes', award.bullseyes]].filter(([label, amount], index) => index === 0 || amount);
       line.className = 'traveler-xp xp-award';
       line.innerHTML = `<button type="button" class="xp-award-toggle" aria-expanded="false" aria-label="Show XP award details"><strong>+${award.total} XP</strong>${renderXpBar(profile, { awarded: award, compact: true })}<span class="xp-award-next">${profile.xpToNext} to Level ${profile.level + 1}</span><span class="xp-award-chevron" aria-hidden="true">⌄</span></button><div class="xp-award-breakdown" hidden>${rows.map(([label, amount]) => `<span>${label}<b>+${amount}</b></span>`).join('')}</div>`;
@@ -299,15 +299,8 @@ async function syncTravelerXp() {
         breakdown.hidden = !expanded;
       });
       if (award.levelAfter > award.levelBefore) {
-        const overlay = document.createElement('section');
-        overlay.className = 'level-up-overlay';
-        overlay.innerHTML = `<button type="button" class="level-up-scrim" aria-label="Dismiss level up"></button><article class="level-up-card" role="dialog" aria-modal="true" aria-labelledby="level-up-title"><div class="level-up-seal"></div><div><b>LEVEL UP!</b><strong id="level-up-title">You reached Level ${award.levelAfter}</strong>${unlocksBetween(award.levelBefore, award.levelAfter).map((unlock) => `<span>${unlock.detail}</span>`).join('')}<button type="button" class="text-button level-up-dismiss">Keep going</button></div></article>`;
-        const { renderAvatar } = await import('../account/avatar.js');
-        overlay.querySelector('.level-up-seal').append(renderAvatar(profile.loadout.avatar, 52, { name: profile.displayName, level: award.levelAfter }));
-        const dismiss = () => overlay.remove();
-        overlay.querySelector('.level-up-scrim').addEventListener('click', dismiss);
-        overlay.querySelector('.level-up-dismiss').addEventListener('click', dismiss);
-        gameEls.results.append(overlay);
+        const { showLevelUp } = await import('../account/level-up.js');
+        showLevelUp({ award, profile, mode: 'pin', date: state.daily?.date, host: gameEls.results, returnFocus: toggle });
       }
     } else {
       line.className = 'traveler-xp';
