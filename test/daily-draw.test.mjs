@@ -78,7 +78,7 @@ test('the hub reader and the Sketch session flow coexist in daily-draw.js', () =
   assert.equal(typeof fetchSketchSession, 'function');
   assert.equal(typeof openDailySketch, 'function');
   assert.equal(typeof dailyDrawIds, 'function');
-  assert.deepEqual(sketchState({ rounds: [1, 2], total: 300 }), { kind: 'progress', rounds: 2, total: 300 });
+  assert.deepEqual(sketchState({ rounds: [100, 200], total: 300 }), { kind: 'progress', rounds: 2, total: 300 });
   assert.deepEqual(sketchState({ completedAt: '2026-12-06', total: 4200 }), { kind: 'complete', rounds: 5, total: 4200 });
 });
 

@@ -95,3 +95,40 @@ test('Sketch tile reads today\'s completed session from the date-keyed storage m
     else globalThis.localStorage = previousStorage;
   }
 });
+
+test('Sketch tile derives a completed local session total from its rounds', () => {
+  const previousStorage = globalThis.localStorage;
+  const today = localDateKey();
+  let value = JSON.stringify({
+    [today]: { date: today, completedAt: 'done', total: 3024, rounds: [628, 735, 775, 886, 552].map((total, slot) => ({ slot, total })) },
+  });
+  globalThis.localStorage = {
+    getItem() { return value; },
+    setItem(_, next) { value = next; },
+  };
+  try {
+    assert.equal(sketchState(), 'Played · 3,576 pts');
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
+});
+
+test('merging a stale four-round total with five remote rounds derives all five rounds', async () => {
+  const previousStorage = globalThis.localStorage;
+  const { saveLocalSession } = await import('../src/modes/daily-draw.js');
+  const date = '2026-12-06';
+  const rounds = [628, 735, 775, 886, 552].map((total, slot) => ({ slot, total }));
+  let value = JSON.stringify({ [date]: { date, targetIds: ['a'], rounds: rounds.slice(0, 4), total: 3024 } });
+  globalThis.localStorage = {
+    getItem() { return value; }, setItem(_, next) { value = next; },
+  };
+  try {
+    const merged = saveLocalSession({ date, targetIds: ['a'], rounds, total: 3576 });
+    assert.equal(merged.total, 3576);
+    assert.equal(JSON.parse(value)[date].total, 3576);
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
+});

@@ -24,6 +24,22 @@ export function sketchShareText({ date, rounds = [], total }) {
   return [`I scored ${finalTotal.toLocaleString()} on`, SKETCH_SHARE_LINE, '', formatDailyDate(date), scores.map((score) => score >= 1000 ? '1K' : String(score)).join(' | ')].join('\n');
 }
 
+// A session total is a cache of its rounds, never an authority over them.
+// Keep the legacy fallback only for records that predate stored rounds.
+export function drawSessionTotal(session) {
+  if (Array.isArray(session?.rounds)) {
+    return session.rounds.reduce((sum, round) => {
+      const total = Number(round?.total ?? round?.score?.total ?? round);
+      return sum + (Number.isFinite(total) ? total : 0);
+    }, 0);
+  }
+  return Number(session?.total ?? session?.totalScore ?? session?.total_score) || 0;
+}
+
+function withDerivedSessionTotal(session) {
+  return session ? { ...session, total: drawSessionTotal(session) } : session;
+}
+
 // Splits a live score into the location/shape/size point budget the worker's
 // daily_draw_sessions storage requires (each 0-1000, summing to total). The
 // live reveal shows totalDrawScore's single weighted total; this recomputes
@@ -47,7 +63,7 @@ export function drawRoundPoints(score) {
 export function sketchState(session, lastSave = null) {
   const rounds = Array.isArray(session?.rounds) ? session.rounds : [];
   const completed = rounds.length >= 5 && Boolean(session?.completedAt || session?.completed_at || session?.completed || session?.complete);
-  const total = Number(session?.total ?? session?.totalScore ?? session?.total_score) || 0;
+  const total = drawSessionTotal(session);
   const state = completed
     ? { kind: 'complete', rounds: 5, total }
     : rounds.length ? { kind: 'progress', rounds: Math.min(rounds.length, 5), total }
@@ -102,7 +118,7 @@ function localSessions() {
   } catch { return {}; }
 }
 
-function localSession(date) { return localSessions()[date] || null; }
+function localSession(date) { return withDerivedSessionTotal(localSessions()[date] || null); }
 
 // Today's Sketch can be described entirely from this device before any
 // account request settles. The remote read below merges into this record.
@@ -135,12 +151,13 @@ export function saveLocalSession(session) {
     // row, the prior one is a stale deal and its rounds must not come back.
     const saved = prior?.targetIds?.join('\u0000') === session.targetIds?.join('\u0000') || !prior
       ? mergeSessions(prior, session) : session;
-    if (session.syncPending) saved.syncPending = true;
-    else delete saved.syncPending;
-    sessions[session.date] = saved;
+    const derived = withDerivedSessionTotal(saved);
+    if (session.syncPending) derived.syncPending = true;
+    else delete derived.syncPending;
+    sessions[session.date] = derived;
     stripPastSketchPoints(sessions);
     localStorage.setItem(DRAW_SESSION_KEY, JSON.stringify(sessions));
-    return saved;
+    return derived;
   } catch { /* local storage is optional, like Pin's storage wrapper. */ }
   return session;
 }
@@ -152,8 +169,8 @@ function withSyncPending(session, pending) {
 }
 
 function mergeSessions(local, remote) {
-  if (!local) return remote;
-  if (!remote) return local;
+  if (!local) return withDerivedSessionTotal(remote);
+  if (!remote) return withDerivedSessionTotal(local);
   const rounds = new Map();
   for (const round of [...(remote.rounds || []), ...(local.rounds || [])]) rounds.set(Number(round.slot), round);
   const mergedRounds = [...rounds.values()].sort((a, b) => Number(a.slot) - Number(b.slot));
@@ -163,12 +180,11 @@ function mergeSessions(local, remote) {
     targetIds: local.targetIds || remote.targetIds || remote.targets,
     rounds: mergedRounds,
     completedAt: local.completedAt || local.completed_at || remote.completedAt || remote.completed_at,
-    total: local.total ?? remote.total ?? remote.totalScore ?? remote.total_score,
+    total: drawSessionTotal({ rounds: mergedRounds }),
   };
   // Invariant, enforced where every path merges: no five rounds, not complete.
   if (mergedRounds.length < DAILY_DRAW_ROUNDS) {
     delete merged.complete; delete merged.completed; delete merged.completedAt; delete merged.completed_at;
-    merged.total = mergedRounds.reduce((sum, round) => sum + (round.total || 0), 0);
   }
   return merged;
 }
@@ -211,6 +227,7 @@ export async function getDailyDrawSession(date) {
 }
 
 export async function saveDailyDrawSession(session) {
+  session = withDerivedSessionTotal(session);
   saveLocalSession(session);
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
@@ -285,9 +302,12 @@ export async function openDailySketch({ date, targets }) {
   // A completed day opened again is a review, not a finish: onResults below
   // must not re-save, re-award a postcard, or re-advance the streak.
   // A completed flag without five rounds is a repair artifact, not a game.
-  if (stored && (stored.rounds || []).length < DAILY_DRAW_ROUNDS) {
-    const { complete, completed, completedAt, completed_at, ...rest } = stored;
-    stored = { ...rest, total: (stored.rounds || []).reduce((sum, round) => sum + (round.total || 0), 0) };
+  if (stored) {
+    stored = withDerivedSessionTotal(stored);
+    if ((stored.rounds || []).length < DAILY_DRAW_ROUNDS) {
+      const { complete, completed, completedAt, completed_at, ...rest } = stored;
+      stored = { ...rest, total: drawSessionTotal(rest) };
+    }
   }
   const alreadyComplete = Boolean(stored?.completedAt || stored?.completed_at || stored?.complete);
   const byId = new Map(targets.map((target) => [target.id, target]));
@@ -322,8 +342,8 @@ export async function openDailySketch({ date, targets }) {
     },
     onResults: async (results) => {
       if (alreadyComplete) return; // Reviewing a finished day must not refire completion.
-      const total = results.reduce((sum, result) => sum + result.score.total, 0);
-      session = { ...session, complete: true, completedAt: new Date().toISOString(), total };
+      session = { ...session, complete: true, completedAt: new Date().toISOString() };
+      session.total = drawSessionTotal(session);
       session = await saveDailyDrawSession(session);
       const { finishStreakForDate } = await import('./daily-streak.js');
       finishStreakForDate(date);
@@ -339,7 +359,7 @@ export async function openDailySketch({ date, targets }) {
     friendRoundSummaries: async () => loadFriends(),
     friendDaySummaries: async () => loadFriends(),
     loadFriendSession: async (friend) => ({
-      total: friend.total,
+      total: drawSessionTotal(friend),
       rounds: [...(friend.rounds || [])].sort((a, b) => a.slot - b.slot),
     }),
     onInvite: () => import('../social/friends-page.js').then(({ openFriendsHome }) => openFriendsHome()).catch(() => {}),
