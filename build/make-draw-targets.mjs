@@ -61,6 +61,10 @@ const MULTIPART_QUARANTINE_IDS = new Set([
   // has many disconnected components; hold it out with the same Draw v2
   // quarantine mechanism as the other multipart targets.
   'extent:japanese-empire',
+  // The completed Spanish Empire has 35 disconnected components, including
+  // Guam and the Northern Marianas; retain it for rendering but never deal it
+  // until Draw v2 can score the complete multipart outline.
+  'extent:spanish-empire',
 ]);
 const DISPLAY_NAME_OVERRIDES = {
   'country:Georgia': 'Republic of Georgia',
