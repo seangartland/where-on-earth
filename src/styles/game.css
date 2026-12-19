@@ -2273,6 +2273,15 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .customize-strip strong { color: var(--ink-hi); font-size: 13px; }
 .customize-strip small { color: rgba(246,237,216,.86); font-size: 11px; }
 .customize-strip-seal { display: grid; flex: none; place-items: center; width: 40px; height: 40px; }
+.customize-name-edit { min-width: 44px; min-height: 44px; margin-left: auto; padding: 6px 10px; border: 1px solid var(--mail-edge-strong); border-radius: 8px; background: var(--mail-stamp); color: var(--mail-ink); font: inherit; font-size: 12px; font-weight: 800; }
+.customize-strip-editing { align-items: start; flex-wrap: wrap; flex: none; }
+.customize-strip-editing .customize-strip-seal { margin-top: 4px; }
+.customize-name-fields { display: grid; flex: 1; min-width: 150px; gap: 6px; }
+.customize-name-fields label { display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: center; gap: 6px; color: var(--ink-hi); font-size: 11px; font-weight: 800; }
+.customize-name-fields input { min-width: 0; min-height: 34px; padding: 5px 7px; border: 1px solid var(--mail-edge-strong); border-radius: 6px; background: var(--mail-stamp); color: var(--mail-ink); font: inherit; }
+.customize-name-actions { display: flex; width: 100%; gap: 8px; padding-left: 49px; }
+.customize-name-actions button { min-width: 44px; min-height: 44px; padding: 7px 12px; font: inherit; font-size: 12px; font-weight: 800; }
+.customize-name-actions .text-button { color: var(--ink-hi); }
 .customize-strip-ink { flex: 1; height: 32px; margin: 0; }
 .customize-scroll { min-height: 0; padding: 0 0 12px; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .customize-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }

@@ -8,7 +8,7 @@ import { readAccountSession } from './session.js';
 import { renderAvatar, sealConfig } from './avatar.js';
 import { bannerId } from './banners.js';
 import { syncDrawInk } from '../game/draw-ink.js';
-import { applyOwnLoadout } from './friends.js';
+import { applyOwnLoadout, updateProfile } from './friends.js';
 import { IDENTITY_CATALOG, identityName } from './identity.js';
 import { escapeHtml } from '../core/html.js';
 import { SEAL_DISC_MIGRATIONS } from './seal-palette.js';
@@ -94,7 +94,7 @@ function renderCustomizer(profile) {
   const redraw = () => {
     panel.dataset.view = 'customize';
     const currentTitle = identityName('Titles', loadout.titleId || 'traveler');
-    const strip = `<div class="customize-strip-seal"></div><span><strong>${escapeHtml(profile.displayName || 'Traveler')}</strong><small>${escapeHtml(currentTitle)}</small></span>`;
+    const strip = `<div class="customize-strip-seal"></div><span><strong>${escapeHtml(profile.displayName || 'Traveler')}</strong><small>${escapeHtml(currentTitle)}</small></span><button type="button" class="customize-name-edit">Edit</button>`;
     const notice = showMigration ? `<p class="customize-migration-note">Your colour moved to ${escapeHtml(movedDisc[0].toUpperCase() + movedDisc.slice(1))} so it shows on every banner and map. <button type="button" class="customize-migration-link">Change it in Customize.</button></p>` : '';
     const body = kind === 'Seal'
       ? `<div class="customize-sections customize-scroll">${Object.entries(IDENTITY_CATALOG.Seal).map(([section, items]) => `<section class="customize-section"><h3 class="customize-section-head">${section}</h3>${gridHtml(items)}</section>`).join('')}</div>`
@@ -108,6 +108,51 @@ function renderCustomizer(profile) {
       el.append(renderAvatar(sealPreviewLoadout(part, value), 46, { name: profile.displayName, level: profile.level }));
     });
     panel.querySelector('.account-customize-back').addEventListener('click', closeCustomizer);
+    panel.querySelector('.customize-name-edit').addEventListener('click', () => {
+      const stripElement = panel.querySelector('.customize-strip');
+      const originalName = profile.displayName || '';
+      const originalInitials = /^[A-Za-z]{1,2}$/.test(profile.loadout?.avatar?.initials || '') ? profile.loadout.avatar.initials.toUpperCase() : '';
+      stripElement.className = 'customize-strip customize-strip-editing';
+      stripElement.innerHTML = '<div class="customize-strip-seal"></div><div class="customize-name-fields"><label>Display name<input class="customize-display-name" maxlength="20" value=""></label><label>Badge letters<input class="customize-badge-letters" maxlength="2" autocapitalize="characters" value=""></label></div><div class="customize-name-actions"><button type="button" class="primary customize-name-save">Save</button><button type="button" class="text-button customize-name-cancel">Cancel</button></div>';
+      const seal = stripElement.querySelector('.customize-strip-seal');
+      const nameInput = stripElement.querySelector('.customize-display-name');
+      const lettersInput = stripElement.querySelector('.customize-badge-letters');
+      nameInput.value = originalName;
+      lettersInput.value = originalInitials;
+      const paintPreview = () => {
+        const name = nameInput.value.trim() || originalName;
+        const letters = lettersInput.value.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase();
+        if (lettersInput.value !== letters) lettersInput.value = letters;
+        seal.replaceChildren(renderAvatar({ ...draft, initials: letters || null }, 40, { compact: true, name, level: profile.level }));
+      };
+      paintPreview();
+      nameInput.addEventListener('input', paintPreview);
+      lettersInput.addEventListener('input', paintPreview);
+      stripElement.querySelector('.customize-name-cancel').addEventListener('click', redraw);
+      stripElement.querySelector('.customize-name-save').addEventListener('click', async () => {
+        const displayName = nameInput.value.trim();
+        const initials = lettersInput.value.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase();
+        if (!displayName) { status('Use a name from 1 to 20 characters.', true); nameInput.focus(); return; }
+        const previousInitials = draft.initials;
+        const previousName = profile.displayName;
+        draft.initials = initials || null;
+        profile.displayName = displayName;
+        if (!await save()) {
+          draft.initials = previousInitials;
+          profile.displayName = previousName;
+        } else {
+          try {
+            await updateProfile({ displayName });
+            window.dispatchEvent(new CustomEvent('account-session-change'));
+          } catch (error) {
+            profile.displayName = previousName;
+            applyOwnLoadout({ avatar: { ...draft }, titleId: loadout.titleId, cardId: loadout.cardId, outlineId: loadout.outlineId }, previousName);
+            status(error.code === 'INVALID_NAME' ? 'Use a name from 1 to 20 characters.' : 'Could not save your name.', true);
+          }
+        }
+        redraw();
+      });
+    });
     panel.querySelector('.customize-migration-link')?.addEventListener('click', () => {
       kind = 'Seal'; showMigration = false;
       try { localStorage.setItem(migrationKey, '1'); } catch { /* storage unavailable */ }
