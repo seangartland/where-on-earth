@@ -6,6 +6,9 @@ export const SEAL_DISC_COLORS = Object.freeze({
   red: '#D9302A', orange: '#F07C1E', gold: '#C99A06', green: '#2E9B3E',
   cyan: '#16AEC2', blue: '#3864F0', violet: '#A07CF8', magenta: '#C23CC6', pink: '#F2559C',
 });
+// The correct-answer ice is reserved: no seal disc may come within 0.25
+// OKLab of it. Near-white and near-navy discs are never allowed.
+export const TRUTH_COLOR = '#b9f7ff';
 // The quieter counterpart for seals rendered off the globe. Keep this beside
 // the vivid inks: globe drawing and pins deliberately continue to use those.
 export const SEAL_DISC_TONES = Object.freeze({

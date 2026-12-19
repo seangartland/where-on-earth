@@ -10,6 +10,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { DEG } from '../core/config.js';
 import { clamp, distanceKm } from '../core/math.js';
 import { state } from '../core/state.js';
+import { TRUTH_COLOR } from '../account/seal-palette.js';
 import { extentLines } from '../game/extents.js';
 import { latLngToVec3, globe, projectToScreen } from './scene.js';
 import { MIN_ISLAND, ringExtent, outlineMeshes, LOAD, loadJSON, criticalBytesP } from './surface.js';
@@ -158,7 +159,7 @@ export function countryLines(geom, anchor) {
 // every vertex, which beads a transparent line; the stencil lets the layer
 // blend a pixel once.
 export const COUNTRY_LAYERS = [
-  { color: '#b9f7ff', width: 1.6, opacity: 1, ref: 2 },
+  { color: TRUTH_COLOR, width: 1.6, opacity: 1, ref: 2 },
 ];
 // Raster fills connect source vertices in lon/lat texture space. Keep drawn
 // outlines on that same path: a long constant-latitude edge must not turn

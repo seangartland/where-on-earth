@@ -9,11 +9,11 @@
 // reveal), so deploy-time module versioning can settle.
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
+import { TRUTH_COLOR } from '../account/seal-palette.js';
 import { DEG, FOV, ATMO_RADIUS } from '../core/config.js';
 import { state } from '../core/state.js';
 
-export const PIN_COLOR = new THREE.Color('#ffb54a');
-export const ANSWER_COLOR = new THREE.Color('#67e8ff');
+export const ANSWER_COLOR = new THREE.Color(TRUTH_COLOR);
 
 // lat/lng <-> unit vector, matching THREE.SphereGeometry's UV layout
 // (u = 0 at lng -180, v = 1 at the north pole).

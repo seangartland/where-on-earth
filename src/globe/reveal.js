@@ -18,6 +18,7 @@ import { fadeElement } from '../core/dom.js';
 import { formatKm, countryKey, regionKey, flagForLocation } from '../core/format.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
 import { nearestExtentPoint } from '../game/extents.js';
+import { TRUTH_COLOR } from '../account/seal-palette.js';
 import { cancelDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { ANSWER_COLOR, latLngToVec3, _UP, _RIGHT, setGlobeQuaternion, camera, globe, pointers, projectToScreen } from './scene.js';
 import { showCountryOutline, clearCountryOutline, showRegionOutline, clearRegionOutline, showExtentOutline, clearExtentOutline } from './outlines.js';
@@ -304,6 +305,7 @@ export function resetFlyoverExtras() {
   shockwave.visible = false;
   audio.whooshStop();
   correctPin.setColor(ANSWER_COLOR);
+  correctPin.setAnswerBadgeGold(false);
   setCameraFov(FOV);
   clearPostcard();
   afterPostcard = null;
@@ -404,6 +406,8 @@ export function showAnswerOutlines(item, fade) {
 export function placeRevealVisual(guess, answer) {
   const { a, b } = buildAnswerPath(guess, answer);
   if (state.activePin >= 0) pins[state.activePin].drop(a);
+  correctPin.setColor(ANSWER_COLOR);
+  correctPin.setAnswerBadgeGold(false);
   correctPin.drop(b);
   answerLine.visible = true;
   frameRevealPoints(a, b);
@@ -414,7 +418,8 @@ export function placeRevealVisual(guess, answer) {
 export function beginNorthUpReveal(guess, answer, km, newlyEarned, tier, options = {}) {
   const { a, b } = buildAnswerPath(guess, answer);
   if (state.activePin >= 0) pins[state.activePin].drop(a);
-  if (tier === 'bullseye' || tier === 'pinpoint') correctPin.setColor(GOLD_COLOR, '#fff6d8');
+  correctPin.setColor(ANSWER_COLOR);
+  correctPin.setAnswerBadgeGold(tier === 'bullseye' || tier === 'pinpoint');
   correctPin.drop(b);
   answerLine.visible = true;
   gameEls.distance.textContent = distanceCopy(km, answer);
@@ -446,6 +451,8 @@ export function beginTravelReveal(guess, answer, km, newlyEarned, tier = flyover
     beginNorthUpReveal(guess, answer, km, newlyEarned, tier, options);
     return;
   }
+  correctPin.setColor(ANSWER_COLOR);
+  correctPin.setAnswerBadgeGold(false);
   const path = buildAnswerPath(guess, answer);
   const flight = travelFlightProfile(km);
   answerLine.visible = false;
@@ -485,7 +492,7 @@ export function beginTravelReveal(guess, answer, km, newlyEarned, tier = flyover
   state.vYaw = state.vPitch = state.autoSpin = 0;
 }
 
-// Bullseye: no flight. Snap-zoom onto the answer, drop a gold pin, roll a
+// Bullseye: no flight. Snap-zoom onto the ice answer, add its gold badge border, roll a
 // shockwave across the surface in slow motion, stamp it, then the usual pullback.
 export function beginBullseyeReveal(guess, answer, km, newlyEarned, tier = flyoverTier(km), options = {}) {
   if (state.revealViewPreference === 'north-up') {
@@ -496,7 +503,8 @@ export function beginBullseyeReveal(guess, answer, km, newlyEarned, tier = flyov
   answerLine.visible = false;
   correctPin.root.visible = false;
   correctPin.state = 'idle';
-  correctPin.setColor(GOLD_COLOR, '#fff6d8');
+  correctPin.setColor(ANSWER_COLOR);
+  correctPin.setAnswerBadgeGold(true);
   gameEls.distance.textContent = distanceCopy(km, answer);
   preparePostcard(answer, newlyEarned, km, options.plain, options.skipPostcard);
   travelAnimation = {
@@ -1233,7 +1241,7 @@ export function initReveal(main) {
   host = main;
   gameEls = main.gameEls;
   answerLineMaterial = new LineMaterial({
-    color: '#b9f7ff',
+    color: TRUTH_COLOR,
     linewidth: 2.4, // CSS pixels; stays legible when the final view pulls back
     transparent: true,
     opacity: 0.94,

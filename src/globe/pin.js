@@ -8,11 +8,12 @@
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
 import { contrastTextColor } from '../account/seal-palette.js';
+import { drawInkColor, ownDrawSealInitials } from '../game/draw-ink.js';
 import { DEG, FOV, MIN_DIST, PITCH_LIMIT, MAX_SPIN, TAP_MAX_MS, GUESS_TAP_MAX_MS, TAP_MAX_MOVE } from '../core/config.js';
 import { clamp } from '../core/math.js';
 import { state, viewInputLocked } from '../core/state.js';
 import {
-  PIN_COLOR, ANSWER_COLOR, latLngToVec3, vec3ToLatLng, setGlobeQuaternion, canvas, hud, renderer, camera, globe, pointers, radPerPx,
+  ANSWER_COLOR, latLngToVec3, vec3ToLatLng, setGlobeQuaternion, canvas, hud, renderer, camera, globe, pointers, radPerPx,
 } from './scene.js';
 import { outlineMaterials, pauseDailyPrefetch, prioritizeInsetZoom } from './surface.js';
 import { traceMark } from './zoom-trace.js';
@@ -65,6 +66,34 @@ export function makeBadgeTexture(kind, round = 0, text = '', discColor) {
   return badgeTexture(c);
 }
 
+// The local pin deliberately uses the mirrored Sketch identity: it avoids a
+// second profile request and keeps the globe, seal, and drawing line in sync.
+export function makeOwnBadgeTexture(round = 0) {
+  const initials = ownDrawSealInitials();
+  return initials ? makeMedallionTexture(round ? String(round) : initials, drawInkColor()) : makeBadgeTexture('guess', round);
+}
+
+// The answer is the sole square badge on the globe. It intentionally carries
+// its own navy fill rather than taking the pin tint from its SpriteMaterial.
+export function makeAnswerTexture(round = 0, gold = false) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(3,10,22,.92)';
+  g.strokeStyle = gold ? '#ffd45e' : '#ffffff';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.roundRect(6, 6, 116, 116, 28); // 22% of the side
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = round ? '900 58px sans-serif' : '900 76px sans-serif';
+  g.fillText(round ? String(round) : '\u2713', 64, 69);
+  return badgeTexture(c);
+}
+
 // A friend's initial medallion: a square texture holding a filled disc with a
 // light rim and a bold initial. Without a seal disc, the white fill takes the
 // sprite tint and keeps the dark backing. A seal disc carries its own fill,
@@ -105,9 +134,11 @@ const DROP_H = 0.34;
 export const LAND_T = 0.36;
 
 export class Pin {
-  constructor({ color = PIN_COLOR, badge = guessBadgeTex, answer = false } = {}) {
+  constructor({ color = drawInkColor(), badge = guessBadgeTex, answer = false, own = false, round = 0 } = {}) {
     this.color = color;
     this.isAnswer = answer;
+    this.isOwn = own;
+    this.round = round;
     this.root = new THREE.Group();
     this.root.visible = false;
     this.tip = new THREE.Group();
@@ -202,17 +233,17 @@ export class Pin {
     );
     this.core = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
-      new THREE.MeshBasicMaterial({ color: answer ? '#d9fbff' : '#ffc568', depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: answer ? '#ffffff' : '#f6edd8', depthWrite: false }),
     );
     this.badge = new THREE.Sprite(new THREE.SpriteMaterial({
       map: badge,
-      color,
+      color: answer ? '#ffffff' : color,
       transparent: true,
       depthTest: false,
       depthWrite: false,
     }));
     this.halo.renderOrder = this.core.renderOrder = 5;
-    this.badge.renderOrder = 8;
+    this.badge.renderOrder = own ? 9 : 8;
     this.tip.add(this.halo, this.core, this.badge);
 
     this.t = 0;
@@ -222,14 +253,19 @@ export class Pin {
     this.dimNow = 1;
   }
 
-  // Swaps the tint without touching the shared PIN_COLOR / ANSWER_COLOR objects
-  // the uniforms were built with.
-  setColor(color, core = this.isAnswer ? '#d9fbff' : '#ffc568') {
+  // Swaps the tint without touching the shared answer color object.
+  setColor(color, core = this.isAnswer ? '#ffffff' : '#f6edd8') {
     this.capMat.uniforms.uColor.value = color;
     this.stemMat.uniforms.uColor.value = color;
     this.halo.material.color.set(color);
     this.core.material.color.set(core);
-    this.badge.material.color.set(color);
+    if (!this.isAnswer) this.badge.material.color.set(color);
+  }
+
+  setAnswerBadgeGold(gold) {
+    if (!this.isAnswer) return;
+    this.badge.material.map = makeAnswerTexture(this.round, gold);
+    this.badge.material.needsUpdate = true;
   }
 
   drop(normal) {
@@ -289,7 +325,8 @@ export class Pin {
 
     this.halo.position.y = this.core.position.y = h;
     this.badge.position.set(this.isAnswer ? 0.047 : -0.052, h + 0.028, 0);
-    this.badge.scale.set(0.075, 0.034, 1);
+    const badgeScale = this.isOwn ? 1.1 : 1;
+    this.badge.scale.set(0.075 * badgeScale, 0.034 * badgeScale, 1);
     this.badge.material.opacity = appear * fade;
     const haloSize = 0.068 * breathe * (1 + flash * 0.35);
     this.halo.scale.setScalar(haloSize);
@@ -532,11 +569,11 @@ function recordSample() {
 // Pins, the starting view, and every input listener, in their original order.
 export function initPin(main) {
   host = main;
-  guessBadgeTex = makeBadgeTexture('guess');
-  answerBadgeTex = makeBadgeTexture('answer');
+  guessBadgeTex = makeOwnBadgeTexture();
+  answerBadgeTex = makeAnswerTexture();
   capGeometry = new THREE.SphereGeometry(1.0025, 72, 18, 0, Math.PI * 2, 0, 0.25);
   stemGeometry = new THREE.CylinderGeometry(0.0026, 0.0026, 1, 8, 1, true).translate(0, 0.5, 0);
-  pins = [new Pin(), new Pin()];
+  pins = [new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true }), new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true })];
   pins.forEach((p) => globe.add(p.root));
   correctPin = new Pin({ color: ANSWER_COLOR, badge: answerBadgeTex, answer: true });
   globe.add(correctPin.root);
