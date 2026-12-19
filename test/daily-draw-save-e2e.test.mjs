@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { handleFriends } from '../account-worker/src/friends.js';
+import { getCanonicalDrawTargets, handleFriends } from '../account-worker/src/friends.js';
 
 // The client config reads the page URL at import time.
 globalThis.location ??= new URL('https://where-on.earth/');
@@ -36,9 +36,12 @@ class LocalD1 {
 
 const MIGRATIONS = ['0001_init.sql', '0002_auth_exchange.sql', '0003_friends.sql', '0004_daily_trust.sql',
   '0005_traveler_progression.sql', '0006_achievement_community.sql', '0007_progression_integrity.sql',
-  '0008_referral_credits.sql', '0010_draw_ink.sql', '0011_daily_draw_sessions.sql', '0013_place_bests_and_draw_retention.sql', '0014_daily_draw_canonical_days.sql'];
+  '0008_referral_credits.sql', '0009_transfer_codes.sql', '0010_draw_ink.sql', '0011_daily_draw_sessions.sql',
+  '0012_flagship_config.sql', '0013_place_bests_and_draw_retention.sql', '0014_daily_draw_canonical_days.sql',
+  '0015_top_friends.sql', '0016_personal_invites.sql'];
 const TOKEN = 'tokenForTheSketchSaveE2E';
 const USER = 'sketch-player';
+const DRAW_TARGETS_URL = 'https://draw-targets.test/draw-targets.json';
 
 const auth = { api: { getSession: async ({ headers }) => (
   headers.get('authorization') === `Bearer ${TOKEN}` ? { user: { id: USER } } : null) } };
@@ -62,8 +65,12 @@ async function signedInDevice({ token = TOKEN, expiresAt = Date.now() + 86400000
   };
   const requests = [];
   globalThis.fetch = async (url, init = {}) => {
+    if (url === DRAW_TARGETS_URL) return new Response(JSON.stringify({ targets }));
     const request = new Request(url, init);
     requests.push({ method: request.method, path: new URL(url).pathname });
+    if (new URL(url).pathname === '/v1/daily/draw/canonical') {
+      return getCanonicalDrawTargets(request, { DB, DRAW_TARGETS_URL });
+    }
     return handleFriends(request, { DB }, auth);
   };
   const row = (date) => DB.prepare('SELECT * FROM daily_draw_sessions WHERE account_id = ? AND local_date = ?').bind(USER, date).first();
@@ -107,7 +114,7 @@ test('a signed-in Sketch day lands on the server from open through completion', 
   assert.equal(readSketchLastSave(date).outcome, 'saved');
 });
 
-test('a rejected save leaves a last-save trace the Daily hub surfaces', async () => {
+test('a rejected save leaves a last-save trace for the current Sketch session', async () => {
   const date = localDateKey();
   await signedInDevice({ token: 'tokenTheWorkerDoesNotKnow' });
   await openUntilDrawMode(date);
@@ -118,7 +125,7 @@ test('a rejected save leaves a last-save trace the Daily hub surfaces', async ()
   assert.deepEqual(sketchState(session, lastSave), { kind: 'new', rounds: 0, total: 0, deviceOnly: true, saveNote: 'UNAUTHORIZED 401' });
 });
 
-test('a save skipped for want of a token is recorded too', async () => {
+test('a save skipped for want of a token records a Sketch save trace', async () => {
   const date = localDateKey();
   await signedInDevice();
   globalThis.localStorage.removeItem(ACCOUNT_KEY);
