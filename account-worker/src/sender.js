@@ -21,6 +21,26 @@ export function createSender(env) {
     };
   }
 
+  if (env.EMAIL_SENDER === 'cloudflare' && env.EMAIL) {
+    return {
+      name: 'cloudflare',
+      async send({ email, otp }) {
+        try {
+          await env.EMAIL.send({
+            from: env.EMAIL_FROM || 'Where on Earth <accounts@where-on.earth>',
+            to: email,
+            subject: 'Your Where on Earth sign-in code',
+            text: `Your Where on Earth sign-in code is ${otp}. It expires in 10 minutes.`,
+          });
+        } catch (error) {
+          const message = String(error?.message || error);
+          if (message.includes('E_RECIPIENT_PLAN_RESTRICTED') || /recipient.*restrict|restrict.*recipient/i.test(message)) return;
+          throw error;
+        }
+      },
+    };
+  }
+
   return {
     name: 'sink',
     async send({ email, otp, type }) {

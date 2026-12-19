@@ -130,15 +130,34 @@ def multipart(parts):
     return boundary, b"".join(chunks)
 
 
+def email_sender_bindings(current, environment=None):
+    """Return the sender choice and its Worker bindings for this deploy."""
+    environment = os.environ if environment is None else environment
+    configured = set(current.get("optional_bindings", []))
+    requested = environment.get("WOE_EMAIL_SENDER")
+    saved = current.get("email_sender")
+    if requested in {"cloudflare", "resend", "sink"}:
+        sender = requested
+    elif saved in {"cloudflare", "resend", "sink"}:
+        sender = saved
+    else:
+        sender = "resend" if environment.get("RESEND_API_KEY") or "RESEND_API_KEY" in configured else "sink"
+
+    bindings = [{"type": "plain_text", "name": "EMAIL_SENDER", "text": sender}]
+    if sender == "cloudflare":
+        bindings.append({"type": "send_email", "name": "EMAIL"})
+    return sender, bindings
+
+
 def deploy():
     current = load_state()
     source = (ROOT / "dist" / "index.js").read_bytes()
     first_deploy = not current.get("deployed_at")
     configured = set(current.get("optional_bindings", []))
+    email_sender, sender_bindings = email_sender_bindings(current)
     bindings = [
         {"type": "d1", "name": "DB", "id": current["database_id"]},
-        {"type": "plain_text", "name": "EMAIL_SENDER",
-         "text": "resend" if os.environ.get("RESEND_API_KEY") or "RESEND_API_KEY" in configured else "sink"},
+        *sender_bindings,
         ({"type": "secret_text", "name": "BETTER_AUTH_SECRET", "text": os.urandom(32).hex()}
          if first_deploy else {"type": "inherit", "name": "BETTER_AUTH_SECRET"}),
     ]
@@ -176,7 +195,8 @@ def deploy():
             [{"cron": "0 10 * * 1"}, {"cron": "0 3 * * *"}])
     subdomain = checked("GET", f"/accounts/{ACCOUNT_ID}/workers/subdomain")["result"]["subdomain"]
     url = f"https://{WORKER}.{subdomain}.workers.dev"
-    save({"url": url, "deployed_at": int(time.time()), "optional_bindings": sorted(configured)})
+    save({"url": url, "deployed_at": int(time.time()), "optional_bindings": sorted(configured),
+          "email_sender": email_sender})
     print(url)
 
 
