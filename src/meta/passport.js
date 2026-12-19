@@ -84,9 +84,9 @@ export function syncPassport() {
   if (isRecsHome) {
     passportEls.box.hidden = false;
   } else {
-    passportEls.box.hidden = summary.found === 0;
+    passportEls.box.hidden = summary.found === 0 && !isSignedIn();
   }
-  host.gameEls.start.classList.toggle('has-passport', summary.found > 0);
+  host.gameEls.start.classList.toggle('has-passport', summary.found > 0 || isSignedIn());
 }
 // Same overlay pattern as the stats screen (a fixed .screen over a frozen start
 // screen, closed by ×, backdrop tap or Escape). Cards are rebuilt on each open
@@ -1537,6 +1537,7 @@ export function initPassport(main) {
   // the pages it gated.
   window.addEventListener('friends-list-change', () => { if (!passportScreen.hidden) refreshFriendsPage(); });
   window.addEventListener('account-session-change', () => {
+    syncPassport();
     if (passportScreen.hidden) return;
     renderPassportIdentity();
     renderPassportFriends();

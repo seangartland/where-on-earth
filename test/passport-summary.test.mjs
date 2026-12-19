@@ -55,6 +55,22 @@ test('recommended home still forces the shared summary card visible', () => {
   assert.doesNotMatch(source, /passportEls\.total|data-passport="total"/);
 });
 
+test('home passport visibility keeps signed-in players’ empty local collection reachable', () => {
+  assert.match(source, /passportEls\.box\.hidden = summary\.found === 0 && !isSignedIn\(\);/);
+  assert.match(source, /classList\.toggle\('has-passport', summary\.found > 0 \|\| isSignedIn\(\)\);/);
+  assert.match(source, /addEventListener\('account-session-change', \(\) => \{\s*syncPassport\(\);/);
+
+  const hiddenExpression = source.match(/passportEls\.box\.hidden = (summary\.found === 0 && !isSignedIn\(\));/)?.[1];
+  assert.ok(hiddenExpression, 'home card hidden expression found');
+  const visible = ({ found, signedIn }) => {
+    return !Function('summary', 'isSignedIn', `return ${hiddenExpression};`)({ found }, () => signedIn);
+  };
+  assert.equal(visible({ found: 0, signedIn: false }), false, 'signed out + zero visits hides the card');
+  assert.equal(visible({ found: 0, signedIn: true }), true, 'signed in + zero visits shows the card');
+  assert.equal(visible({ found: 1, signedIn: false }), true, 'signed out + visits shows the card');
+  assert.equal(visible({ found: 1, signedIn: true }), true, 'signed in + visits shows the card');
+});
+
 test('level block replaces the counts line with LEVEL progress (Sean, 2026-12-06)', () => {
   const markup = source.match(/passportBox\.innerHTML = `([\s\S]*?)`;/)?.[1];
   assert.ok(markup, 'passport home markup found');
