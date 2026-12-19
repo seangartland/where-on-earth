@@ -135,7 +135,12 @@ export const LAND_T = 0.36;
 
 export class Pin {
   constructor({ color = drawInkColor(), badge = guessBadgeTex, answer = false, own = false, round = 0 } = {}) {
-    this.color = color;
+    // The cap/stem shader uniforms take a THREE.Color: a hex string reaches
+    // gl.uniform3fv and throws, killing the render loop on the pin's first
+    // frame. drawInkColor() returns a string, so normalize here, the one
+    // place every pin colour passes through.
+    this.color = color?.isColor ? color : new THREE.Color(color);
+    color = this.color;
     this.isAnswer = answer;
     this.isOwn = own;
     this.round = round;
@@ -255,6 +260,7 @@ export class Pin {
 
   // Swaps the tint without touching the shared answer color object.
   setColor(color, core = this.isAnswer ? '#ffffff' : '#f6edd8') {
+    if (!color?.isColor) color = new THREE.Color(color);
     this.capMat.uniforms.uColor.value = color;
     this.stemMat.uniforms.uColor.value = color;
     this.halo.material.color.set(color);
