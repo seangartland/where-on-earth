@@ -11,7 +11,7 @@ import { escapeHtml } from '../core/html.js';
 export const IDENTITY_CATALOG = {
   Seal: {
     // Every disc in the shared palette (seal-palette.js), all available.
-    Disc: Object.keys(SEAL_DISCS).map((disc) => [`disc:${disc}`, `${disc[0].toUpperCase()}${disc.slice(1)} disc`, 'Available now']),
+    Disc: Object.keys(SEAL_DISCS).map((disc) => [`disc:${disc}`, `${disc[0].toUpperCase()}${disc.slice(1)}`, 'Available now']),
     Ring: [['ring:level', 'Level ring', 'Available now'], ['ring:bronze', 'Bronze ring', 'Available now'], ['ring:silver', 'Silver ring', 'Reach Level 5'], ['ring:gold', 'Gold ring', 'Reach Level 10']],
   },
   Titles: [['traveler', 'Traveler', 'Available now'], ['window-seat', 'Window Seat', 'Choose at Level 2; both at Level 5'], ['aisle-seat', 'Aisle Seat', 'Choose at Level 2; both at Level 5'], ['day-tripper', 'Day Tripper', 'Earn First Departure'], ['weekender', 'Weekender', 'Earn One Week Abroad'], ['globetrotter', 'Globetrotter', 'Earn No Fixed Address'], ['postmarked', 'Postmarked', 'Earn Postmarked'], ['sharp-eye', 'Sharp Eye', 'Earn Sharp Eye'], ['dead-reckoner', 'Dead Reckoner', 'Earn Perfect Itinerary'], ['border-crosser', 'Border Crosser', 'Earn Border Crosser'], ['early-explorer', 'Early Explorer', 'Earn Continental Breakfast'], ['frequent-flyer', 'Frequent Flyer', 'Earn Frequent Flyer'], ['grateful-traveler', 'Grateful Traveler', 'Earn Thanksgiving 2026'], ['sleigh-captain', 'Sleigh Captain', 'Earn Christmas 2026']],

@@ -349,7 +349,7 @@ function ppDex(view, { tab, noun, sentinel, dex, statusKey = null }) {
 // The Filters toggle, toolbar close and filter panel, shared by both dex tabs.
 // The toggle is one wide pill that summarises the active filters.
 function ppFilterControls(id) {
-  return `<button type="button" class="pp-filters-btn pp-filters-pill" data-pp="filters-toggle" aria-expanded="false" aria-controls="${id}" aria-label="Browse, no status filters active"><span>Browse <b class="pp-badge" data-pp="badge" hidden></b></span><span class="pp-filters-summary" data-pp="filters-summary"></span></button>
+  return `<button type="button" class="pp-filters-btn pp-filters-pill" data-pp="filters-toggle" aria-expanded="false" aria-controls="${id}" aria-label="Browse, no status filters active"><span class="pp-filters-label">Browse <b class="pp-badge" data-pp="badge" hidden></b></span><span class="pp-filters-summary" data-pp="filters-summary"></span><i class="pp-filters-chevron" aria-hidden="true">⌄</i></button>
         <button type="button" class="pp-toolbar-close" aria-label="Close passport">×</button>
         <div class="pp-filters" id="${id}" data-pp="filters" aria-hidden="true">
         <span class="pp-filter-label">Kind</span>
@@ -589,11 +589,10 @@ function applyPassportFilters(dex) {
   dex.els.filtersToggle.setAttribute('aria-label', active ? `Browse, ${active} filters active` : 'Browse, no filters active');
   const kindLabel = dex.kind === 'city' ? 'Cities' : dex.kind === 'place' ? 'Places' : null;
   const statuses = [...dex.els.status.querySelectorAll('button')].filter((b) => dex.statuses.has(b.dataset.status)).map((b) => b.textContent);
-  const grouping = dex.grouping === 'none' ? 'No grouping' : `Grouped by ${dex.grouping}`;
   const statusParts = [...(kindLabel ? [kindLabel] : []), ...statuses];
-  const status = statusParts.length ? statusParts.join(', ') : `All ${dex.noun}`;
-  const nondefaultSort = dex.els.sort.value !== 'atlas' ? ` · ${dex.els.sort.selectedOptions[0].text}` : '';
-  dex.els.summary.textContent = `${grouping} - ${status}${nondefaultSort}`;
+  // The compact toolbar only has room for a useful summary when exactly one
+  // filter is active. The badge continues to report every active filter.
+  dex.els.summary.textContent = statusParts.length === 1 ? statusParts[0] : '';
 }
 
 // Builds the pack dex from the same pool helpers as the pack screen. Pack
