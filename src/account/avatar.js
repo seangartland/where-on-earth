@@ -1,4 +1,4 @@
-import { SEAL_DISC_COLORS, contrastTextColor, resolveSealDisc } from './seal-palette.js';
+import { SEAL_DISC_COLORS, SEAL_DISC_TONES, contrastTextColor, resolveSealDisc } from './seal-palette.js';
 
 // The shared palette (seal-palette.js), under the name the seal code uses.
 export const SEAL_DISCS = SEAL_DISC_COLORS;
@@ -10,7 +10,9 @@ export function avatarName(id = '') { return String(id).split('-').map((word) =>
 export function renderAvatar(loadout, size = 48, opts = {}) {
   const config = sealConfig(loadout, opts.name); const level = Number(opts.level) || 1; const compact = Boolean(opts.compact); const metal = config.ring === 'level' ? (level >= 10 ? 'gold' : level >= 5 ? 'silver' : 'bronze') : config.ring; const [dark, light] = METALS[metal];
   const wrap = document.createElement('span'); wrap.className = `paper-atlas-avatar${compact ? ' compact' : ''}`; wrap.style.width = `${size}px`; wrap.style.height = `${size}px`;
+  const discColor = (opts.vivid ? SEAL_DISCS : SEAL_DISC_TONES)[config.disc];
   const image = svg('svg', { viewBox: '0 0 100 100', role: 'img', 'aria-label': `${config.initials} seal` }); const gradientId = `seal-${Math.random().toString(36).slice(2)}`; const gradient = svg('linearGradient', { id: gradientId, x1: 0, y1: 0, x2: 1, y2: 1 }); gradient.append(svg('stop', { offset: '0%', 'stop-color': dark }), svg('stop', { offset: '100%', 'stop-color': light }));
-  const defs = svg('defs'); defs.append(gradient); image.append(defs, svg('circle', { cx: 50, cy: 50, r: 48, fill: dark }), svg('circle', { cx: 50, cy: 50, r: 46, fill: `url(#${gradientId})` }), svg('circle', { cx: 50, cy: 50, r: 42, fill: SEAL_DISCS[config.disc] }));
-  const letters = svg('text', { x: 50, y: 65, fill: contrastTextColor(SEAL_DISCS[config.disc], '#f6edd8', '#21152f'), 'font-family': 'Luckiest Guy, sans-serif', 'font-size': 44, 'text-anchor': 'middle' }); letters.textContent = config.initials; image.append(letters); wrap.append(image); return wrap;
+  const discGradientId = `seal-disc-${Math.random().toString(36).slice(2)}`; const discGradient = svg('radialGradient', { id: discGradientId, cx: '35%', cy: '28%', r: '72%' }); discGradient.append(svg('stop', { offset: '0%', 'stop-color': `color-mix(in oklab, ${discColor} 84%, #ffffff)` }), svg('stop', { offset: '55%', 'stop-color': discColor }), svg('stop', { offset: '100%', 'stop-color': `color-mix(in oklab, ${discColor} 80%, #0b1c43)` }));
+  const defs = svg('defs'); defs.append(gradient, discGradient); image.append(defs, svg('circle', { cx: 50, cy: 50, r: 48, fill: dark }), svg('circle', { cx: 50, cy: 50, r: 46, fill: `url(#${gradientId})` }), svg('circle', { cx: 50, cy: 50, r: 42, fill: `url(#${discGradientId})` }), svg('circle', { cx: 50, cy: 50, r: 42, fill: 'none', stroke: 'rgba(11,28,67,.45)', 'stroke-width': 1.5 }), svg('circle', { cx: 50, cy: 50, r: 48, fill: 'none', stroke: 'rgba(231,191,114,.55)', 'stroke-width': 1 }));
+  const letters = svg('text', { x: 50, y: 65, fill: contrastTextColor(SEAL_DISCS[config.disc], '#f6edd8', '#21152f'), 'font-family': 'Luckiest Guy, sans-serif', 'font-size': 44, 'text-anchor': 'middle' }); if (!opts.vivid) letters.setAttribute('fill', contrastTextColor(SEAL_DISC_TONES[config.disc], '#f6edd8', '#21152f')); letters.textContent = config.initials; image.append(letters); wrap.append(image); return wrap;
 }

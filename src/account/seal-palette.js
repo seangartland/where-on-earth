@@ -6,6 +6,12 @@ export const SEAL_DISC_COLORS = Object.freeze({
   red: '#D9302A', orange: '#F07C1E', gold: '#C99A06', green: '#2E9B3E',
   cyan: '#16AEC2', blue: '#3864F0', violet: '#A07CF8', magenta: '#C23CC6', pink: '#F2559C',
 });
+// The quieter counterpart for seals rendered off the globe. Keep this beside
+// the vivid inks: globe drawing and pins deliberately continue to use those.
+export const SEAL_DISC_TONES = Object.freeze({
+  red: '#C35045', orange: '#DE7A31', gold: '#BF9000', green: '#3B9946',
+  cyan: '#0DABBF', blue: '#4A6ECB', violet: '#9E82E9', magenta: '#AE5DAF', pink: '#DE6C9B',
+});
 export const SEAL_DISC_IDS = Object.freeze(Object.keys(SEAL_DISC_COLORS));
 // Kept only for reading pre-palette loadouts. Never write these ids back.
 export const SEAL_DISC_MIGRATIONS = Object.freeze({ navy: 'blue', burgundy: 'red', forest: 'green', lime: 'green', charcoal: 'blue' });
