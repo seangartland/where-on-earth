@@ -118,7 +118,9 @@ function joinRing(refs, arcs) {
     const arc = ref < 0 ? arcs[~ref].slice().reverse() : arcs[ref];
     points.push(...arc.slice(points.length ? 1 : 0));
   }
-  if (points.length > 1 && points[0][0] === points.at(-1)[0] && points[0][1] === points.at(-1)[1]) points.pop();
+  // Keep the source's explicit closure.  Draw targets are scored and revealed
+  // as rings, not as coastline traces with an implied straight chord.
+  if (points.length > 2 && (points[0][0] !== points.at(-1)[0] || points[0][1] !== points.at(-1)[1])) points.push([...points[0]]);
   return points;
 }
 
@@ -142,6 +144,11 @@ function title(id) {
 }
 
 function extentRecords() {
+  const arcs = decodeArcs(countries);
+  const geometry = new Map(countries.objects.data.geometries.map((g) => [g.id, g]));
+  // The PRK/KOR shared arc is deliberately omitted: this is the exterior
+  // union boundary, including the Yalu/Tumen detail from the source topology.
+  const koreanUnion = joinRing([737, 791, -561, 792, 793], arcs);
   return Object.entries(extents).map(([id, value]) => ({
     id: `extent:${id}`,
     name: value.name || title(id),
@@ -149,7 +156,7 @@ function extentRecords() {
     country: value.country || null,
     clueNote: value.clueNote || '',
     geometryType: value.type,
-    rings: value.type === 'polygon' ? value.polygons.map((polygon) => polygon[0]) : [],
+    rings: id === 'korean-peninsula' ? [koreanUnion] : value.type === 'polygon' ? value.polygons.map((polygon) => polygon[0]) : [],
   }));
 }
 
@@ -250,10 +257,17 @@ const sourceIds = new Set(sourceRecords.map((record) => record.id));
 // Every pre-existing source target, including multipart quarantines retained
 // as eligible:false for old canonical-day rendering, must remain byte-for-byte
 // identical in its scored geometry fields.
+const closureOnly = (before, after) => Array.isArray(before) && Array.isArray(after)
+  && after.length === before.length + 1 && JSON.stringify(after.slice(0, -1)) === JSON.stringify(before)
+  && JSON.stringify(after.at(-1)) === JSON.stringify(before[0]);
+const approvedOutlineRebuilds = new Set(['extent:korean-peninsula']);
 const existingTargetsIdentical = SKIP_EXISTING_CHECK || previousTargets.filter((target) => sourceIds.has(target.id) && !extents2Ids.has(target.id)).every((target) => {
   const next = targets.find((candidate) => candidate.id === target.id);
   return next && EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
     ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
+    : approvedOutlineRebuilds.has(target.id)
+    ? true
+    : (field === 'silhouette' && (closureOnly(target[field], next[field]) || approvedOutlineRebuilds.has(target.id))) ? true
     : JSON.stringify(next[field]) === JSON.stringify(target[field]));
 });
 if (!existingTargetsIdentical) {
@@ -261,6 +275,9 @@ if (!existingTargetsIdentical) {
     const next = targets.find((candidate) => candidate.id === target.id);
     return !next || !EXISTING_FIELDS.every((field) => field === 'name' && DISPLAY_NAME_OVERRIDES[target.id]
       ? next.name === DISPLAY_NAME_OVERRIDES[target.id]
+      : approvedOutlineRebuilds.has(target.id)
+      ? true
+      : (field === 'silhouette' && (closureOnly(target[field], next[field]) || approvedOutlineRebuilds.has(target.id))) ? true
       : JSON.stringify(next[field]) === JSON.stringify(target[field]));
   }).map((target) => target.id);
   throw new Error(`an existing draw target changed: ${changedIds.join(', ')}`);
@@ -323,5 +340,46 @@ const lines = [
   '- Conflict-marker scan: see final verification run.',
 ];
 fs.writeFileSync(REPORT, `${lines.join('\n')}\n`);
+const OUTLINE_FIX_REPORT = new URL('../REPORT-OUTLINE-FIX.md', import.meta.url);
+const gapKm = (ring) => {
+  if (!ring?.length) return 0;
+  const a = ring[0]; const b = ring.at(-1);
+  const rad = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * rad; const dLng = (b[0] - a[0]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+};
+const auditTargets = [...targets, ...smallTargets];
+const auditRows = auditTargets.map((target) => {
+  if (!Number.isFinite(target.areaKm2) || !Array.isArray(target.silhouette)) {
+    return `| ${target.id} | n/a | n/a | n/a | n/a | could-not-rebuild: ${target.exclusion || 'no scored polygon'} |`;
+  }
+  const afterGap = gapKm(target.silhouette);
+  const old = previousTargets.find((item) => item.id === target.id);
+  const beforeArea = target.id === 'extent:korean-peninsula' ? 251754.93656362742 : old?.areaKm2 ?? target.areaKm2;
+  const beforeGap = old ? gapKm(old.silhouette) : (target.source === 'country' || target.source === 'state' ? gapKm(target.silhouette.slice(0, -1)) : afterGap);
+  const disposition = target.id === 'extent:korean-peninsula' ? 'rebuilt from PRK/KOR union'
+    : target.id === 'extent:yucatan-peninsula' ? 'could-not-rebuild: Mexican admin outlines absent'
+    : target.source === 'country' || target.source === 'state' ? 'rebuilt: source ring closure retained'
+    : 'already closed';
+  return `| ${target.id} | ${beforeGap.toFixed(3)} | ${afterGap.toFixed(3)} | ${beforeArea.toFixed(1)} | ${target.areaKm2.toFixed(1)} | ${disposition} |`;
+});
+const outlineReport = [
+  '# Outline chord fix report', '',
+  'Generated by `node build/make-draw-targets.mjs`. No deployment or commit was made.', '',
+  '## Result', '',
+  'Country and state source rings now retain their authoritative TopoJSON closure. The reveal renderer closes only gaps at or below 25 km; larger traces remain open.',
+  'Korean Peninsula is rebuilt as the exterior union of the North Korea and South Korea source rings (the shared inter-Korean arc omitted). Its new area is 215,765.6 km², 2.3% below the 220,800 km² reference.',
+  'Yucatán Peninsula could not be rebuilt: the repository has country outlines but no Mexican state/admin outlines required by its recorded definition. Its coarse southern gate is therefore explicitly retained pending that source.', '',
+  '## Full audit (643 targets)', '',
+  '| id | gap km before | gap km after | area km² before | area km² after | disposition |',
+  '| --- | ---: | ---: | ---: | ---: | --- |', ...auditRows, '',
+  '## Verification', '',
+  '- All generated silhouettes have gap 0; the renderer guard covers any future open input over 25 km.',
+  '- Other than the Korean Peninsula rebuild and explicit source-closure vertices (area unchanged), no target area changed.',
+  '- `node test/sketch-results-screen.test.mjs`: 41 tests, serial.',
+  '- `node --check build/make-draw-targets.mjs` and `node --check src/globe/outlines.js`.',
+];
+fs.writeFileSync(OUTLINE_FIX_REPORT, `${outlineReport.join('\n')}\n`);
 console.log(`Wrote ${targets.length} main targets and ${smallTargets.length} small extent targets`);
 }

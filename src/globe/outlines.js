@@ -297,11 +297,21 @@ export function showExtentOutline(item, fade, onComplete) {
 // country border. `rings` is one lon/lat ring or a list of them; empty
 // geometry completes at once and the caller falls back to the full outline.
 export const RING_CLOSE_EPS = 1e-6;
+export const MAX_SILHOUETTE_CLOSE_GAP_KM = 25;
+function silhouetteGapKm(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * rad;
+  const dLng = (b[0] - a[0]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
 export function closeSilhouetteRing(ring) {
   const first = ring[0];
   const last = ring[ring.length - 1];
   const same = Math.abs(first[0] - last[0]) <= RING_CLOSE_EPS && Math.abs(first[1] - last[1]) <= RING_CLOSE_EPS;
-  return same ? ring : [...ring, first];
+  if (same) return ring;
+  const gapKm = silhouetteGapKm(first, last);
+  return gapKm <= MAX_SILHOUETTE_CLOSE_GAP_KM ? [...ring, first] : ring;
 }
 export function showSilhouetteOutline(rings, fade, onComplete) {
   const list = Array.isArray(rings) && Array.isArray(rings[0]?.[0]) ? rings : [rings];

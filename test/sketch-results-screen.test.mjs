@@ -534,8 +534,8 @@ const ringSegments = (line) => line.length - 1;
 test('the silhouette reveal accepts one ring or a ring list and completes on empty geometry', () => {
   const placed = [];
   const show = loadShowSilhouetteOutline()((lines, fade, onComplete) => placed.push({ lines, fade, onComplete }));
-  const ring = [[0, 0], [2, 0], [2, 2], [0, 2]];
-  const second = [[5, 5], [6, 5], [6, 6]];
+  const ring = [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]];
+  const second = [[5, 5], [5.1, 5], [5.1, 5.1]];
   const ringClosed = [...ring, ring[0]];
   const secondClosed = [...second, second[0]];
   show(ring, true, 'done');
@@ -552,10 +552,10 @@ test('the silhouette reveal accepts one ring or a ring list and completes on emp
   ]);
 });
 
-test('an open-ended silhouette ring gains its closing segment; an already-closed ring does not', () => {
+test('a small-gap silhouette ring gains its closing segment; an already-closed ring does not', () => {
   const placed = [];
   const show = loadShowSilhouetteOutline()((lines) => placed.push(lines));
-  const open = [[-96.4536, 43.5001], [-96.4536, 40.375], [-91.2501, 40.375], [-91.2501, 43.501]];
+  const open = [[-96.4536, 43.5001], [-96.4536, 43.4], [-96.35, 43.4], [-96.35, 43.501]];
   const closed = [...open, open[0]];
   show(open, false);
   show(closed, false);
@@ -566,7 +566,15 @@ test('an open-ended silhouette ring gains its closing segment; an already-closed
   assert.equal(ringSegments(placed[1][0]), closed.length - 1);
 });
 
-test('an Iowa-shaped ring defined by three sides renders four sides', () => {
+test('a large-gap silhouette trace does not gain a fake closing chord', () => {
+  const placed = [];
+  const show = loadShowSilhouetteOutline()((lines) => placed.push(lines));
+  const trace = [[124, 40], [128, 43.2], [130.7808, 42.4534]];
+  show(trace, false);
+  assert.deepEqual(placed[0][0], trace);
+});
+
+test('an Iowa-sized open trace is left open instead of gaining a false border', () => {
   const placed = [];
   const show = loadShowSilhouetteOutline()((lines) => placed.push(lines));
   const NW = [-96.45, 43.5];
@@ -575,9 +583,8 @@ test('an Iowa-shaped ring defined by three sides renders four sides', () => {
   const NE = [-91.25, 43.5];
   show([NW, SW, SE, NE], false);
   const ring = placed[0][0];
-  assert.equal(ring.length, 5);
-  assert.deepEqual(ring[ring.length - 1], NW);
-  assert.equal(ringSegments(ring), 4, 'west, south, east and the closing north side');
+  assert.equal(ring.length, 4);
+  assert.equal(ringSegments(ring), 3, 'the long north chord is not drawn');
 });
 
 test('extent lines and scored silhouettes share one drawn-outline path', () => {
