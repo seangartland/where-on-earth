@@ -45,10 +45,15 @@ export function passportPackSections(locations, landmarks, visits, meta = {}) {
   const everythingElse = [...new Map([...locations, ...landmarks].map((item) => [item.id, item])).values()]
     .filter((item) => visited(item) && !packIds.has(item.id))
     .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  // Daily Pins draw from the calendar pool, not just the two postcard packs.
+  // Those earned cards render in Other Postcards, so the Passport's headline
+  // tally must include them too. Counting only `sections` made a signed-out
+  // Daily look empty even though recordVisit had saved its earned tiers.
+  const otherCollected = everythingElse.filter(earned).length;
   return {
     sections,
     everythingElse,
-    collected: sections.reduce((sum, section) => sum + section.collected, 0),
+    collected: sections.reduce((sum, section) => sum + section.collected, 0) + otherCollected,
     total: sections.reduce((sum, section) => sum + section.total, 0),
   };
 }

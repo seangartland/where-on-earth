@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+globalThis.location = { search: '' };
+const { passportPackSections } = await import('../src/meta/passport-packs.js');
+const cities = JSON.parse(readFileSync(new URL('../assets/locations.json', import.meta.url)));
+
 const source = readFileSync(new URL('../src/meta/passport-store.js', import.meta.url), 'utf8');
 const passportSource = readFileSync(new URL('../src/meta/passport.js', import.meta.url), 'utf8');
 const extract = (start, end) => source.slice(source.indexOf(start), source.indexOf(end)).replaceAll('export ', '');
@@ -68,6 +72,36 @@ test('the five-postcard daily cap is shared by Pin and Sketch earnings', () => {
   }
   assert.equal(recordVisit('sketch-extent', 900, 120, true, '2026-10-24'), 0);
   assert.equal(recordVisit('sketch-next-day', 900, 120, true, '2026-10-25'), EARN_NEAR);
+});
+
+test('a signed-out Daily award survives reload and is included by the Passport count reader', () => {
+  // This follows the Pin Daily writer: no account session is present, so the
+  // passport local-storage document is the only durable source of truth.
+  saved.clear();
+  state.passport = { visits: {}, order: [], meta: {} };
+  const date = '2026-12-19';
+  const emptyPassport = passportPackSections(cities, [], {}, {});
+  const packed = emptyPassport.sections[0].items[0];
+  const packedIds = new Set(emptyPassport.sections.flatMap((section) => section.items.map((item) => item.id)));
+  const other = cities.find((item) => !packedIds.has(item.id));
+  assert.ok(other, 'a calendar-pool card outside the two packs exists');
+  assert.equal(recordVisit(packed.id, 900, 120, true, date), EARN_NEAR);
+  assert.equal(recordVisit(other.id, 900, 120, true, date), EARN_NEAR);
+
+  // Simulate the next page load: Passport reads the saved local document.
+  state.passport = readPassport();
+  const view = passportPackSections(
+    cities,
+    [],
+    state.passport.visits,
+    state.passport.meta,
+  );
+  assert.equal(view.sections.reduce((sum, section) => sum + section.collected, 0), 1,
+    'the packed Daily card remains in its pack');
+  assert.deepEqual(view.everythingElse.map((item) => item.id), [other.id],
+    'the non-pack Daily card remains visible in Other Postcards');
+  assert.equal(view.collected, 2,
+    'the Passport headline count includes both signed-out Daily awards');
 });
 
 test('hidden Passport chunks retain the display fix', () => {

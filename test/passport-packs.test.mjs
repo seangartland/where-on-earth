@@ -38,7 +38,7 @@ test('only earned postcards count as collected and gated packs fall to Other Pos
   const result = passportPackSections(cities, landmarks, visits, meta);
 
   assert.deepEqual(result.sections.map((section) => section.collected), [1, 1]);
-  assert.equal(result.collected, 2);
+  assert.equal(result.collected, 3, 'headline count includes the earned Other Postcard');
   assert.ok(result.sections[0].items.some((item) => item.id === capital.id));
   assert.ok(result.sections[1].items.some((item) => item.id === worldCity.id));
   assert.ok(!result.everythingElse.some((item) => item.id === capital.id));
