@@ -173,8 +173,8 @@ let passportScreen;
 let ppEls;
 // The passport is one unified shelf (cities and places together, no tabs):
 // one dex with its own controls, slots and filter state (see ppDex()). The
-// kind split (cities vs places) that used to be two tabs is now a Kind filter
-// inside Browse, same shape as the Status filter.
+// Cities and places sit together in the one dex; there is no kind split
+// (Sean removed the Cities/Places Browse control 2026-12-20).
 let ppShelf;
 const ppPackOpen = new Map();
 let ppFilterOpenTop = 0;
@@ -309,7 +309,7 @@ export function passportUnvisitedSlot(entry, packName, cardNumber) {
 }
 
 function ppTagSlot(li, entry) {
-  li.dataset.status = entry.visited ? (entry.earned ? 'earned' : 'seen') : 'unvisited';
+  li.dataset.status = passportEntryStatus(entry);
   li.dataset.continent = entry.continent || '';
   li.dataset.kind = entry.kind || '';
 }
@@ -327,7 +327,7 @@ function ppDex(view, { tab, noun, sentinel, dex, statusKey = null }) {
   const q = (name) => view.querySelector(`[data-pp="${name}"]`);
   return {
     els: {
-      filters: q('filters'), filtersToggle: q('filters-toggle'), badge: q('badge'), status: q('status'), kind: q('kind'),
+      filters: q('filters'), filtersToggle: q('filters-toggle'), badge: q('badge'), status: q('status'),
       grouping: q('grouping'), sort: q('sort'), sortLabel: q('sort-label'), shown: q('shown'), empty: q('empty'),
       dex: q(dex), sentinel: q(sentinel),
       summary: q('filters-summary'),
@@ -336,7 +336,6 @@ function ppDex(view, { tab, noun, sentinel, dex, statusKey = null }) {
     noun,
     statusKey,
     statuses: new Set(),
-    kind: 'all', // 'all' | 'city' | 'place': the Browse panel's Kind filter, replacing the old Cities/Places tabs
     grouping: 'continent',
     sorts: new Map([['continent', 'atlas'], ['country', 'atlas'], ['none', 'recent']]),
     accordion: new Map(),
@@ -352,12 +351,6 @@ function ppFilterControls(id) {
   return `<button type="button" class="pp-filters-btn pp-filters-pill" data-pp="filters-toggle" aria-expanded="false" aria-controls="${id}" aria-label="Browse, no status filters active"><span class="pp-filters-label">Browse <b class="pp-badge" data-pp="badge" hidden></b></span><span class="pp-filters-summary" data-pp="filters-summary"></span><i class="pp-filters-chevron" aria-hidden="true">⌄</i></button>
         <button type="button" class="pp-toolbar-close" aria-label="Close passport">×</button>
         <div class="pp-filters" id="${id}" data-pp="filters" aria-hidden="true">
-        <span class="pp-filter-label">Kind</span>
-        <div class="pp-status pp-kind" role="group" aria-label="Filter by kind" data-pp="kind">
-          <button type="button" data-kind="all" aria-pressed="true">All</button>
-          <button type="button" data-kind="city" aria-pressed="false">Cities</button>
-          <button type="button" data-kind="place" aria-pressed="false">Places</button>
-        </div>
         <span class="pp-filter-label">Show</span>
         <div class="pp-status" role="group" aria-label="Filter by status" data-pp="status">
           <button type="button" data-status="all" aria-pressed="true">All</button>
@@ -386,12 +379,6 @@ function syncPpStatusButtons(dex) {
   dex.els.status.querySelectorAll('button').forEach((button) => {
     const active = button.dataset.status === 'all' ? dex.statuses.size === 0 : dex.statuses.has(button.dataset.status);
     button.setAttribute('aria-pressed', String(active));
-  });
-}
-
-function syncPpKindButtons(dex) {
-  dex.els.kind.querySelectorAll('button').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.kind === dex.kind));
   });
 }
 
@@ -507,6 +494,14 @@ function ppDexGroupHead(dex, group, onCollapse, totals) {
   return head;
 }
 
+export function passportEntryStatus(entry) {
+  return entry.visited ? (entry.earned ? 'earned' : 'seen') : 'unvisited';
+}
+
+export function matchesPassportFilters(entry, statuses = new Set()) {
+  return statuses.size === 0 || statuses.has(passportEntryStatus(entry));
+}
+
 // Build once per open, group change or sort change. Status filtering only
 // toggles slots and sections, preserving each grouping's accordion state.
 function renderPassportDex(dex) {
@@ -567,7 +562,7 @@ function renderPassportDex(dex) {
 function applyPassportFilters(dex) {
   let shown = 0;
   for (const { li, entry } of dex.lis) {
-    const show = (dex.statuses.size === 0 || dex.statuses.has(li.dataset.status)) && (dex.kind === 'all' || li.dataset.kind === dex.kind);
+    const show = matchesPassportFilters(entry, dex.statuses);
     li.hidden = !show;
     if (show) shown += 1;
   }
@@ -577,19 +572,17 @@ function applyPassportFilters(dex) {
   dex.els.dex.querySelectorAll('.pp-chunk').forEach((chunk) => {
     chunk.hidden = ![...chunk.querySelectorAll('.pp-slot')].some((li) => !li.hidden);
   });
-  const filtered = dex.statuses.size > 0 || dex.kind !== 'all';
+  const filtered = dex.statuses.size > 0;
   dex.els.shown.textContent = filtered
-    ? (shown ? `${shown.toLocaleString()} of ${dex.all.length.toLocaleString()} shown` : 'No stamps match these filters yet.')
+    ? `${shown.toLocaleString()} of ${dex.all.length.toLocaleString()} shown`
     : `${dex.all.length.toLocaleString()} ${dex.noun}`;
   dex.els.empty.hidden = shown !== 0;
-  const active = dex.statuses.size + (dex.kind !== 'all' ? 1 : 0);
+  const active = dex.statuses.size;
   dex.els.badge.hidden = active === 0;
   dex.els.badge.textContent = active ? `•${active}` : '';
   dex.els.filtersToggle.classList.toggle('has-active', active > 0);
   dex.els.filtersToggle.setAttribute('aria-label', active ? `Browse, ${active} filters active` : 'Browse, no filters active');
-  const kindLabel = dex.kind === 'city' ? 'Cities' : dex.kind === 'place' ? 'Places' : null;
-  const statuses = [...dex.els.status.querySelectorAll('button')].filter((b) => dex.statuses.has(b.dataset.status)).map((b) => b.textContent);
-  const statusParts = [...(kindLabel ? [kindLabel] : []), ...statuses];
+  const statusParts = [...dex.els.status.querySelectorAll('button')].filter((b) => dex.statuses.has(b.dataset.status)).map((b) => b.textContent);
   // The compact toolbar only has room for a useful summary when exactly one
   // filter is active. The badge continues to report every active filter.
   dex.els.summary.textContent = statusParts.length === 1 ? statusParts[0] : '';
@@ -656,7 +649,11 @@ function renderPassportPage(held = null) {
     type: 'everything-else', name: 'Other Postcards', art: null,
     items: data.everythingElse, collected: data.everythingElse.length,
   }, false);
-  ppShelf.els.dex.replaceChildren(frag);
+  // The controls and the grid must share the same source of truth. The pack
+  // sections above were previously written straight into the DOM, leaving the
+  // Browse dex empty; Group then rebuilt that empty dex and erased the grid.
+  ppShelf.all = [...host.locations, ...(host.landmarks || [])].map((item) => buildPassportEntry(item, age));
+  renderPassportDex(ppShelf);
 }
 
 // ---------------------------------------------------------------------------
@@ -1630,7 +1627,6 @@ export function initPassport(main) {
     savedStatuses.filter((status) => PP_STATUSES.has(status)).forEach((status) => ppShelf.statuses.add(status));
   } catch (error) { host.storageError('Read failed', PP_STATUS_KEY, error); }
   syncPpStatusButtons(ppShelf);
-  syncPpKindButtons(ppShelf);
   try {
     const raw = localStorage.getItem(PP_COLLAPSED_KEY);
     const saved = raw && JSON.parse(raw);
@@ -1653,14 +1649,6 @@ export function initPassport(main) {
   passportScreen.querySelectorAll('.pp-page-back').forEach((button) => button.addEventListener('click', () => openPassportPage('cover')));
   {
     const dex = ppShelf;
-    dex.els.kind.querySelectorAll('button').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        dex.kind = btn.dataset.kind;
-        syncPpKindButtons(dex);
-        applyPassportFilters(dex);
-        ppScrollToDexTop(dex);
-      });
-    });
     dex.els.status.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
         const status = btn.dataset.status;
