@@ -281,6 +281,10 @@ export function showPackSelect() {
   pack.active = false;
   host.clearReveal();
   host.hideScreens();
+  // hideScreens owns every overlay, including this one. Restore the Packs
+  // dialog before rebuilding it so a later visit cannot leave its choices in
+  // a hidden screen while the select state is otherwise live.
+  els.screen.hidden = false;
   host.gameMode = 'pack';
   window.__canGuess = false;
   pack.record = readPack();
@@ -361,7 +365,6 @@ export function showPackSelect() {
     render();
   };
   render();
-  els.screen.hidden = false;
   document.body.classList.add('game-results');
 }
 

@@ -46,6 +46,7 @@ export const state = {
   settingsScreenEl: null, // set once the settings overlay is built
   passportScreenEl: null, // set once the passport page is built
   collectionsScreenEl: null, // set once the collections page is built
+  packScreenEl: null, // set once the Packs dialog is initialized
 };
 
 export const viewInputLocked = () => state.gameMode === 'draw' && state.drawInk;
