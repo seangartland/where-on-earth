@@ -158,7 +158,10 @@ function finishStroke() {
 }
 
 function syncButtons() {
-  ui.undo.disabled = !inProgress && !history.length;
+  // `completed` is the stroke currently on the canvas.  History only holds
+  // the strokes it replaced, so it is empty after the first loop finishes.
+  // Undo must be available for that first completed loop as well.
+  ui.undo.disabled = !inProgress && !completed;
   ui.clear.disabled = !completed && !screenPoints.length;
   ui.submit.disabled = !completed || inProgress;
 }
@@ -334,8 +337,12 @@ export function initDrawInteraction() {
       renderPath(); setMessage(inProgress ? 'Last segment removed.' : 'Draw one closed loop.'); syncButtons();
       return;
     }
-    if (!history.length) return; completed = history.pop(); screenPoints = completed.screenPoints.map((p) => [...p]);
-    renderPath(screenPoints, true); setMessage('Previous stroke restored.'); syncButtons();
+    if (!completed) return;
+    completed = history.pop() || null;
+    screenPoints = completed ? completed.screenPoints.map((p) => [...p]) : [];
+    if (!completed) ui.start.hidden = true;
+    renderPath(screenPoints, Boolean(completed));
+    setMessage(completed ? 'Previous stroke restored.' : 'Draw one closed loop.'); syncButtons();
   });
   ui.submit.addEventListener('click', () => { if (completed) { setControlsVisible(true); onSubmit?.(completed); } });
   canvas.addEventListener('pointerdown', (event) => {

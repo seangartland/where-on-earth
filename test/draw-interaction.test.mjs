@@ -100,7 +100,64 @@ test('draw controls use one action row and keep the floating message hidden whil
 test('a completed loop enters history only when a fresh loop finalizes', () => {
   const interactionSource = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
   assert.match(interactionSource, /if \(completed\) history\.push\(completed\);[\s\S]*completed = \{ vectors/);
-  assert.match(interactionSource, /if \(!history\.length\) return; completed = history\.pop\(\);/);
+  assert.match(interactionSource, /completed = history\.pop\(\) \|\| null;/);
+});
+
+test('a completed loop enables Undo and Undo removes it through the pointer draw path', () => {
+  class Vector3 {
+    constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+    normalize() { const length = Math.hypot(this.x, this.y, this.z); this.x /= length; this.y /= length; this.z /= length; return this; }
+    applyQuaternion() { return this; }
+    fromArray(values) { [this.x, this.y, this.z] = values; return this; }
+  }
+  const THREE = { Vector3 };
+  const source = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8')
+    .replace(/^import .*;\n/gm, '')
+    .replace(/export function /g, 'function ');
+  const classListKey = 'class' + 'List';
+  const element = () => {
+    const node = {
+      hidden: false, disabled: false, textContent: '', title: '', style: {},
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+      getAttribute(name) { return this.attributes[name]; },
+      attributes: {},
+      addEventListener(type, listener) { this.listeners.set(type, listener); },
+      listeners: new Map(), append() {}, replaceChildren() {},
+    };
+    node[classListKey] = { add() {}, remove() {}, toggle() {} };
+    return node;
+  };
+  const ids = Object.fromEntries(['draw-ui', 'draw-clue', 'draw-clue-note', 'draw-round', 'draw-controls', 'draw-undo', 'draw-clear', 'draw-move', 'draw-submit', 'draw-message', 'draw-message-control', 'draw-stored-paths', 'draw-path', 'draw-start-point'].map((id) => [id, element()]));
+  const canvas = element();
+  canvas.setPointerCapture = () => {};
+  const state = { gameMode: 'start', drawInk: false, drawStrokeActive: false };
+  const interaction = new Function('THREE', 'state', 'polygonArea', 'bboxDiagonal', 'finalSegmentDistanceToStart', 'finishIndex', 'repairLargestFace', 'resampleStroke', 'canvas', 'globe', 'projectToScreen', 'sphereHit', 'lockViewInput', 'drawInkColor', 'facingPathData', 'document', `${source}; return { initDrawInteraction, beginDrawInteraction };`)(
+    THREE, state, () => 500, bboxDiagonal, finalSegmentDistanceToStart, finishIndex,
+    (points, vectors) => ({ points, vectors, repaired: false }), () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+    canvas, { quaternion: { clone: () => ({ invert: () => ({}) }) } }, () => ({ x: 0, y: 0, facing: true }),
+    (x, y) => new THREE.Vector3(x / 100, y / 100, 1).normalize(), () => {}, () => '#ff4d8d', () => '',
+    { getElementById: (id) => ids[id] },
+  );
+  interaction.initDrawInteraction();
+  interaction.beginDrawInteraction({ clue: 'Test', round: 1 });
+  assert.equal(ids['draw-undo'].disabled, true);
+  ids['draw-move'].listeners.get('click')();
+  canvas.listeners.get('pointerdown')({ pointerId: 1, clientX: 0, clientY: 0 });
+  canvas.listeners.get('pointermove')({ pointerId: 1, clientX: 80, clientY: 0 });
+  canvas.listeners.get('pointermove')({ pointerId: 1, clientX: 80, clientY: 80 });
+  canvas.listeners.get('pointermove')({ pointerId: 1, clientX: 8, clientY: 6 });
+  canvas.listeners.get('pointerup')({ pointerId: 1 });
+  assert.equal(ids['draw-undo'].disabled, false);
+  ids['draw-undo'].listeners.get('click')();
+  assert.equal(ids['draw-undo'].disabled, true);
+  assert.equal(ids['draw-path'].getAttribute('d'), '');
+});
+
+test('Daily Sketch and Practice start the shared draw interaction', () => {
+  const mode = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
+  assert.match(mode, /function nextRound\(\) \{[\s\S]*?beginDrawInteraction\(\{/);
+  assert.match(mode, /function beginDrawSession\(\) \{[\s\S]*?nextRound\(\);/);
+  assert.match(mode, /export function startDailyDrawSession\([\s\S]*?nextRound\(\);/);
 });
 
 test('draw rounds have no timer or comparison control', () => {
