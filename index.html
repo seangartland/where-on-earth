@@ -146,6 +146,7 @@
       </header>
       <button id="lock-button" class="primary primary--gold lock-button" type="button" hidden>Lock in guess</button>
       <p id="reveal-pill" class="reveal-pill" hidden></p>
+      <button id="reveal-advance" class="primary reveal-advance" type="button" hidden aria-live="polite">Revealing…</button>
       <article id="reveal-card" class="reveal-sheet glass" hidden>
         <div class="reveal-band">
           <img id="place-thumb" alt="" loading="lazy" hidden onerror="this.hidden=true">
@@ -215,6 +216,8 @@
           <button type="button" class="friends-today-link">See all pins</button>
         </section>
         <div class="results-actions">
+          <button id="results-postcards" class="review-pill" type="button">Postcards</button>
+          <button id="results-review" class="review-pill" type="button">Review rounds</button>
           <button id="share-button" class="primary" type="button">Share result</button>
         </div>
         <p id="share-status" role="status"></p>

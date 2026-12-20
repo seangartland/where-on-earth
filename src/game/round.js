@@ -259,6 +259,12 @@ export function revealGuess(guess, restoring = false) {
     : trivia.active ? 'game-reveal trivia'
     : pack.active ? 'game-reveal pack' : 'game-reveal';
   gameEls.hint.textContent = '';
+  // The visible control makes the reveal's state explicit while the camera is
+  // travelling. Its listener gives a tap immediate feedback instead of
+  // letting a tap on the globe disappear during the flight.
+  gameEls.revealAdvance.hidden = false;
+  gameEls.revealAdvance.textContent = 'Revealing…';
+  gameEls.revealAdvance.setAttribute('aria-label', 'Reveal is still settling');
   gameEls.distance.textContent = window.__travelAnim && !restoring ? '0 km' : formatKm(km);
   // Capture the passport state before this guess changes it. The reveal starts
   // with the thumbnail the player already had, then a new unlock can land in it.
@@ -514,4 +520,13 @@ export function initRound(main) {
   });
   window.addEventListener('pin', (event) => (borders.active ? revealBorders(event.detail) : pvp.active ? pvpSubmit(event.detail) : revealGuess(event.detail)));
   gameEls.next.addEventListener('click', nextRound);
+  gameEls.revealAdvance.addEventListener('click', () => {
+    if (state.gameMode !== 'reveal') return;
+    if (!gameEls.reveal.hidden) {
+      showRevealSheet(true);
+      return;
+    }
+    gameEls.revealAdvance.textContent = 'Settling reveal…';
+    gameEls.revealAdvance.setAttribute('aria-label', 'Reveal is still settling');
+  });
 }

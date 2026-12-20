@@ -672,6 +672,8 @@ body.game-reveal .round-header .icon-close { top: 4px; right: 4px; }
 body.game-reveal .reveal-name { display: block; }
 .reveal-pill { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top, 0px) + 74px); left: 50%; margin: 0; padding: 6px 14px 5px; border: 1px solid rgba(var(--rgb-gold),.38); border-radius: 999px; background: rgba(5,12,29,.74); color: var(--gold); font-size: var(--fs-base); font-weight: 850; letter-spacing: -.01em; white-space: nowrap; transform: translateX(-50%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .reveal-pill[hidden] { display: none; }
+.reveal-advance { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 74px); right: 14px; min-height: 40px; padding: 0 15px; font-size: var(--fs-small); }
+.reveal-advance[hidden] { display: none; }
 .reveal-pill.safe { border-color: rgba(120,230,170,.4); color: #8ef0b8; }
 .reveal-pill.miss { border-color: rgba(255,120,150,.4); color: #ff9db4; }
 

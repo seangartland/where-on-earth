@@ -559,6 +559,9 @@ export let lineLabel = null; // { mid, a, b } globe-local, while the label is on
 
 // Beat one. Called as the camera starts settling on the final framing.
 export function startRevealBeat(a, b, showLabel = true) {
+  gameEls.revealAdvance.hidden = false;
+  gameEls.revealAdvance.textContent = 'Continue';
+  gameEls.revealAdvance.setAttribute('aria-label', 'Continue to the reveal details');
   gameEls.revealPill.hidden = !gameEls.revealPill.textContent;
   if (!gameEls.revealPill.hidden) {
     gameEls.revealPill.animate([
@@ -577,6 +580,7 @@ export function showRevealSheet(animate) {
   sheetTimer = 0;
   if (state.gameMode !== 'reveal') return;
   const sheet = gameEls.reveal;
+  gameEls.revealAdvance.hidden = true;
   sheet.getAnimations().forEach((a) => a.cancel());
   sheet.hidden = false;
   if (animate) {
@@ -592,6 +596,7 @@ export function hideRevealSheet() {
   sheetTimer = 0;
   gameEls.reveal.getAnimations().forEach((a) => a.cancel());
   gameEls.reveal.hidden = true;
+  gameEls.revealAdvance.hidden = true;
   setSheetExpanded(false);
   gameEls.revealPill.getAnimations().forEach((a) => a.cancel());
   gameEls.revealPill.hidden = true;

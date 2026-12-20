@@ -323,11 +323,8 @@ async function syncTravelerXp() {
 async function syncFriendsToday(total) {
   const card = gameEls.results.querySelector('.friends-today');
   if (!card) return;
-  // The card's own link replaces "See your rounds on the globe"; that link
-  // comes back whenever the card does not show (signed out, or no friend
-  // has played yet), since it is then the only way into the review.
-  const globeLink = gameEls.results.querySelector('.results-globe');
-  const setGlobe = (hidden) => { if (globeLink) globeLink.hidden = hidden; };
+  // The dedicated completion action keeps the personal round review
+  // reachable even when this card has friend results to show.
   const note = card.querySelector('.friends-today-signedout');
   const head = card.querySelector('.friends-today-head');
   const list = card.querySelector('.friends-today-list');
@@ -339,7 +336,6 @@ async function syncFriendsToday(total) {
     list.hidden = true;
     link.hidden = true;
     card.hidden = false;
-    setGlobe(false);
     return;
   }
   note.hidden = true;
@@ -355,7 +351,7 @@ async function syncFriendsToday(total) {
     const pins = await fetchFriendPins(state.daily.date);
     const rounds = (state.daily.ids || []).map((locationId, i) => ({ locationId, answer: state.selected[i] }));
     const totals = pins ? friendTotals(pins, rounds) : [];
-    if (!totals.length) { card.hidden = true; setGlobe(false); return; }
+    if (!totals.length) { card.hidden = true; return; }
     card.querySelector('.friends-today-count').textContent = totals.length === 1 ? '1 played' : `${totals.length} played`;
     const list = card.querySelector('.friends-today-list');
     const identities = new Map();
@@ -388,7 +384,6 @@ async function syncFriendsToday(total) {
       card.querySelector('.friends-today-link')?.addEventListener('click', () => enterReview());
     }
     card.hidden = false;
-    setGlobe(true);
     // If the player's rank sits below the fold, open the list scrolled so
     // their row is centered with a neighbor above and below; a rank inside
     // the fold leaves the scroll alone.
@@ -400,7 +395,7 @@ async function syncFriendsToday(total) {
         list.scrollTop += (rr.top - lr.top) - (list.clientHeight - youRow.offsetHeight) / 2;
       }
     }
-  } catch { card.hidden = true; setGlobe(false); }
+  } catch { card.hidden = true; }
 }
 
 function syncSignedOutNudge() {
@@ -753,6 +748,12 @@ export function initDailyGame(main) {
     frameAnswerCenteredRevealPoints, safeStrip } = main);
   gameEls.play.addEventListener('click', startGame);
   gameEls.share.addEventListener('click', () => shareResult(shareText()));
+  gameEls.resultsPostcards.addEventListener('click', () => {
+    // Keep the established postcard-summary screen available after completion,
+    // including on a day without a new card.
+    showPostcardSummary(postcardSummaryOutcomes(), showResults, 'Back to results', 'Today’s postcard summary.');
+  });
+  gameEls.resultsReview.addEventListener('click', () => enterReview());
 }
 
 // The next-game panel and its one-second tick.
