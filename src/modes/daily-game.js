@@ -39,7 +39,7 @@ import { TRUTH_COLOR } from '../account/seal-palette.js';
 import { drawInkColor } from '../game/draw-ink.js';
 
 let applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin;
-let makeOwnBadgeTexture, ownBadgeKind, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
+let makeOwnBadgeTexture, ownBadgeKind, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
 let safeStrip;
 let nextGame;
 let nextGameTime;
@@ -565,7 +565,7 @@ function showRoundVisuals(i) {
   r.b = b;
   r.guess.dim = r.guess.dimNow = 1;
   r.answer.dim = r.answer.dimNow = 1;
-  r.answer.badge.visible = true;
+  if (r.answer.badge) r.answer.badge.visible = true;
   r.guess.drop(a);
   r.answer.drop(b);
   r.answer.t = -0.06; // the answer lands a hair after the guess
@@ -577,7 +577,7 @@ function showRoundVisuals(i) {
     other.answer.drop(other.b);
     other.answer.t = 1; // context pins should already be settled
     other.answer.dim = REVIEW_DIM;
-    other.answer.badge.visible = false;
+    if (other.answer.badge) other.answer.badge.visible = false;
     other.line.visible = false;
   });
 }
@@ -611,10 +611,12 @@ export function updateReview(dt, scale) {
         pin.core.material.opacity *= limbFade;
         continue;
       }
-      pin.badge.scale.multiplyScalar(1 / REVIEW_PIN_SCALE); // smaller pins, but numbers stay readable
-      // badge sprites ignore depth, so fade them out as their pin rounds the limb
-      _rv.set(0, 1, 0).applyQuaternion(pin.root.quaternion);
-      pin.badge.material.opacity *= clamp((reviewFacing(_rv) + 0.02) / 0.12, 0, 1);
+      if (pin.badge) {
+        pin.badge.scale.multiplyScalar(1 / REVIEW_PIN_SCALE); // smaller pins, but numbers stay readable
+        // badge sprites ignore depth, so fade them out as their pin rounds the limb
+        _rv.set(0, 1, 0).applyQuaternion(pin.root.quaternion);
+        pin.badge.material.opacity *= clamp((reviewFacing(_rv) + 0.02) / 0.12, 0, 1);
+      }
     }
     if (r.line.visible) r.line.material.opacity = damp(r.line.material.opacity, 0.75, 10, dt);
   }
@@ -717,7 +719,7 @@ export function pickReviewRound(x, y) {
   reviewRounds.forEach((r, i) => {
     for (const pin of [r.guess, r.answer]) {
       if (!pin.root.visible || reviewFacing(pin === r.guess ? r.a : r.b) <= 0) continue;
-      for (const part of [pin.core, pin.badge, pin.root]) {
+      for (const part of [pin.core, pin.badge, pin.root].filter(Boolean)) {
         const [sx, sy] = screenOf(part.getWorldPosition(w));
         const d = Math.hypot(sx - x, sy - y);
         if (d < REVIEW_PIN_HIT && d < bestD) { best = i; bestD = d; }
@@ -744,7 +746,7 @@ export function pickReviewRound(x, y) {
 // used to be shareResult's default.
 export function initDailyGame(main) {
   ({ applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin,
-    makeOwnBadgeTexture, ownBadgeKind, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints,
+    makeOwnBadgeTexture, ownBadgeKind, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints,
     frameAnswerCenteredRevealPoints, safeStrip } = main);
   gameEls.play.addEventListener('click', startGame);
   gameEls.share.addEventListener('click', () => shareResult(shareText()));
@@ -828,7 +830,7 @@ export function initReview() {
   // each time the review opens.
   reviewRounds = Array.from({ length: 5 }, (_, i) => {
     const guess = new Pin({ color: drawInkColor(), badge: makeOwnBadgeTexture(i + 1), own: true, badgeKind: ownBadgeKind() });
-    const answer = new Pin({ color: ANSWER_COLOR, badge: makeAnswerTexture(i + 1), answer: true, round: i + 1 });
+    const answer = new Pin({ color: ANSWER_COLOR, badge: null, answer: true, round: i + 1 });
     guess.capMat.uniforms.uPulse.value = answer.capMat.uniforms.uPulse.value = 0; // ten pulsing pins is noise
     const material = new LineMaterial({
       color: TRUTH_COLOR,

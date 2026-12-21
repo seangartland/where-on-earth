@@ -39,11 +39,14 @@ test('badge-kind selection keeps the signed-out pill and gives signed-in players
   assert.equal(ownDrawSealInitials(), 'SG', 'signed in selects the own-colour medallion');
 }));
 
-test('badge-kind selection uses a medallion, signed-out pill, square answer, and gold-only answer border', () => {
+test('badge-kind selection uses a medallion or signed-out pill, and the answer carries no badge', () => {
   const pin = readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
+  const daily = readFileSync(new URL('../src/modes/daily-game.js', import.meta.url), 'utf8');
   const reveal = readFileSync(new URL('../src/globe/reveal.js', import.meta.url), 'utf8');
   assert.match(pin, /export function makeOwnBadgeTexture\(round = 0\)[\s\S]*ownDrawSealInitials\(\)[\s\S]*makeMedallionTexture[\s\S]*makeBadgeTexture\('guess', round\)/);
-  assert.match(pin, /export function makeAnswerTexture\(round = 0, gold = false\)[\s\S]*c\.width = c\.height = 128[\s\S]*gold \? '#ffd45e' : '#ffffff'/);
+  assert.doesNotMatch(pin, /makeAnswerTexture/, 'the square answer badge is gone (Sean, 2026-12-21)');
+  assert.match(pin, /correctPin = new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true \}\)/);
+  assert.match(daily, /new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true, round: i \+ 1 \}\)/);
   assert.match(reveal, /setAnswerBadgeGold\(true\)/);
   assert.doesNotMatch(reveal, /setColor\(GOLD_COLOR/);
 });

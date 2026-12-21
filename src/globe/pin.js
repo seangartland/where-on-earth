@@ -23,7 +23,6 @@ const pointerFine = () => window.matchMedia('(pointer: fine)').matches;
 
 let host = null;
 let guessBadgeTex;
-let answerBadgeTex;
 let capGeometry;
 let stemGeometry;
 export let pins;
@@ -80,28 +79,8 @@ export function ownBadgeKind() {
   return ownDrawSealInitials() ? BADGE_KIND.MEDALLION : BADGE_KIND.PILL;
 }
 
-// The answer is the sole square badge on the globe. It intentionally carries
-// its own navy fill rather than taking the pin tint from its SpriteMaterial.
-export function makeAnswerTexture(round = 0, gold = false) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(3,10,22,.92)';
-  g.strokeStyle = gold ? '#ffd45e' : '#ffffff';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.roundRect(6, 6, 116, 116, 28); // 22% of the side
-  g.fill();
-  g.stroke();
-  g.fillStyle = '#ffffff';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  if (round) {
-    g.font = '900 58px sans-serif';
-    g.fillText(String(round), 64, 69);
-  }
-  return badgeTexture(c);
-}
+// The answer carries no badge at all: the white glowing pin alone marks it
+// (Sean, 2026-12-21: drop the square badge altogether).
 
 // A friend's initial medallion: a square texture holding a filled disc with a
 // light rim and a bold initial. Without a seal disc, the white fill takes the
@@ -251,16 +230,17 @@ export class Pin {
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.MeshBasicMaterial({ color: answer ? '#ffffff' : '#f6edd8', depthWrite: false }),
     );
-    this.badge = new THREE.Sprite(new THREE.SpriteMaterial({
+    this.badge = badge ? new THREE.Sprite(new THREE.SpriteMaterial({
       map: badge,
       color: this.badgeStyle.materialColor || color,
       transparent: true,
       depthTest: false,
       depthWrite: false,
-    }));
+    })) : null;
     this.halo.renderOrder = this.core.renderOrder = 5;
-    this.badge.renderOrder = own ? 9 : 8;
-    this.tip.add(this.halo, this.core, this.badge);
+    if (this.badge) this.badge.renderOrder = own ? 9 : 8;
+    this.tip.add(this.halo, this.core);
+    if (this.badge) this.tip.add(this.badge);
 
     this.t = 0;
     this.state = 'idle'; // idle | live | out
@@ -276,12 +256,13 @@ export class Pin {
     this.stemMat.uniforms.uColor.value = color;
     this.halo.material.color.set(color);
     this.core.material.color.set(core);
-    if (!this.badgeStyle.materialColor) this.badge.material.color.set(color);
+    if (this.badge && !this.badgeStyle.materialColor) this.badge.material.color.set(color);
   }
 
   setAnswerBadgeGold(gold) {
-    if (!this.isAnswer) return;
-    this.badge.material.map = makeAnswerTexture(this.round, gold);
+    // The answer badge is gone, so gold has no surface left; the reveal's
+    // tier calls land here and change nothing.
+    if (!this.isAnswer || !this.badge) return;
     this.badge.material.needsUpdate = true;
   }
 
@@ -341,11 +322,13 @@ export class Pin {
     this.stemMat.uniforms.uOpacity.value = appear * fade;
 
     this.halo.position.y = this.core.position.y = h;
-    this.badge.position.set(this.badgeStyle.xOffset, h + this.badgeStyle.lift, 0);
-    const badgeScale = this.isOwn ? 1.1 : 1;
-    const badgeWidth = 0.075 * badgeScale;
-    this.badge.scale.set(badgeWidth, badgeWidth * this.badgeStyle.aspect, 1);
-    this.badge.material.opacity = appear * fade;
+    if (this.badge) {
+      this.badge.position.set(this.badgeStyle.xOffset, h + this.badgeStyle.lift, 0);
+      const badgeScale = this.isOwn ? 1.1 : 1;
+      const badgeWidth = 0.075 * badgeScale;
+      this.badge.scale.set(badgeWidth, badgeWidth * this.badgeStyle.aspect, 1);
+      this.badge.material.opacity = appear * fade;
+    }
     const haloSize = 0.068 * breathe * (1 + flash * 0.35);
     this.halo.scale.setScalar(haloSize);
     this.halo.material.opacity = 0.42 * appear * fade;
@@ -588,13 +571,12 @@ function recordSample() {
 export function initPin(main) {
   host = main;
   guessBadgeTex = makeOwnBadgeTexture();
-  answerBadgeTex = makeAnswerTexture();
   capGeometry = new THREE.SphereGeometry(1.0025, 72, 18, 0, Math.PI * 2, 0, 0.25);
   stemGeometry = new THREE.CylinderGeometry(0.0026, 0.0026, 1, 8, 1, true).translate(0, 0.5, 0);
   const localBadgeKind = ownBadgeKind();
   pins = [new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true, badgeKind: localBadgeKind }), new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true, badgeKind: localBadgeKind })];
   pins.forEach((p) => globe.add(p.root));
-  correctPin = new Pin({ color: ANSWER_COLOR, badge: answerBadgeTex, answer: true });
+  correctPin = new Pin({ color: ANSWER_COLOR, badge: null, answer: true });
   globe.add(correctPin.root);
   state.yaw = Math.atan2(-_home.x, _home.z); // yaw facing lng 10
   state.pitch = HOME_PITCH;
