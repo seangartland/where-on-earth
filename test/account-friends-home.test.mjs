@@ -68,6 +68,11 @@ test('a friends intent that signs in returns to Passport Friends, an account int
   assert.match(main, /\} else if \(returnedFromAuth\) \{[\s\S]*?await openAccountSheet\(\)\.catch\(\(\) => \{\}\);/);
 });
 
+test('the signed-out friends gate explains why an account is needed, without changing other sign-in copy', () => {
+  assert.match(sheet, /signInIntent === 'friends'\s*\? 'Friends need an account\.'\s*:\s*'Keep your passport and scores safe across your devices\.'/);
+  assert.match(sheet, /const inviteCopy = pendingFriendToken\(\)[\s\S]*?signInIntent === 'friends'/);
+});
+
 test('the Add friends modal asks for a name only when the profile has none', async () => {
   globalThis.location = new URL('https://game.local/?accounts=1');
   const { addFriendModalHtml } = await import('../src/social/friends-page.js');

@@ -58,7 +58,11 @@ function render(state, values = {}) {
       <button class="primary account-done" type="button">Done</button>`;
   } else {
     panel.dataset.email = 'off';
-    const inviteCopy = pendingFriendToken() ? 'Sign in to accept a friend invite' : 'Keep your passport and scores safe across your devices.';
+    const inviteCopy = pendingFriendToken()
+      ? 'Sign in to accept a friend invite'
+      : signInIntent === 'friends'
+        ? 'Friends need an account.'
+        : 'Keep your passport and scores safe across your devices.';
     const standaloneCopy = isStandalonePwa() ? '<p class="account-copy account-pwa-copy">Already playing in your browser? Sign in the same way here to bring your progress over.</p>' : '';
     panel.innerHTML = `${close}<p class="eyebrow">Where on Earth account</p><h2 id="account-title">Save your progress</h2>
       ${standaloneCopy}
