@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { contrastTextColor } from '../account/seal-palette.js';
 import { drawInkColor, ownDrawSealInitials } from '../game/draw-ink.js';
+import { BADGE_KIND, badgeStyle } from './badge-style.js';
 import { DEG, FOV, MIN_DIST, PITCH_LIMIT, MAX_SPIN, TAP_MAX_MS, GUESS_TAP_MAX_MS, TAP_MAX_MOVE } from '../core/config.js';
 import { clamp } from '../core/math.js';
 import { state, viewInputLocked } from '../core/state.js';
@@ -73,6 +74,12 @@ export function makeOwnBadgeTexture(round = 0) {
   return initials ? makeMedallionTexture(round ? String(round) : initials, drawInkColor()) : makeBadgeTexture('guess', round);
 }
 
+// This is passed into Pin rather than inferred from its canvas texture: a
+// signed-out local player keeps the legacy tinted YOU pill.
+export function ownBadgeKind() {
+  return ownDrawSealInitials() ? BADGE_KIND.MEDALLION : BADGE_KIND.PILL;
+}
+
 // The answer is the sole square badge on the globe. It intentionally carries
 // its own navy fill rather than taking the pin tint from its SpriteMaterial.
 export function makeAnswerTexture(round = 0, gold = false) {
@@ -134,7 +141,7 @@ const DROP_H = 0.34;
 export const LAND_T = 0.36;
 
 export class Pin {
-  constructor({ color = drawInkColor(), badge = guessBadgeTex, answer = false, own = false, round = 0 } = {}) {
+  constructor({ color = drawInkColor(), badge = guessBadgeTex, answer = false, own = false, round = 0, badgeKind = answer ? BADGE_KIND.ANSWER : BADGE_KIND.PILL } = {}) {
     // The cap/stem shader uniforms take a THREE.Color: a hex string reaches
     // gl.uniform3fv and throws, killing the render loop on the pin's first
     // frame. drawInkColor() returns a string, so normalize here, the one
@@ -144,6 +151,8 @@ export class Pin {
     this.isAnswer = answer;
     this.isOwn = own;
     this.round = round;
+    this.badgeKind = badgeKind;
+    this.badgeStyle = badgeStyle(badgeKind);
     this.root = new THREE.Group();
     this.root.visible = false;
     this.tip = new THREE.Group();
@@ -242,7 +251,7 @@ export class Pin {
     );
     this.badge = new THREE.Sprite(new THREE.SpriteMaterial({
       map: badge,
-      color: answer ? '#ffffff' : color,
+      color: this.badgeStyle.materialColor || color,
       transparent: true,
       depthTest: false,
       depthWrite: false,
@@ -265,7 +274,7 @@ export class Pin {
     this.stemMat.uniforms.uColor.value = color;
     this.halo.material.color.set(color);
     this.core.material.color.set(core);
-    if (!this.isAnswer) this.badge.material.color.set(color);
+    if (!this.badgeStyle.materialColor) this.badge.material.color.set(color);
   }
 
   setAnswerBadgeGold(gold) {
@@ -330,9 +339,10 @@ export class Pin {
     this.stemMat.uniforms.uOpacity.value = appear * fade;
 
     this.halo.position.y = this.core.position.y = h;
-    this.badge.position.set(this.isAnswer ? 0.047 : -0.052, h + 0.028, 0);
+    this.badge.position.set(this.badgeStyle.xOffset, h + this.badgeStyle.lift, 0);
     const badgeScale = this.isOwn ? 1.1 : 1;
-    this.badge.scale.set(0.075 * badgeScale, 0.034 * badgeScale, 1);
+    const badgeWidth = 0.075 * badgeScale;
+    this.badge.scale.set(badgeWidth, badgeWidth * this.badgeStyle.aspect, 1);
     this.badge.material.opacity = appear * fade;
     const haloSize = 0.068 * breathe * (1 + flash * 0.35);
     this.halo.scale.setScalar(haloSize);
@@ -579,7 +589,8 @@ export function initPin(main) {
   answerBadgeTex = makeAnswerTexture();
   capGeometry = new THREE.SphereGeometry(1.0025, 72, 18, 0, Math.PI * 2, 0, 0.25);
   stemGeometry = new THREE.CylinderGeometry(0.0026, 0.0026, 1, 8, 1, true).translate(0, 0.5, 0);
-  pins = [new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true }), new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true })];
+  const localBadgeKind = ownBadgeKind();
+  pins = [new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true, badgeKind: localBadgeKind }), new Pin({ color: drawInkColor(), badge: guessBadgeTex, own: true, badgeKind: localBadgeKind })];
   pins.forEach((p) => globe.add(p.root));
   correctPin = new Pin({ color: ANSWER_COLOR, badge: answerBadgeTex, answer: true });
   globe.add(correctPin.root);

@@ -13,6 +13,7 @@ import { clamp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { latLngToVec3, canvas, globe } from '../globe/scene.js';
 import { Pin, makeBadgeTexture } from '../globe/pin.js';
+import { BADGE_KIND } from '../globe/badge-style.js';
 import { gameEls } from '../core/dom.js';
 import { friendRows, chipText, popoverText, stripChips, sameGuess } from '../game/friend-rows.js';
 import { backfillToday, cachedFriendPins, fetchFriendPins, flushPendingQueue, listFriends } from '../account/friends.js';
@@ -72,7 +73,7 @@ function badgeFor(kind, text, discColor) {
 
 function friendPin(i) {
   if (!pinPool[i]) {
-    const pin = new Pin({ color: FRIEND_COLOR, badge: badgeFor('friend', '?') });
+    const pin = new Pin({ color: FRIEND_COLOR, badge: badgeFor('friend', '?'), badgeKind: BADGE_KIND.MEDALLION });
     pin.capMat.uniforms.uPulse.value = 0; // no pulse: the pulse is yours
     globe.add(pin.root);
     pinPool[i] = pin;

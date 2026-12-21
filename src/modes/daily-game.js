@@ -39,7 +39,7 @@ import { TRUTH_COLOR } from '../account/seal-palette.js';
 import { drawInkColor } from '../game/draw-ink.js';
 
 let applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin;
-let makeOwnBadgeTexture, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
+let makeOwnBadgeTexture, ownBadgeKind, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
 let safeStrip;
 let nextGame;
 let nextGameTime;
@@ -744,7 +744,7 @@ export function pickReviewRound(x, y) {
 // used to be shareResult's default.
 export function initDailyGame(main) {
   ({ applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin,
-    makeOwnBadgeTexture, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints,
+    makeOwnBadgeTexture, ownBadgeKind, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints,
     frameAnswerCenteredRevealPoints, safeStrip } = main);
   gameEls.play.addEventListener('click', startGame);
   gameEls.share.addEventListener('click', () => shareResult(shareText()));
@@ -827,7 +827,7 @@ export function initReview() {
   // One guess pin, answer pin and route per round, built once and re-dropped
   // each time the review opens.
   reviewRounds = Array.from({ length: 5 }, (_, i) => {
-    const guess = new Pin({ color: drawInkColor(), badge: makeOwnBadgeTexture(i + 1), own: true });
+    const guess = new Pin({ color: drawInkColor(), badge: makeOwnBadgeTexture(i + 1), own: true, badgeKind: ownBadgeKind() });
     const answer = new Pin({ color: ANSWER_COLOR, badge: makeAnswerTexture(i + 1), answer: true, round: i + 1 });
     guess.capMat.uniforms.uPulse.value = answer.capMat.uniforms.uPulse.value = 0; // ten pulsing pins is noise
     const material = new LineMaterial({

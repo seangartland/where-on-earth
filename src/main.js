@@ -30,7 +30,7 @@ import {
   updateCountryOutline, countryOutline, regionOutline, extentOutline, stateData, statesP, hasKey, keyName, landAreas, landAreasP,
 } from './globe/outlines.js';
 import {
-  initPin, Pin, makeOwnBadgeTexture, makeAnswerTexture, pins, correctPin, pinch, applyDrag, sphereHit, nearAngle,
+  initPin, Pin, makeOwnBadgeTexture, ownBadgeKind, makeAnswerTexture, pins, correctPin, pinch, applyDrag, sphereHit, nearAngle,
 } from './globe/pin.js';
 import {
   initReveal, answerLine, answerLineMaterial, peekSlot, timeScale, clearReveal, buildAnswerPath, placeRevealVisual, frameRevealPoints, frameRevealCap,
@@ -220,7 +220,7 @@ initRound(roundHost);
 // passport pages through this host.
 const dailyGameHost = {
   applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin,
-  makeOwnBadgeTexture, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera,
+  makeOwnBadgeTexture, ownBadgeKind, makeAnswerTexture, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera,
   frameRevealPoints, frameAnswerCenteredRevealPoints, safeStrip, travelView, nearAngle,
 };
 initDailyGame(dailyGameHost);

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { SEAL_DISC_COLORS, TRUTH_COLOR } from '../src/account/seal-palette.js';
 import { drawInkColor, ownDrawSealInitials } from '../src/game/draw-ink.js';
+import { BADGE_KIND, badgeStyle } from '../src/globe/badge-style.js';
 
 function withStorage(run) {
   const values = new Map();
@@ -45,4 +46,16 @@ test('badge-kind selection uses a medallion, signed-out pill, square answer, and
   assert.match(pin, /export function makeAnswerTexture\(round = 0, gold = false\)[\s\S]*c\.width = c\.height = 128[\s\S]*gold \? '#ffd45e' : '#ffffff'/);
   assert.match(reveal, /setAnswerBadgeGold\(true\)/);
   assert.doesNotMatch(reveal, /setColor\(GOLD_COLOR/);
+});
+
+test('badge kinds preserve authored medallions and answers, while pills retain their tint and shape', () => {
+  const medallion = badgeStyle(BADGE_KIND.MEDALLION);
+  const answer = badgeStyle(BADGE_KIND.ANSWER);
+  const pill = badgeStyle(BADGE_KIND.PILL);
+  assert.equal(medallion.materialColor, '#ffffff', 'own medallion sprite material must not tint its painted disc');
+  assert.equal(answer.materialColor, '#ffffff');
+  assert.equal(medallion.aspect, 1);
+  assert.equal(answer.aspect, 1);
+  assert.equal(pill.aspect, 0.034 / 0.075, 'legacy pill retains its wide aspect');
+  assert.equal(medallion.xOffset, 0, 'medallion sits on the pin axis');
 });
