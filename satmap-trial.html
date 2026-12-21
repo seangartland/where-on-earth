@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satmap opt-in trial</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 2rem auto; max-width: 820px; padding: 0 1rem; }
+  h1 { margin-bottom: .2rem; } .status { color: #666; margin-top: 0; }
+  a { color: #0674c7; } .views { display: grid; gap: 1.5rem; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 256px); gap: 2px; max-width: 514px; background:#888; }
+  .tiles.one { grid-template-columns: 256px; } canvas, img { display:block; width:256px; height:256px; background:#ddd; }
+  .note { font-size:.9rem; color:#555; } .label { margin:.45rem 0; }
+</style>
+<body>
+  <h1>Satellite map trial</h1>
+  <p id="status" class="status"></p>
+  <p><a id="mode-toggle" href="?sat=satmap-test-20261221">Try the satellite test tiles</a></p>
+  <main id="views" class="views"></main>
+  <p class="note">Contains modified Copernicus Sentinel data 2025</p>
+<script>
+(() => {
+  'use strict';
+  const TEST_VALUE = 'satmap-test-20261221';
+  const TEST_PREFIX = 'https://tiles.where-on.earth/satmap-test/v1/strips/test-build-20261221-03';
+  const DEFAULT = 'https://tiles.where-on.earth/s2gm2025';
+  const optedIn = new URL(location.href).searchParams.get('sat') === TEST_VALUE;
+  const views = document.querySelector('#views');
+  const status = document.querySelector('#status');
+  const toggle = document.querySelector('#mode-toggle');
+  const defaultURL = (z, x, y) => `${DEFAULT}/${z}/${x}/${y}.jpg?v=2`;
+  const testURL = (z, x, y) => `${TEST_PREFIX}/${z}-${x}-${y}.woet`;
+
+  if (optedIn) {
+    status.textContent = 'OPT-IN mode — test imagery is shown only for the trial tiles below.';
+    toggle.textContent = 'Return to the default map';
+    toggle.href = location.pathname + location.hash;
+  } else {
+    status.textContent = 'DEFAULT mode — existing s2gm2025 imagery.';
+    toggle.textContent = 'Try the satellite test tiles';
+    toggle.href = location.pathname + '?sat=' + TEST_VALUE + location.hash;
+  }
+
+  function section(title, entries, columns) {
+    const box = document.createElement('section');
+    const heading = document.createElement('h2'); heading.textContent = title; box.append(heading);
+    const grid = document.createElement('div'); grid.className = 'tiles' + (columns === 1 ? ' one' : '');
+    entries.forEach(entry => grid.append(entry)); box.append(grid); views.append(box); return box;
+  }
+  function defaultTile(z, x, y, alt) {
+    const image = new Image(256, 256); image.src = defaultURL(z, x, y); image.alt = alt; return image;
+  }
+  function errorCanvas(message) {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+    const c = canvas.getContext('2d'); c.fillStyle = '#eee'; c.fillRect(0, 0, 256, 256);
+    c.fillStyle = '#333'; c.font = '14px system-ui'; c.fillText(message, 12, 128); return canvas;
+  }
+  async function woetTile(z, x, y) {
+    const response = await fetch(testURL(z, x, y));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const bytes = await response.arrayBuffer(), data = new DataView(bytes);
+    if (bytes.byteLength < 64 || String.fromCharCode(...new Uint8Array(bytes, 0, 4)) !== 'WOET') throw new Error('bad WOET header');
+    if (data.getUint8(8) !== z || data.getUint32(16, true) !== x || data.getUint32(20, true) !== y) throw new Error('WOET key mismatch');
+    const offset = data.getUint32(24, true), length = data.getUint32(28, true);
+    if (offset + length > bytes.byteLength || length < 2) throw new Error('bad mip-0 bounds');
+    const jpeg = new Blob([bytes.slice(offset, offset + length)], {type:'image/jpeg'});
+    const bitmap = await createImageBitmap(jpeg);
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+    canvas.getContext('2d').drawImage(bitmap, 8, 8, 256, 256, 0, 0, 256, 256);
+    bitmap.close(); canvas.setAttribute('aria-label', `Test tile ${z}/${x}/${y}`); return canvas;
+  }
+  function testOrDefault(z, x, y) {
+    const holder = document.createElement('div'); holder.append(errorCanvas('Loading test tile…'));
+    woetTile(z, x, y).then(tile => holder.replaceChildren(tile)).catch(error => holder.replaceChildren(errorCanvas(`Test tile unavailable: ${error.message}`)));
+    return holder;
+  }
+  async function holeTile() {
+    const holder = document.createElement('div'); holder.append(errorCanvas('Checking named hole…'));
+    try {
+      const response = await fetch(testURL(6, 33, 18));
+      if (response.status !== 404) throw new Error(`expected 404, got ${response.status}`);
+      holder.replaceChildren(defaultTile(6, 33, 18, 'Existing fallback tile 6/33/18'));
+      const label = document.querySelector('#fallback-label'); label.textContent = 'Existing fallback: default provider tile 6/33/18 (test object is the named 404 hole).';
+    } catch (error) { holder.replaceChildren(errorCanvas(`Fallback check failed: ${error.message}`)); }
+    return holder;
+  }
+  const oslo = [[66,36],[67,36],[66,37],[67,37]];
+  section('Oslo — z7', oslo.map(([x,y]) => optedIn ? testOrDefault(7,x,y) : defaultTile(7,x,y,`Default tile 7/${x}/${y}`)), 2);
+  section('Santiago — z7', [optedIn ? testOrDefault(7,39,76) : defaultTile(7,39,76,'Default tile 7/39/76')], 1);
+  const fallbackSection = section('Oslo — z6', [optedIn ? (() => { const h=document.createElement('div'); holeTile().then(tile => h.replaceChildren(tile)); return h; })() : defaultTile(6,33,18,'Default tile 6/33/18')], 1);
+  const fallbackLabel = document.createElement('p'); fallbackLabel.id = 'fallback-label'; fallbackLabel.className='label'; fallbackLabel.textContent = optedIn ? 'Checking the named hole…' : 'Existing default-provider tile 6/33/18.'; fallbackSection.append(fallbackLabel);
+})();
+</script>
+</body>
+</html>
