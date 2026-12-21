@@ -241,6 +241,17 @@ export class Pin {
     if (this.badge) this.badge.renderOrder = own ? 9 : 8;
     this.tip.add(this.halo, this.core);
     if (this.badge) this.tip.add(this.badge);
+    if (answer) {
+      // The correct location is the top layer: it draws after every other
+      // pin and badge so it stays visible beyond them (Sean, 2026-12-21).
+      // The core joins the transparent pass, or it would still render
+      // underneath the badge sprites no matter its render order.
+      this.cap.renderOrder = 11;
+      this.stem.renderOrder = 12;
+      this.halo.renderOrder = 13;
+      this.core.renderOrder = 14;
+      this.core.material.transparent = true;
+    }
 
     this.t = 0;
     this.state = 'idle'; // idle | live | out
@@ -331,7 +342,7 @@ export class Pin {
     }
     const haloSize = 0.068 * breathe * (1 + flash * 0.35);
     this.halo.scale.setScalar(haloSize);
-    this.halo.material.opacity = 0.42 * appear * fade;
+    this.halo.material.opacity = (this.isAnswer ? 0.65 : 0.42) * appear * fade;
     const coreSize = 0.018 * (1 + flash * 0.25);
     this.core.scale.setScalar(coreSize);
     this.core.material.opacity = appear * fade;

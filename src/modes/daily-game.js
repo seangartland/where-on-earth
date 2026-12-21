@@ -612,7 +612,7 @@ export function updateReview(dt, scale) {
         continue;
       }
       if (pin.badge) {
-        pin.badge.scale.multiplyScalar(1 / REVIEW_PIN_SCALE); // smaller pins, but numbers stay readable
+        pin.badge.scale.multiplyScalar(1 / REVIEW_PIN_SCALE); // smaller pins, but badges stay readable
         // badge sprites ignore depth, so fade them out as their pin rounds the limb
         _rv.set(0, 1, 0).applyQuaternion(pin.root.quaternion);
         pin.badge.material.opacity *= clamp((reviewFacing(_rv) + 0.02) / 0.12, 0, 1);
@@ -829,7 +829,7 @@ export function initReview() {
   // One guess pin, answer pin and route per round, built once and re-dropped
   // each time the review opens.
   reviewRounds = Array.from({ length: 5 }, (_, i) => {
-    const guess = new Pin({ color: drawInkColor(), badge: makeOwnBadgeTexture(i + 1), own: true, badgeKind: ownBadgeKind() });
+    const guess = new Pin({ color: drawInkColor(), badge: makeOwnBadgeTexture(), own: true, badgeKind: ownBadgeKind() });
     const answer = new Pin({ color: ANSWER_COLOR, badge: null, answer: true, round: i + 1 });
     guess.capMat.uniforms.uPulse.value = answer.capMat.uniforms.uPulse.value = 0; // ten pulsing pins is noise
     const material = new LineMaterial({

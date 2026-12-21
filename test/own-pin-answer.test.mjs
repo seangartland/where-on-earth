@@ -51,6 +51,13 @@ test('badge-kind selection uses a medallion or signed-out pill, and the answer c
   assert.doesNotMatch(reveal, /setColor\(GOLD_COLOR/);
 });
 
+test('the answer pin is the top layer, drawn after every other pin and badge', () => {
+  const pin = readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
+  assert.match(pin, /this\.core\.renderOrder = 14/, 'answer core draws last');
+  assert.match(pin, /this\.core\.material\.transparent = true/, 'answer core joins the transparent pass so badges cannot cover it');
+  assert.match(pin, /this\.isAnswer \? 0\.65 : 0\.42/, 'answer stays small but brighter: halo opacity up, size unchanged (Sean, 2026-12-21)');
+});
+
 test('badge kinds preserve authored medallions and answers, while pills retain their tint and shape', () => {
   const medallion = badgeStyle(BADGE_KIND.MEDALLION);
   const answer = badgeStyle(BADGE_KIND.ANSWER);
