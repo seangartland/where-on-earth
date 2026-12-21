@@ -1474,6 +1474,30 @@ export function postcardShareText(entry) {
 
 let ppdCopiedTimer = 0;
 
+export async function sharePostcard(button, entry) {
+  const text = postcardShareText(entry);
+  try {
+    if (navigator.share) {
+      await navigator.share({ text });
+      button.textContent = '✓ Copied';
+    } else {
+      await navigator.clipboard.writeText(text);
+      button.textContent = '✓ Copied';
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = '✓ Copied';
+    } catch {
+      window.prompt('Copy this to share:', text); // no clipboard (insecure context, denied)
+      button.textContent = '✓ Copied';
+    }
+  }
+  clearTimeout(ppdCopiedTimer);
+  ppdCopiedTimer = setTimeout(() => { button.textContent = SHARE_LABEL; }, 1800);
+}
+
 export function initPassportHome(main) {
   host = main;
   const isRecsHome = document.body.classList.contains('home-recs');
@@ -1902,24 +1926,6 @@ export function initPassport(main) {
   }, true);
   ppdEls.share.addEventListener('click', async () => {
     if (!ppdEntry || !Number.isFinite(ppdEntry.km)) return;
-    const text = postcardShareText(ppdEntry);
-    const button = ppdEls.share;
-    try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        return;
-      }
-    } catch (err) {
-      if (err && err.name === 'AbortError') return;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      button.textContent = '✓ Copied';
-    } catch {
-      window.prompt('Copy this to share:', text); // no clipboard (insecure context, denied)
-      return;
-    }
-    clearTimeout(ppdCopiedTimer);
-    ppdCopiedTimer = setTimeout(() => { button.textContent = SHARE_LABEL; }, 1800);
+    await sharePostcard(ppdEls.share, ppdEntry);
   });
 }
