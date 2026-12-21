@@ -8,11 +8,28 @@ import { drawRevealPlan, solveDrawRevealCap, solveGlobeDrawRevealCap } from '../
 import { createAntipodalRevealSequence, startDrawRevealSequence } from '../src/game/draw-reveal-sequence.js';
 
 test('draw sessions contain five diverse targets with no repeated country', () => {
-  const targets = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: String(i), source: i < 7 ? 'country' : 'extent', country: i < 7 ? `C${i}` : null, areaKm2: 30000 + i * 10000, boundingCap: { radiusDeg: 10 + i * 3 } }));
+  const targets = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: String(i), source: i < 7 ? 'country' : 'extent', country: i < 7 ? `C${i}` : null, eligible: true, areaKm2: 30000 + i * 10000, boundingCap: { radiusDeg: 10 + i * 3 } }));
   const selected = selectDrawTargets(targets, () => 0.5);
   assert.equal(selected.length, 5);
   assert.equal(selected.filter((x) => x.source === 'country').length, 3);
   assert.equal(new Set(selected.filter((x) => x.country).map((x) => x.country)).size, 3);
+});
+
+function mulberry32(seed) {
+  return () => {
+    let value = (seed += 0x6D2B79F5);
+    value = Math.imul(value ^ value >>> 15, value | 1);
+    value ^= value + Math.imul(value ^ value >>> 7, value | 61);
+    return ((value ^ value >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+test('draw selection excludes cap-less ineligible targets across seeded sessions', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const selected = selectDrawTargets(drawTargets, mulberry32(seed));
+    assert.equal(selected.length, 5, `seed ${seed}`);
+    assert.ok(selected.every((target) => target.eligible && target.boundingCap), `seed ${seed}`);
+  }
 });
 
 test('seeded draw sessions contain at most one US state', () => {
