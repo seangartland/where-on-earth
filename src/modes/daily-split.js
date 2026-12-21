@@ -3,10 +3,15 @@ import { readJSON } from '../core/storage.js';
 import { GAME_KEY, STREAK_KEY } from '../core/config.js';
 import { drawSessionTotal, openDailySketch, readLocalDailyDrawSession } from './daily-draw.js';
 
-function pinState() {
+export function pinState() {
   const daily = readJSON(GAME_KEY);
-  if (!daily || daily.date !== localDateKey() || !daily.complete) return 'Not played yet';
-  const score = (daily.results || []).reduce((sum, result) => sum + (Number(result.score) || 0), 0);
+  if (!daily || daily.date !== localDateKey()) return 'Not played yet';
+  const finished = (daily.results || []).filter(Boolean);
+  const score = finished.reduce((sum, result) => sum + (Number(result.score) || 0), 0);
+  if (!daily.complete) {
+    if (!finished.length) return 'Not played yet';
+    return `In progress · ${finished.length} of 5 · ${score.toLocaleString()} pts`;
+  }
   return `Played · ${score.toLocaleString()} pts`;
 }
 
