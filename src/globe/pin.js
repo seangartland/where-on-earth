@@ -96,8 +96,10 @@ export function makeAnswerTexture(round = 0, gold = false) {
   g.fillStyle = '#ffffff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = round ? '900 58px sans-serif' : '900 76px sans-serif';
-  g.fillText(round ? String(round) : '\u2713', 64, 69);
+  if (round) {
+    g.font = '900 58px sans-serif';
+    g.fillText(String(round), 64, 69);
+  }
   return badgeTexture(c);
 }
 
