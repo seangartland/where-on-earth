@@ -136,6 +136,13 @@ function statsSummary() {
 export let statsEntry;
 let statsScreen;
 let statsEls;
+let statsReturn;
+
+// Stats is normally a top-level screen and returns to Home. A surface that
+// launches it as a child can supply a one-shot return instead.
+export function setStatsReturn(onReturn) {
+  statsReturn = onReturn;
+}
 
 const setStat = (name, value) => { statsScreen.querySelector(`[data-stats="${name}"]`).textContent = value; };
 
@@ -193,6 +200,12 @@ function openStats() {
 
 function closeStats() {
   statsScreen.hidden = true;
+  const returnTo = statsReturn;
+  statsReturn = null;
+  if (returnTo) {
+    returnTo();
+    return;
+  }
   host.gameEls.start.hidden = false;
   document.body.className = 'game-start';
   host.syncPassport();

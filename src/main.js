@@ -75,7 +75,7 @@ import {
   initDailyGame, initDailyCountdown, initReview, loadDaily, saveDaily, streakText, syncDailyButton, startGame, runHaul, openDailyIntent,
   showRunHaul, showPostcardSummary, hideReviewVisuals, pickReviewRound, updateReview, reviewEls,
 } from './modes/daily-game.js';
-import { initStats, recordHistory, statsEntry } from './meta/stats.js';
+import { initStats, recordHistory, setStatsReturn, statsEntry } from './meta/stats.js';
 import {
   initPassportStore, readPassport, recordVisit, applyCardTier, isVisited, tierOf, continentOf, passportLocation,
   findLocation, buildPassportDots, resetLocationIndex, passportDots, passportDirty, CONTINENT_ORDER,
@@ -668,11 +668,13 @@ settingsEls.close.addEventListener('click', closeSettings);
 settingsScreen.addEventListener('click', (e) => {
   if (e.target === settingsScreen) closeSettings();
 });
-// Capture phase on the ancestor runs before statsEntry's own bubble-phase
-// click->openStats listener (stats.js), so Settings is hidden first and
-// openStats()'s own screen-swap (which runs second) is the one that sticks.
+// Capture phase runs before statsEntry's own bubble-phase click->openStats
+// listener. Hide Settings underneath Stats and register its one-shot back
+// route, rather than closing the stack to Home.
 settingsScreen.addEventListener('click', (e) => {
-  if (e.target.closest('.stats-entry')) closeSettings();
+  if (e.target !== statsEntry) return;
+  setStatsReturn(openSettings);
+  settingsScreen.hidden = true;
 }, true);
 settingsEls.reset.addEventListener('click', () => {
   if (ACCOUNTS_ENABLED) {

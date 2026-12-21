@@ -367,7 +367,7 @@ button { font: inherit; }
 .settings-entry:active { transform: scale(.92); background-color: rgba(5, 12, 29, .92); }
 .settings-entry:focus-visible { box-shadow: 0 6px 18px rgba(0,0,0,.32), 0 0 0 2px rgba(127,210,244,.5); }
 .settings-screen { box-sizing: border-box; overflow: auto; padding: calc(env(safe-area-inset-top, 0px) + 18px) 14px calc(env(safe-area-inset-bottom, 0px) + 18px); background: rgba(2,4,9,.68); pointer-events: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.settings-card { position: relative; box-sizing: border-box; width: 100%; max-width: 440px; min-height: 100%; margin: auto; padding: 26px 18px 20px; border-radius: 24px; }
+.settings-card { position: relative; box-sizing: border-box; width: 100%; max-width: 440px; margin: auto; padding: 26px 18px 20px; border-radius: 24px; }
 .settings-card h2 { margin: 0; color: var(--ink-hi); font-size: var(--fs-head); text-align: center; letter-spacing: -.02em; }
 .settings-main { display: flex; flex-direction: column; gap: 22px; margin-top: 22px; }
 .settings-main[hidden] { display: none; }
