@@ -272,3 +272,21 @@ test('a ~500 km2 loop with a wide screen diagonal clears both floors; a 19 km2 l
   assert.ok(19 < minArea, 'a 19 km2 loop sits under the area floor');
   assert.ok(bboxDiagonal([[0, 0], [20, 0], [20, 20], [0, 20]]) < minDiagonal, 'a 20px-square loop sits under the screen floor');
 });
+
+test('the reveal outline draws a 1px #141a26 keyline at 70% outside the cream casing', () => {
+  const src = readFileSync(new URL('../src/game/draw-interaction.js', import.meta.url), 'utf8');
+  // Colour and opacity: #141a26 = rgb(20,26,38), alpha .7.
+  assert.match(src, /const KEYLINE_COLOR = 'rgba\(20,26,38,\.7\)';/);
+  // Width.
+  assert.match(src, /const KEYLINE_WIDTH_PX = 1;/);
+  // Four hard (no blur) offsets, one per side.
+  assert.match(src, /\[\[KEYLINE_WIDTH_PX, 0\], \[-KEYLINE_WIDTH_PX, 0\], \[0, KEYLINE_WIDTH_PX\], \[0, -KEYLINE_WIDTH_PX\]\]/);
+  assert.match(src, /drop-shadow\(\$\{x\}px \$\{y\}px 0 \$\{KEYLINE_COLOR\}\)/);
+  // Position: the casing comes first in the chain, the keyline after it, so it outlines the casing.
+  assert.match(src, /const REVEAL_CASING = `\$\{LIGHT_CASING\} \$\{REVEAL_KEYLINE\}`;/);
+  // The stored reveal paths use it; the carve-out is gone.
+  assert.match(src, /path\.style\.filter = layer\.lineStyle\?\.glow \? `[^`]*` : REVEAL_CASING;/);
+  assert.doesNotMatch(src, /carved out pending/);
+  // The live drawing preview keeps the casing alone.
+  assert.match(src, /ui\.path\.style\.filter = LIGHT_CASING;/);
+});

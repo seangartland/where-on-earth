@@ -12,6 +12,16 @@ import { facingPathData } from './draw-projection.js';
 // terrain can match any ink, so near-white separates the shape from it. The
 // line itself stays the player's colour at full strength.
 const LIGHT_CASING = 'drop-shadow(0 0 1.5px rgba(246,237,216,.9))';
+// The reveal keyline: 1px #141a26 at 70% opacity, drawn outside the casing.
+// Measured on real reveal frames (CASING-TABLE-REAL): the casing renders as a
+// soft fringe, so on bright ground the keyline is the real edge (bright ice
+// 5.94:1, bright sand 3.79:1 at 70%). Four hard 1px offset shadows chained
+// after the casing outline everything painted before them, casing included.
+const KEYLINE_COLOR = 'rgba(20,26,38,.7)';
+const KEYLINE_WIDTH_PX = 1;
+const REVEAL_KEYLINE = [[KEYLINE_WIDTH_PX, 0], [-KEYLINE_WIDTH_PX, 0], [0, KEYLINE_WIDTH_PX], [0, -KEYLINE_WIDTH_PX]]
+  .map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${KEYLINE_COLOR})`).join(' ');
+const REVEAL_CASING = `${LIGHT_CASING} ${REVEAL_KEYLINE}`;
 const MIN_SCREEN_PX = 8;
 const MIN_ANGLE_RAD = 0.15 * Math.PI / 180;
 const SNAP_PX = 30;
@@ -263,9 +273,9 @@ export function renderStoredDrawPaths(layers = []) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('class', `draw-stored-path ${tone}`);
     path.style.stroke = layer.color;
-    // No keyline here: it is intentionally carved out pending real-tile
-    // sampling. Styles are reveal/results only; drawing remains solid.
-    path.style.filter = layer.lineStyle?.glow ? `drop-shadow(0 0 6px ${layer.color}73)` : LIGHT_CASING;
+    // Casing, then the keyline outside it. Glow lines keep their glow only.
+    // Styles are reveal/results only; drawing remains solid.
+    path.style.filter = layer.lineStyle?.glow ? `drop-shadow(0 0 6px ${layer.color}73)` : REVEAL_CASING;
     if (layer.lineStyle?.dash) { path.setAttribute('stroke-dasharray', layer.lineStyle.dash); if (layer.lineStyle.name === 'dot' || layer.lineStyle.name === 'dash-dot') path.setAttribute('stroke-linecap', 'round'); }
     path.style.fill = layer.selected ? `${layer.color}47` : 'none';
     const tag = document.createElementNS(SVG_NS, 'g');
