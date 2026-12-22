@@ -15,7 +15,7 @@ import { latLngToVec3, canvas, globe } from '../globe/scene.js';
 import { Pin, makeBadgeTexture, makeStackChipTexture, hasVisiblePinCluster, visibleFriendStackGroups, screenSealPixels, badgeDrawnFraction } from '../globe/pin.js';
 import { friendStackFanOffsets, friendStackState } from '../globe/friend-stack.js';
 import { BADGE_KIND } from '../globe/badge-style.js';
-import { frameAnswerCenteredRevealPoints, whenRevealBeat } from '../globe/reveal.js';
+import { frameAnswerCenteredRevealPoints, setSheetExpanded, whenRevealBeat } from '../globe/reveal.js';
 import { beatTiming } from '../globe/reveal-beats.js';
 import { gameEls } from '../core/dom.js';
 import { friendRows, chipText, popoverText, stripChips, sameGuess } from '../game/friend-rows.js';
@@ -411,6 +411,24 @@ function showPopover(v, i) {
   setGlow(pinPool[i], true);
 }
 
+// True when `pin` is the in-fan "+N" chip carrier of an expanded stack.  A
+// collapsed stack's chip carrier does not qualify: it still expands on tap.
+function fanChipCarrier(v, pin) {
+  const stack = (v.friendStacks || []).find((candidate) => candidate.pins.includes(pin));
+  return !!stack?.expanded && pin.stackMode === 'stack' && pin.stackChipCount > 0;
+}
+
+function openFullFriendsList(v) {
+  // Flyup route: the reveal sheet's "Friends this round" board ranks everyone.
+  if (v.mode === 'reveal') {
+    setSheetExpanded(true);
+    v.board?.scrollIntoView?.({ block: 'nearest' });
+  }
+  // Strip route: show every friend chip (the recap's only list).
+  if (v.chips && !v.expanded) { v.expanded = true; renderChips(v); }
+  if (v.mode !== 'reveal') v.strip?.scrollIntoView?.({ block: 'nearest' });
+}
+
 // Nearest front-facing friend pin under a tap; true if one was hit.
 function pickFriend(x, y) {
   const v = view;
@@ -420,7 +438,10 @@ function pickFriend(x, y) {
   v.rows.forEach((row, i) => {
     const pin = pinPool[i];
     if (!pin.root.visible || reviewFacing(latLngToVec3(row.guess.lat, row.guess.lng)) <= 0) return;
-    for (const part of [pin.core, pin.badge]) {
+    // An expanded fan's chip carrier hides its disc; the visible "+N" chip is
+    // the target there, so it is tested at the chip itself.
+    const parts = fanChipCarrier(v, pin) ? [pin.core, pin.badge, pin.stackChip] : [pin.core, pin.badge];
+    for (const part of parts) {
       const [sx, sy] = screenOf(part.getWorldPosition(_w));
       const d = Math.hypot(sx - x, sy - y);
       if (d < bestD) { best = i; bestD = d; }
@@ -429,6 +450,13 @@ function pickFriend(x, y) {
   if (best < 0) return foldExpandedStacks(v);
   const stack = (v.friendStacks || []).find((candidate) => candidate.pins.includes(pinPool[best]));
   if (stack) {
+    // The "+N" chip of an open fan opens the full friends list: fold the fan,
+    // then open the reveal sheet's ranked board (flyup) or the strip's full row.
+    if (fanChipCarrier(v, pinPool[best])) {
+      foldExpandedStacks(v);
+      openFullFriendsList(v);
+      return true;
+    }
     // A collapsed stack opens from either visible disc; a hit inside its fan
     // closes it again.  Tapping elsewhere follows the same dismiss path.
     stack.expanded = !stack.expanded;

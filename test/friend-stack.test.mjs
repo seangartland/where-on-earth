@@ -156,3 +156,20 @@ test('daily-friends passes the answer through, draws the in-fan chip, and uses o
   assert.doesNotMatch(dailyFriends, /maxDist - 1, 0\.01/);
   assert.match(dailyFriends, /makeStackChipTexture\(pin\.stackChipCount\)/);
 });
+
+test('the open fan chip opens the full friends list; discs and collapsed stacks keep their paths', () => {
+  assert.match(dailyFriends, /setSheetExpanded\(true\)/);
+  assert.match(dailyFriends, /function fanChipCarrier\(v, pin\)[\s\S]*?!!stack\?\.expanded && pin\.stackMode === 'stack' && pin\.stackChipCount > 0/);
+  // chip hit area: the visible chip is tested, not only the hidden badge
+  assert.match(dailyFriends, /fanChipCarrier\(v, pin\) \? \[pin\.core, pin\.badge, pin\.stackChip\]/);
+  const pick = dailyFriends.slice(dailyFriends.indexOf('function pickFriend'));
+  const chipAt = pick.indexOf('fanChipCarrier(v, pinPool[best])');
+  const toggleAt = pick.indexOf('stack.expanded = !stack.expanded');
+  assert.ok(chipAt > 0 && chipAt < toggleAt, 'chip branch runs before the toggle');
+  assert.match(pick, /foldExpandedStacks\(v\);\s*openFullFriendsList\(v\);\s*return true/);
+  // other close paths: empty-globe tap folds, in-fan discs still toggle
+  assert.match(pick, /if \(best < 0\) return foldExpandedStacks\(v\)/);
+  assert.match(pick, /stack\.expanded = !stack\.expanded/);
+  // strip fallback shows all friends
+  assert.match(dailyFriends, /v\.expanded = true; renderChips\(v\)/);
+});
