@@ -159,7 +159,9 @@ export function countryLines(geom, anchor) {
 // every vertex, which beads a transparent line; the stencil lets the layer
 // blend a pixel once.
 export const COUNTRY_LAYERS = [
-  { color: TRUTH_COLOR, width: 1.6, opacity: 1, ref: 2 },
+  // Ice is reserved for the answer badge and its route. Reveal borders are a
+  // quiet cream hairline so intricate coastlines do not compete for first look.
+  { color: '#f6edd8', width: 1, opacity: 0.30, ref: 2 },
 ];
 // Raster fills connect source vertices in lon/lat texture space. Keep drawn
 // outlines on that same path: a long constant-latitude edge must not turn

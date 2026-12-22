@@ -30,7 +30,7 @@ import {
   updateCountryOutline, countryOutline, regionOutline, extentOutline, stateData, statesP, hasKey, keyName, landAreas, landAreasP,
 } from './globe/outlines.js';
 import {
-  initPin, Pin, makeOwnBadgeTexture, ownBadgeKind, pins, correctPin, pinch, applyDrag, sphereHit, nearAngle,
+  initPin, Pin, makeOwnBadgeTexture, ownBadgeKind, pins, correctPin, pinch, applyDrag, sphereHit, nearAngle, resolveVisiblePinClusters,
 } from './globe/pin.js';
 import {
   initReveal, answerLine, answerLineMaterial, peekSlot, timeScale, clearReveal, buildAnswerPath, placeRevealVisual, frameRevealPoints, frameRevealCap,
@@ -1009,6 +1009,7 @@ function frame() {
   // Runs before the pins so they can be sized for this frame's flight camera.
   updateTravelAnimation(dt, pinScale);
   const pinDt = dt * timeScale; // bullseye slow motion
+  resolveVisiblePinClusters();
   pins.forEach((p) => p.update(pinDt, state.elapsed, travelPinScale(p, pinScale)));
   correctPin.update(pinDt, state.elapsed, travelPinScale(correctPin, pinScale));
   updateReview(dt, pinScale);

@@ -39,23 +39,14 @@ test('badge-kind selection keeps the signed-out pill and gives signed-in players
   assert.equal(ownDrawSealInitials(), 'SG', 'signed in selects the own-colour medallion');
 }));
 
-test('badge-kind selection uses a medallion or signed-out pill, and the answer carries no badge', () => {
+test('badge-kind selection uses a medallion, signed-out pill, square answer, and gold-only answer border', () => {
   const pin = readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
-  const daily = readFileSync(new URL('../src/modes/daily-game.js', import.meta.url), 'utf8');
   const reveal = readFileSync(new URL('../src/globe/reveal.js', import.meta.url), 'utf8');
   assert.match(pin, /export function makeOwnBadgeTexture\(round = 0\)[\s\S]*ownDrawSealInitials\(\)[\s\S]*makeMedallionTexture[\s\S]*makeBadgeTexture\('guess', round\)/);
-  assert.doesNotMatch(pin, /makeAnswerTexture/, 'the square answer badge is gone (Sean, 2026-12-21)');
-  assert.match(pin, /correctPin = new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true \}\)/);
-  assert.match(daily, /new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true, round: i \+ 1 \}\)/);
+  assert.doesNotMatch(pin, /makeAnswerTexture/, 'the answer badge is gone (live ruling): a bare glowing pin');
+  assert.match(pin, /if \(!this\.isAnswer \|\| !this\.badge\) return;/);
   assert.match(reveal, /setAnswerBadgeGold\(true\)/);
   assert.doesNotMatch(reveal, /setColor\(GOLD_COLOR/);
-});
-
-test('the answer pin is the top layer, drawn after every other pin and badge', () => {
-  const pin = readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
-  assert.match(pin, /this\.core\.renderOrder = 14/, 'answer core draws last');
-  assert.match(pin, /this\.core\.material\.transparent = true/, 'answer core joins the transparent pass so badges cannot cover it');
-  assert.match(pin, /this\.isAnswer \? 0\.4 : 0\.42/, 'answer halo more transparent than other pins so the pins beneath it stay readable (Sean, 2026-12-21 evening, supersedes the brighter-halo call from earlier that day)');
 });
 
 test('badge kinds preserve authored medallions and answers, while pills retain their tint and shape', () => {

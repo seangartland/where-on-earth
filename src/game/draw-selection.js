@@ -5,9 +5,7 @@ function similar(a, b) {
 }
 
 export function selectDrawTargets(targets, random = Math.random) {
-  const shuffled = targets
-    .filter((target) => target.eligible && target.boundingCap)
-    .sort(() => random() - 0.5);
+  const shuffled = [...targets].sort(() => random() - 0.5);
   const selected = [];
   const addFrom = (source, limit) => {
     for (const target of shuffled) {

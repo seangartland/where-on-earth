@@ -20,6 +20,7 @@ import { buildPostcardCard } from '../meta/postcard-card.js';
 import { nearestExtentPoint } from '../game/extents.js';
 import { TRUTH_COLOR } from '../account/seal-palette.js';
 import { cancelDrawRevealSequence } from '../game/draw-reveal-sequence.js';
+import { beatTiming, prefersReducedMotion } from './reveal-beats.js';
 import { ANSWER_COLOR, latLngToVec3, _UP, _RIGHT, setGlobeQuaternion, camera, globe, pointers, projectToScreen } from './scene.js';
 import { showCountryOutline, clearCountryOutline, showRegionOutline, clearRegionOutline, showExtentOutline, clearExtentOutline } from './outlines.js';
 import { pins, correctPin, LAND_T, HOME_PITCH, nearAngle } from './pin.js';
@@ -43,6 +44,9 @@ let thumbSlots;
 
 let travelAnimation = null;
 let northUpRevealToken = 0;
+let presentationTimer = 0;
+let presentationFrame = 0;
+let presentationChoreography = false;
 const distanceCopy = (km, answer) => answer.kind === 'extent' ? `${formatKm(km)} from nearest point` : formatKm(km);
 
 // ---------------------------------------------------------------------------
@@ -318,8 +322,13 @@ export function resetFlyoverExtras() {
 }
 
 export function clearReveal() {
+  clearTimeout(presentationTimer);
+  cancelAnimationFrame(presentationFrame);
   cancelDrawRevealSequence();
+  revealBeatStartedAt = null;
+  beatWaiters = [];
   travelAnimation = null;
+  presentationChoreography = false;
   northUpRevealToken += 1;
   travelHead.visible = false;
   setCameraNear(0.05);
@@ -379,6 +388,7 @@ export function buildAnswerPath(guess, answer) {
   answerLine.geometry.dispose();
   answerLine.geometry = new LineGeometry().setPositions(points.flatMap((point) => point.toArray()));
   answerLine.geometry.instanceCount = points.length - 1;
+  answerLine.userData.fullSegments = points.length - 1;
   answerLine.computeLineDistances();
   return { a, b, points, axis, angle };
 }
@@ -405,11 +415,35 @@ export function showAnswerOutlines(item, fade) {
 
 export function placeRevealVisual(guess, answer) {
   const { a, b } = buildAnswerPath(guess, answer);
-  if (state.activePin >= 0) pins[state.activePin].drop(a);
   correctPin.setColor(ANSWER_COLOR);
   correctPin.setAnswerBadgeGold(false);
+  // The static/reduced-motion path still preserves the reveal hierarchy:
+  // answer first, then your route and seal. Friends settle after this beat.
   correctPin.drop(b);
-  answerLine.visible = true;
+  answerLine.visible = false;
+  answerLine.geometry.instanceCount = 0;
+  const reduced = prefersReducedMotion();
+  presentationChoreography = !reduced;
+  const lineBeat = beatTiming('line', reduced);
+  const bringInPlayer = () => {
+    if (state.gameMode !== 'reveal') return;
+    if (state.activePin >= 0) pins[state.activePin].drop(a);
+    answerLine.visible = true;
+    const total = answerLine.userData.fullSegments || 0;
+    if (reduced) {
+      answerLine.geometry.instanceCount = total;
+      return;
+    }
+    const started = performance.now();
+    const draw = (now) => {
+      if (state.gameMode !== 'reveal') return;
+      answerLine.geometry.instanceCount = Math.ceil(total * clamp((now - started) / lineBeat.dur, 0, 1));
+      if (now - started < lineBeat.dur) presentationFrame = requestAnimationFrame(draw);
+    };
+    presentationFrame = requestAnimationFrame(draw);
+  };
+  if (reduced) bringInPlayer();
+  else presentationTimer = setTimeout(bringInPlayer, lineBeat.at);
   frameRevealPoints(a, b);
   showAnswerOutlines(answer, false);
   return { a, b };
@@ -555,10 +589,19 @@ export const SHEET_SLIDE_MS = 380;
 export const SHEET_PEEK_H = 80;
 export const REVEAL_HEADER_H = 52; // the collapsed one-line header, see styles/game.css
 export let sheetTimer = 0;
+// The reveal beat clock: startRevealBeat stamps it, and whenRevealBeat runs a
+// callback when a named beat (reveal-beats.js) is due on that clock. Friends
+// use it for their fade-in, so they ride the same beat the pill and line do.
+export let revealBeatStartedAt = null;
+let beatWaiters = [];
 export let lineLabel = null; // { mid, a, b } globe-local, while the label is on
 
 // Beat one. Called as the camera starts settling on the final framing.
 export function startRevealBeat(a, b, showLabel = true) {
+  revealBeatStartedAt = performance.now();
+  const waiting = beatWaiters;
+  beatWaiters = [];
+  for (const waiter of waiting) scheduleBeatWaiter(waiter);
   gameEls.revealAdvance.hidden = false;
   gameEls.revealAdvance.textContent = 'Continue';
   gameEls.revealAdvance.setAttribute('aria-label', 'Continue to the reveal details');
@@ -569,10 +612,35 @@ export function startRevealBeat(a, b, showLabel = true) {
       { opacity: 1, transform: 'translateX(-50%) translateY(0) scale(1)' },
     ], { duration: 320, delay: 360, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' }); // after the header collapse
   }
-  if (showLabel) showLineLabel(a, b);
+  // Beat times (stamp, line, pill, friends) live in reveal-beats.js.
+  if (showLabel) {
+    if (presentationChoreography) {
+      setTimeout(() => {
+        if (state.gameMode === 'reveal') showLineLabel(a, b);
+      }, beatTiming('pill', false).at);
+    } else showLineLabel(a, b);
+  }
   clearTimeout(sheetTimer);
   sheetTimer = setTimeout(() => showRevealSheet(true), REVEAL_BEAT_MS);
   postcardCardShown(REVEAL_BEAT_MS + SHEET_SLIDE_MS);
+}
+
+function scheduleBeatWaiter(waiter) {
+  const due = beatTiming(waiter.name).at - (performance.now() - revealBeatStartedAt);
+  waiter.timer = setTimeout(waiter.fn, Math.max(0, due));
+}
+
+// Run fn when beat `name` is due on the reveal beat clock (immediately under
+// reduced motion, where every beat collapses to now). If the clock has not
+// started yet it waits for startRevealBeat. Returns a cancel function.
+export function whenRevealBeat(name, fn) {
+  const waiter = { name, fn, timer: 0 };
+  if (revealBeatStartedAt == null) beatWaiters.push(waiter);
+  else scheduleBeatWaiter(waiter);
+  return () => {
+    clearTimeout(waiter.timer);
+    beatWaiters = beatWaiters.filter((w) => w !== waiter);
+  };
 }
 
 export function showRevealSheet(animate) {
@@ -697,7 +765,9 @@ export function updateLineLabel() {
     el.hidden = false;
     if (el.dataset.fresh) {
       delete el.dataset.fresh;
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 200, easing: 'ease-out', fill: 'backwards' });
+      // The label is created at the pill beat, so it fades in with no extra delay.
+      const pillFade = beatTiming('pill');
+      if (pillFade.dur) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: pillFade.dur, easing: 'ease-out', fill: 'backwards' });
     }
   }
 }

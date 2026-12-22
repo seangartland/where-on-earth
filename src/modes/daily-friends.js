@@ -12,8 +12,11 @@ import { TAP_MAX_MS, TAP_MAX_MOVE, FRIEND_MIN_DIST } from '../core/config.js';
 import { clamp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { latLngToVec3, canvas, globe } from '../globe/scene.js';
-import { Pin, makeBadgeTexture } from '../globe/pin.js';
+import { Pin, makeBadgeTexture, makeStackChipTexture, hasVisiblePinCluster, visibleFriendStackGroups, screenSealPixels, badgeDrawnFraction } from '../globe/pin.js';
+import { friendStackFanOffsets, friendStackState } from '../globe/friend-stack.js';
 import { BADGE_KIND } from '../globe/badge-style.js';
+import { frameAnswerCenteredRevealPoints, whenRevealBeat } from '../globe/reveal.js';
+import { beatTiming } from '../globe/reveal-beats.js';
 import { gameEls } from '../core/dom.js';
 import { friendRows, chipText, popoverText, stripChips, sameGuess } from '../game/friend-rows.js';
 import { backfillToday, cachedFriendPins, fetchFriendPins, flushPendingQueue, listFriends } from '../account/friends.js';
@@ -27,8 +30,9 @@ import { reviewEls, reviewFacing, screenOf, setFriendLayer } from '../game/revie
 const FRIEND_COLOR = new THREE.Color('#f3e7d3');
 const FRIEND_CORE = '#fffaf0';
 const FRIEND_BRIGHT = new THREE.Color('#ffffff');
-const FRIEND_PIN_SCALE = 0.7;
-const FRIEND_BADGE_SCALE = 0.85; // of a full-size badge, for the stored-guess '1ST' badge
+// Pin owns the role ratio (friend .8S); do not replace its screen-sized badge
+// with a world-sized medallion here, especially in recap clusters.
+const FRIEND_PIN_SCALE = 1;
 const MEDALLION = 0.12; // a friend's initial medallion diameter, in pin tip units
 const MEDALLION_X = -0.075; // hung off the halo's edge, clear of the guess point
 // Spots the medallion may hang on, as tip-local [x, z], in order of
@@ -52,6 +56,7 @@ const badges = new Map();
 let firstPin = null; // the stored guess from another device (GUESS_LOCKED)
 const _up = new THREE.Vector3();
 const _w = new THREE.Vector3();
+const _a = new THREE.Vector3();
 
 // Friend count and the player's own sharing switch: they decide between no
 // strip and "No friends have played this one yet".
@@ -75,6 +80,7 @@ function friendPin(i) {
   if (!pinPool[i]) {
     const pin = new Pin({ color: FRIEND_COLOR, badge: badgeFor('friend', '?'), badgeKind: BADGE_KIND.MEDALLION });
     pin.capMat.uniforms.uPulse.value = 0; // no pulse: the pulse is yours
+    pin.isFriend = true;
     globe.add(pin.root);
     pinPool[i] = pin;
   }
@@ -108,17 +114,24 @@ export function clearFriends() {
   }
   view = null;
   releasePins();
+  pinPool.forEach((pin) => clearStackPin(pin));
   firstPin?.release();
 }
 
+// Two triggers, kept apart. The medallions drop and fade in on the friends
+// beat (v.beat, from the reveal beat clock). The camera reframing and the
+// strip wait for the postcard hand-off and the sheet (v.settled). The camera
+// used to run inside the drop, so moving the drop earlier would have moved it.
 function render(v) {
-  if (v !== view || !v.settled || !v.data) return;
+  if (v !== view || !v.beat || !v.data) return;
   const rows = friendRows(v.data.friends, v.answer);
   const key = JSON.stringify([rows.map((r) => [r.friendId, r.guess.lat, r.guess.lng]), v.stored]);
   if (key === v.key) return;
   v.key = key;
   v.rows = rows;
   v.expanded = false;
+  v.friendStacks = [];
+  const fade = beatTiming('friends');
   rows.forEach((row, i) => {
     const pin = friendPin(i);
     const discColor = SEAL_DISCS[row.seal?.disc];
@@ -126,18 +139,33 @@ function render(v) {
     pin.badge.material.map = badgeFor('friend', row.seal?.initials || row.initial, discColor);
     setGlow(pin, false);
     pin.drop(latLngToVec3(row.guess.lat, row.guess.lng));
-    pin.t = -i * 0.08; // a light stagger, nearest first
+    // The recap keeps its quick appear; the reveal fades on the friends beat.
+    const beatFade = v.mode === 'reveal';
+    pin.appearDur = beatFade ? fade.dur / 1000 : 0.14;
+    pin.t = beatFade && !fade.dur ? 0 : -i * 0.08; // a light stagger, nearest first
+    clearStackPin(pin);
   });
   releasePins(rows.length);
   if (rows.length) {
-    // A close guess frames tight on the two pins; with friends on the globe,
-    // hold the minimum range so their pins stay in view too.
-    if (v.mode === 'reveal' && state.targetDist < FRIEND_MIN_DIST) state.targetDist = FRIEND_MIN_DIST;
+    // Roots are visible as soon as they drop, so this uses the real projected
+    // collision graph rather than friend-coordinate proximity.
+    configureFriendStacks(v);
+  }
+  if (v.settled) settleFriends(v);
+}
+
+// Everything that waits for the settle trigger: the strip, the nudge line and
+// the camera step. Runs on settle, and again after a later drop.
+function settleFriends(v) {
+  if (v !== view || !v.settled || !v.key) return;
+  if (v.rows?.length) {
     mountStrip(v);
+    frameFriends(v);
     return;
   }
   // Nobody's pin for this place: a muted line if you have friends (and see
   // their pins), otherwise no strip at all.
+  const key = v.key;
   v.strip?.remove();
   v.strip = null;
   v.board?.remove();
@@ -148,6 +176,117 @@ function render(v) {
     if (info?.count === 0 && nudgeDismissals('woe-nudge-review-dismissed') < 2) mountStrip(v, true);
     else if (info?.count && info.sharePins) mountStrip(v);
   });
+}
+
+// The camera step, on the settle trigger: once the postcard is out and the
+// sheet is up, with the medallions already on the globe. Once per drop.
+function frameFriends(v) {
+  if (v !== view || v.mode !== 'reveal' || !v.settled || !v.rows?.length || v.framedKey === v.key) return;
+  v.framedKey = v.key;
+  // A close guess frames tight on the two pins; with friends on the globe,
+  // hold the minimum range so their pins stay in view too.
+  if (state.targetDist < FRIEND_MIN_DIST) state.targetDist = FRIEND_MIN_DIST;
+  // If the pins make the design-defined close-disc cluster, re-run the real
+  // answer-centred framing path with every member. The answer remains the
+  // fixed target; this merely backs/pans the camera enough to keep each full
+  // marker in its safe box.
+  if (hasVisiblePinCluster()) {
+    frameAnswerCenteredRevealPoints(v.answer, [v.localGuess, ...v.rows.map((row) => latLngToVec3(row.guess.lat, row.guess.lng))]);
+  }
+}
+
+function clearStackPin(pin) {
+  pin.badge.visible = true; // an in-fan chip carrier hides its disc
+  pin.stackMode = null;
+  pin.stackChipCount = 0;
+  pin.stackOffset.set(0, 0);
+}
+
+function configureFriendStacks(v) {
+  const indexOf = new Map(pinPool.map((pin, index) => [pin, index]));
+  v.friendStacks = visibleFriendStackGroups().map((pins) => ({
+    pins: pins.sort((a, b) => indexOf.get(a) - indexOf.get(b)),
+    expanded: false,
+  }));
+  syncFriendStacks(v);
+}
+
+// Keep the two-disc stack or expanded radial fan in screen space.  The fan is
+// clamped to the viewport, including a 390px phone, before the offset reaches
+// Pin's existing screen-to-world placement conversion.
+function syncFriendStacks(v) {
+  for (const stack of v.friendStacks || []) {
+    const stackState = friendStackState(stack.pins, stack.expanded);
+    // `getWorldPosition()` includes last frame's stackOffset. Remove that
+    // screen-space nudge so every fan frame starts at each disc's true centre.
+    const centres = stack.pins.map((pin) => {
+      const [x, y] = screenOf(pin.badge.getWorldPosition(_w).clone());
+      return { x: x - pin.stackOffset.x, y: y - pin.stackOffset.y };
+    });
+    const anchor = centres.reduce((sum, centre) => ({ x: sum.x + centre.x, y: sum.y + centre.y }), { x: 0, y: 0 });
+    anchor.x /= centres.length; anchor.y /= centres.length;
+    const size = 0.8 * screenSealPixels(state.dist, state.maxDist);
+    const fanOffsets = stack.expanded ? friendStackFanOffsets(centres, size, state.viewW, state.viewH, fanAnswerPosition(v)) : null;
+    // Past six friends the first folded pin carries the fan's "+N" chip in the
+    // sixth ring slot.  Pin draws that chip only in its 'stack' mode, at the
+    // badge's upper-right corner, so the carrier's own disc is hidden and the
+    // offset below aims the chip's centre, not the badge's, at the slot.
+    const chipCarrier = stack.expanded && stackState.folded.length ? stackState.folded[0] : null;
+    stack.pins.forEach((pin, index) => {
+      const { x, y } = centres[index];
+      if (pin === chipCarrier) {
+        pin.badge.visible = false;
+        const badgePx = size / badgeDrawnFraction(pin.badgeKind);
+        pin.stackMode = 'stack';
+        pin.stackChipCount = stackState.chipCount;
+        pin.stackOffset.set(fanOffsets[index].x - badgePx * 0.34, fanOffsets[index].y + badgePx * 0.27);
+        pin.stackChip.material.map = makeStackChipTexture(pin.stackChipCount);
+        pin.stackChip.material.needsUpdate = true;
+        return;
+      }
+      if (stackState.folded.includes(pin)) {
+        pin.badge.visible = true; // a former chip carrier gets its disc back
+        pin.stackMode = 'folded';
+        pin.stackChipCount = 0;
+        pin.stackOffset.set(0, 0);
+        return;
+      }
+      pin.stackMode = stack.expanded ? 'fan' : 'stack';
+      if (stack.expanded) pin.stackOffset.set(fanOffsets[index].x, fanOffsets[index].y);
+      else {
+        const angle = index === 0 ? -Math.PI * 0.75 : Math.PI * 0.25;
+        const radius = size * 0.18;
+        const wantX = Math.min(state.viewW - size / 2, Math.max(size / 2, anchor.x + Math.cos(angle) * radius));
+        const wantY = Math.min(state.viewH - size / 2, Math.max(size / 2, anchor.y + Math.sin(angle) * radius));
+        pin.stackOffset.set(wantX - x, wantY - y);
+      }
+      pin.stackChipCount = !stack.expanded && index === 0 ? stackState.chipCount : 0;
+      if (pin.stackChipCount) {
+        pin.stackChip.material.map = makeStackChipTexture(pin.stackChipCount);
+        pin.stackChip.material.needsUpdate = true;
+      }
+    });
+  }
+}
+
+// The answer's screen position, where its glow sits (the top of the pin's
+// stem), or null when the view has no answer.  The answer never moves, so the
+// fan can steer away from it.
+const ANSWER_GLOW_HEIGHT = 1.072; // 1 + the pin's rest height (pin.js REST_H)
+function fanAnswerPosition(v) {
+  if (!Number.isFinite(v.answer?.lat) || !Number.isFinite(v.answer?.lng)) return null;
+  _a.copy(latLngToVec3(v.answer.lat, v.answer.lng)).multiplyScalar(ANSWER_GLOW_HEIGHT).applyQuaternion(globe.quaternion);
+  const [x, y] = screenOf(_a);
+  return { x, y };
+}
+
+function foldExpandedStacks(v) {
+  let changed = false;
+  for (const stack of v.friendStacks || []) {
+    if (stack.expanded) { stack.expanded = false; changed = true; }
+  }
+  if (changed) syncFriendStacks(v);
+  return changed;
 }
 
 function mountStrip(v, showNudge = false) {
@@ -287,7 +426,15 @@ function pickFriend(x, y) {
       if (d < bestD) { best = i; bestD = d; }
     }
   });
-  if (best < 0) return false;
+  if (best < 0) return foldExpandedStacks(v);
+  const stack = (v.friendStacks || []).find((candidate) => candidate.pins.includes(pinPool[best]));
+  if (stack) {
+    // A collapsed stack opens from either visible disc; a hit inside its fan
+    // closes it again.  Tapping elsewhere follows the same dismiss path.
+    stack.expanded = !stack.expanded;
+    syncFriendStacks(v);
+    return true;
+  }
   showPopover(v, best);
   return true;
 }
@@ -326,17 +473,14 @@ function placeMedallion(pin, label) {
 function updateFriends(dt, scale) {
   const now = performance.now();
   const label = distanceLabelBox();
+  if (view?.friendStacks?.length) syncFriendStacks(view);
   for (const pin of [...pinPool, firstPin]) {
     if (!pin || pin.state === 'idle') continue;
     if (pin.glowUntil && now > pin.glowUntil) setGlow(pin, false);
     pin.update(dt, state.elapsed, scale * FRIEND_PIN_SCALE * (pin.glowUntil ? 1.25 : 1));
     if (pin.state === 'idle') continue;
-    if (pin === firstPin) pin.badge.scale.multiplyScalar(FRIEND_BADGE_SCALE / FRIEND_PIN_SCALE);
-    else {
-      pin.badge.scale.setScalar(MEDALLION);
-      pin.badge.position.x = MEDALLION_X;
-      if (label) placeMedallion(pin, label);
-    }
+    // The medallion is the friend pin, centred on its point. Collision
+    // resolution in Pin supplies any required displacement and leader.
     // badge sprites ignore depth, so fade them out as their pin rounds the limb
     _up.set(0, 1, 0).applyQuaternion(pin.root.quaternion);
     pin.badge.material.opacity *= clamp((reviewFacing(_up) + 0.02) / 0.12, 0, 1);
@@ -345,13 +489,21 @@ function updateFriends(dt, scale) {
 
 // ---------------------------------------------------------------------------
 // The reveal: called from revealGuess for every Daily round. settle() is run
-// from the earn toast's whenPostcardDone hook; pins never drop before it, nor
-// before the reveal sheet is up.
+// from the earn toast's whenPostcardDone hook. The medallions fade in on the
+// friends beat of the reveal beat clock (a restored round has no beat to wait
+// for); settle (postcard out, sheet up) runs the camera step and the strip.
 // ---------------------------------------------------------------------------
 export function beginFriendReveal({ date, slot, answer, guess, restoring }) {
   clearFriends();
-  const v = { mode: 'reveal', date, slot, locationId: state.daily.ids[slot], answer, localGuess: guess, startedAt: performance.now(), data: null, settled: false };
+  const v = { mode: 'reveal', date, slot, locationId: state.daily.ids[slot], answer, localGuess: guess, startedAt: performance.now(), data: null, beat: Boolean(restoring), settled: false };
   view = v;
+  if (!restoring) {
+    whenRevealBeat('friends', () => {
+      if (v !== view) return;
+      v.beat = true;
+      render(v);
+    });
+  }
   loadFriendsInfo();
   if (!adopt(v) && restoring) {
     fetchFriendPins(date).then(() => {
@@ -369,7 +521,11 @@ function settleReveal(v) {
       return;
     }
     v.settled = true;
+    // Safety net: if no beat clock ever ran, the sheet being up releases them.
+    if (!v.beat) v.beat = true;
+    const before = v.key;
     render(v);
+    if (v.key === before) settleFriends(v); // already dropped on the beat
   };
   ready();
 }
@@ -413,7 +569,7 @@ export function enterFriendReview(date, openSlot = -1) {
 
 export function showFriendRecap(slot, date = state.daily.date) {
   clearFriends();
-  const v = { mode: 'recap', date, slot, locationId: state.daily.ids[slot], answer: state.selected[slot], data: null, settled: true };
+  const v = { mode: 'recap', date, slot, locationId: state.daily.ids[slot], answer: state.selected[slot], data: null, beat: true, settled: true };
   view = v;
   if (adopt(v)) render(v);
 }

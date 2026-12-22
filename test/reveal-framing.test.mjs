@@ -414,6 +414,37 @@ test('solveAnswerCenteredRevealFraming centres the answer and fits every guess, 
   assert.equal(checked, 20); // 2 cases * 5 pitches * 2 yaws
 });
 
+test('Huddersfield cluster framing keeps the answer, own seal, and friend seal fully inside the 390px viewport', () => {
+  // Answer at Huddersfield; the own guess is about 2 km east and the friend
+  // about 1 km west. These are the real three-member cluster geometry from
+  // the presentation brief, exercised through the answer-centred solver used
+  // by the late-friend reveal reframe and the recap friends-on frame.
+  const answer = latLngToVec3(53.6458, -1.7850);
+  const own = latLngToVec3(53.6458, -1.7550);
+  const friend = latLngToVec3(53.6458, -1.8000);
+  const result = solveAnswerCenteredRevealFraming({
+    answer, guesses: [own, friend], safeTop: PHONE.safeTop, safeBottom: PHONE.safeBottom,
+    viewW: PHONE.viewW, viewH: PHONE.viewH, fov: FOV, deg: DEG,
+    pitchLimit: PITCH_LIMIT, sceneMinDist: SCENE_MIN_DIST, currentYaw: 0, currentPitch: 0,
+  });
+  assert.ok(result.allFit, 'Huddersfield cluster should fit without falling back to the maximum distance');
+
+  // 34pt own S gives a 39.1pt answer badge and 27.2pt friend disc. The
+  // answer ring is 1.6S = 54.4pt across. Four extra pixels is the requested
+  // small viewport margin; the solver clearance box is deliberately larger.
+  const members = [
+    ['answer (ring)', answer, 54.4 / 2],
+    ['own seal', own, 34 / 2],
+    ['friend seal', friend, 27.2 / 2],
+  ];
+  for (const [name, point, radius] of members) {
+    const p = projectUnderView(point, result.yaw, result.pitch, result.dist, PHONE.viewW, PHONE.viewH, FOV, DEG);
+    assert.ok(p.facing, `${name} is behind the limb`);
+    assert.ok(p.x - radius >= 4 && p.x + radius <= PHONE.viewW - 4, `${name} crosses a horizontal viewport edge: ${JSON.stringify(p)}`);
+    assert.ok(p.y - radius >= 4 && p.y + radius <= PHONE.viewH - 4, `${name} crosses a vertical viewport edge: ${JSON.stringify(p)}`);
+  }
+});
+
 test('solveAnswerCenteredRevealFraming is minimal: the sampled distance just below the chosen one cannot fit every guess', () => {
   for (const [name, { answer, guesses }] of Object.entries(ANSWER_CENTERED_CASES)) {
     const result = solveAnswerCenteredRevealFraming({

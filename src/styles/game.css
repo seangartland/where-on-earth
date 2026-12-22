@@ -2071,12 +2071,12 @@ body.game-review #hud { opacity: 0; }
 .friend-board-row .ft-km { margin-left: auto; color: rgba(var(--rgb-muted),.75); font-size: var(--fs-small); font-weight: 650; }
 .friend-board-row .ft-score { color: var(--gold); font-weight: 800; min-width: 44px; text-align: right; }
 .friends-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.friends-strip .review-pill { min-height: 34px; padding: 0 12px; font-size: var(--fs-small); font-weight: 650; color: rgba(var(--rgb-muted),.85); }
+.friends-strip .review-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; font-size: var(--fs-small); font-weight: 650; color: rgba(var(--rgb-muted),.85); }
 .friends-strip .review-pill b { color: #f3e7d3; font-weight: 800; }
 /* Pin mode chips carry the player's seal colour, the same ink their Sketch
    line uses, so one friend is one colour in both modes. */
 .friends-strip .friend-chip.has-seal { border-color: color-mix(in srgb, var(--ink) 60%, transparent); }
-.friend-chip-seal { display: grid; flex: none; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--ink, #f3e7d3); color: var(--seal-text, #231a05); font-size: 10px; font-weight: 800; box-shadow: 0 0 0 2px rgba(5,12,29,.5); }
+.friend-chip-seal { display: grid; flex: none; place-items: center; align-self: center; width: 18px; height: 18px; border-radius: 50%; background: var(--ink, #f3e7d3); color: var(--seal-text, #231a05); font-size: 10px; font-weight: 800; line-height: 1; box-shadow: 0 0 0 2px rgba(5,12,29,.5); }
 .friends-empty, .friends-note { margin: 0; color: rgba(var(--rgb-muted),.55); font-size: var(--fs-small); }
 .friends-note { margin-bottom: 6px; color: rgba(var(--rgb-gold),.8); }
 .friend-nudge { display: block; min-width: 0; margin-top: 6px; color: rgba(var(--rgb-muted),.55); font-size: var(--fs-small); line-height: 1.4; }

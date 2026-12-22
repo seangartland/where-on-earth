@@ -299,7 +299,6 @@ export function initSurvival(main) {
   const { gameEls } = host;
   gameEls.survivalEntry.addEventListener('click', enterSurvival);
   globalThis.document?.getElementById('survival-styles-entry')?.addEventListener('click', () => setHubView('styles'));
-  globalThis.document?.getElementById('satmap-trial-entry')?.addEventListener('click', () => { window.location.href = '/satmap-trial.html?sat=satmap-test-20261221'; });
   globalThis.document?.getElementById('survival-styles-back')?.addEventListener('click', () => setHubView('main'));
   gameEls.survivalAgain.addEventListener('click', () => {
     if (runResultsMode === 'blackout') host.startBorders(host.borders.scope);

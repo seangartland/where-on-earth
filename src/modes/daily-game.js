@@ -611,9 +611,8 @@ export function updateReview(dt, scale) {
         pin.core.material.opacity *= limbFade;
         continue;
       }
+      // badge sprites ignore depth, so fade them out as their pin rounds the limb
       if (pin.badge) {
-        pin.badge.scale.multiplyScalar(1 / REVIEW_PIN_SCALE); // smaller pins, but badges stay readable
-        // badge sprites ignore depth, so fade them out as their pin rounds the limb
         _rv.set(0, 1, 0).applyQuaternion(pin.root.quaternion);
         pin.badge.material.opacity *= clamp((reviewFacing(_rv) + 0.02) / 0.12, 0, 1);
       }
