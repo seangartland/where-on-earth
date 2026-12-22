@@ -24,6 +24,7 @@ import { IDENTITY_CATALOG, identityCardHtml, mountIdentityCard, statGridHtml, ti
 import { openCustomizer } from '../account/customize.js';
 import { refreshFriendsPage, renderFriendsPage } from '../social/friends-page.js';
 import { extentPostcardFor } from './extent-postcards.js';
+import { faceLine, tierRows } from './postcard-stats-view.mjs';
 import { placeBestLine } from '../game/place-best.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { achievementBadgeSvg, achievementModalViewModel, isSecretHidden } from './achievement-badges.mjs';
@@ -259,6 +260,13 @@ function passportSlot(entry) {
     showFlagInName: false,
     extentCard,
   });
+  const statLine = entry.earned ? faceLine(cachedOwnProfile()?.postcardStats?.[entry.item.id], entry.earnedAt) : null;
+  if (statLine) {
+    const stat = document.createElement('p');
+    stat.className = 'pp-slot-stat';
+    stat.textContent = statLine;
+    li.append(stat);
+  }
   li.tabIndex = 0;
   li.setAttribute('role', 'button');
   li.setAttribute('aria-haspopup', 'dialog');
@@ -1276,6 +1284,15 @@ function fillPostcard(entry) {
   } else {
     ppdEls.stats.append(Object.assign(document.createElement('span'), { className: 'ppd-uncollected', textContent: 'Not yet collected' }));
   }
+  const rows = entry.earned ? tierRows(cachedOwnProfile()?.postcardStats?.[item.id]) : null;
+  ppdEls.community.replaceChildren();
+  ppdEls.community.hidden = !rows;
+  rows?.forEach(([label, percent]) => {
+    const row = document.createElement('div');
+    row.className = 'ppd-history-row';
+    row.append(Object.assign(document.createElement('span'), { textContent: label }), Object.assign(document.createElement('strong'), { textContent: percent }));
+    ppdEls.community.append(row);
+  });
   ppdEls.hint.hidden = earn !== 'seen';
   ppdEls.hint.textContent = 'Land within 150 km to earn this postcard in colour.';
   // Only a postcard with a known closest guess has a distance to brag about.
@@ -1850,6 +1867,7 @@ export function initPassport(main) {
                 <div class="pc-addr-rule"></div>
               </div>
               <div class="ppd-history" data-ppd="history" aria-label="Visit history"></div>
+              <div class="ppd-history ppd-community" data-ppd="community" aria-label="Players who earned this postcard, by tier" hidden></div>
             </div>
             <div class="ppd-stats" data-ppd="stats"></div>
           </div>

@@ -1717,6 +1717,9 @@ body.game-stats #hud { opacity: 0; }
 .pp-slot-score { position: absolute; z-index: 2; top: 5px; right: 5px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 3px 6px; border: 1px solid transparent; border-radius: 999px; background: rgba(8,14,32,.82); color: #e6f0ff; font-size: 9px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
 .pp-slot-score[data-tier="bullseye"] { border: 1.5px solid var(--gold); background: rgba(8,14,32,.88); color: var(--gold); }
 .pp-slot-score[data-tier="pinpoint"] { background: #e9b23c; color: #2b1d00; }
+.pp-slot-stat { margin: 1px 1px 0; overflow: hidden; color: #8992a8; font-size: 8px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.pp-dex .pp-slot-stat { margin: 1px 7px 0; color: rgba(var(--postcard-edge-rgb),.85); }
+.ppd-community { margin-top: 0; padding-top: 0; }
 .pp-slot-name { margin: 4px 1px 0; overflow: hidden; color: #eef2ff; font-size: 8.5px; font-weight: 750; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .pp-slot[data-earn="seen"] .pp-slot-photo img { filter: grayscale(1) contrast(.92) brightness(.82); }
 .pp-slot[data-earn="seen"] .pp-slot-name { color: #8992a8; }
