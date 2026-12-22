@@ -1,4 +1,4 @@
-import { dailyManifest } from './daily.js';
+import { canonicalPinIds, dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
 import { DEFAULT_SEAL, identitySeal, levelForXp, normalizeBannerId, normalizeOutlineId, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
 import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, sketchBestStatement, stripSketchPoints } from './place-bests.js';
@@ -349,6 +349,19 @@ export async function getCanonicalDrawTargets(request, env) {
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
   try { return json({ date, targetIds: await canonicalDrawTargets(env, date) }); }
   catch { return json({ code: 'DRAW_UNAVAILABLE' }, 503); }
+}
+
+// Public like the Sketch route: five location ids are not account data, and guests
+// must play the same day. Answer coordinates never leave the worker. A past date
+// with no stored row answers 404 (it is never dealt retroactively).
+export async function getCanonicalPinTargets(request, env) {
+  const date = new URL(request.url).searchParams.get('date');
+  if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
+  try {
+    const locationIds = await canonicalPinIds(env, date);
+    if (!locationIds) return json({ code: 'PIN_DAY_NOT_DEALT' }, 404);
+    return json({ date, locationIds });
+  } catch { return json({ code: 'PIN_UNAVAILABLE' }, 503); }
 }
 
 function normalizeDrawRound(value) {

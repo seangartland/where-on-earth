@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { handleFriends, inviteLandingPage } from '../src/friends.js';
-import { manifestIds } from '../src/daily.js';
+import { dailyManifest } from '../src/daily.js';
 
 const canonicalLocations = JSON.parse(readFileSync(new URL('../data/daily-locations.json', import.meta.url), 'utf8')).locations
   .map((location) => ({ location_id: location.locationId, country: location.country }));
@@ -55,7 +55,7 @@ const auth = {
 
 async function fixture(t) {
   const DB = new LocalD1();
-  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql','0015_top_friends.sql']) {
+  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql','0015_top_friends.sql','0017_daily_pin_canonical_days.sql']) {
     await DB.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   }
   return { DB };
@@ -113,7 +113,7 @@ function dateOffset(days) {
 }
 
 async function completeDaily(env, id, date) {
-  const ids = manifestIds(date, canonicalLocations);
+  const ids = (await dailyManifest(env, date)).map((entry) => entry.location_id);
   let final;
   for (let slot = 0; slot < 5; slot += 1) {
     final = await post(env, id, '/v1/daily/guesses', {
@@ -586,7 +586,7 @@ test('canonical rounds ignore client totals and complete once five manifest slot
   const env = await fixture(t);
   await addUser(env, 'a');
   const date = dateOffset(0);
-  const ids = manifestIds(date, canonicalLocations);
+  const ids = (await dailyManifest(env, date)).map((entry) => entry.location_id);
   let final;
   for (let slot = 0; slot < 5; slot += 1) {
     const result = await post(env, 'a', '/v1/daily/guesses', {

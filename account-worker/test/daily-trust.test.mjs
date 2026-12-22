@@ -3,28 +3,11 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { deriveDailyAggregate, consecutiveUtcStreak } from '../src/daily-aggregates.js';
-import { manifestIds } from '../src/daily.js';
 import { isBullseye, isPostcard, scoreForDistance } from '../src/daily-score.js';
 import { xpForCompletion } from '../src/progression.js';
-import { dailyIds, resolvePinnedIds } from '../../src/daily.js';
 
 globalThis.location = { search: '' };
 const { scoreGuess } = await import('../../src/game/scoring.js');
-
-const locations = JSON.parse(readFileSync(new URL('../../assets/locations.json', import.meta.url), 'utf8'));
-const pins = JSON.parse(readFileSync(new URL('../../assets/daily-pins.json', import.meta.url), 'utf8')).pins;
-const workerLocations = JSON.parse(readFileSync(new URL('../data/daily-locations.json', import.meta.url), 'utf8')).locations
-  .map((location) => ({ location_id: location.locationId, country: location.country }));
-const dateAt = (offset) => new Date(Date.UTC(2026, 9, 1 + offset)).toISOString().slice(0, 10);
-
-test('worker manifest picks match the client selector for 60 UTC dates, including pins', () => {
-  for (let day = 0; day < 60; day += 1) {
-    const date = dateAt(day);
-    const pinned = pins[date];
-    const client = pinned ? resolvePinnedIds(date, pinned, locations) : dailyIds(date, locations);
-    assert.deepEqual(manifestIds(date, workerLocations), client, date);
-  }
-});
 
 test('server score curve matches client scoring and the distance-only, inclusive bullseye/postcard boundaries', () => {
   for (const distance of [0, 24.999, 25, 149.999, 150, 112, 301, 3500, 20000]) {

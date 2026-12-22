@@ -16,18 +16,8 @@ if [ -n "$IGNORED_RUNTIME" ]; then
   exit 1
 fi
 
-# Daily pins: record what production serves for every in-play date (plus the
-# next), backfill any unpinned date from the earliest existing pin up to that
-# window, and substitute dropped locations, then commit assets/daily-pins.json.
-# Must run before the copy below so the committed pins ship. Fails closed if
-# production cannot be read. See docs/daily-mechanism-rec-opus.md.
-if [ "${DEPLOY_DRY_RUN:-}" != "1" ]; then
-  echo "Pinning in-play daily games from production..."
-  if ! node "$SCRIPT_DIR/scripts/pin-daily.mjs"; then
-    echo "❌ Daily pin step failed; deploy aborted (today's game could change)."
-    exit 1
-  fi
-fi
+# Pin's Daily is dealt once by the account worker (daily_pin_canonical_days) and the
+# client reads the dealt day, so there is no pin-recording step here any more.
 
 echo "Building deploy directory..."
 rm -rf "$DEPLOY_DIR"

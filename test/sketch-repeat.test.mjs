@@ -1,20 +1,22 @@
-// BRIEF-SKETCH-REPEAT.md: a pool change (the 2026-12-07 empire quarantine)
-// and a skipped day let two players deal different Sketch picks for the same
-// date, repeating a target one of them was served the day before. Dealing
-// now merges the worker's shared served history with local history, and the
+// BRIEF-SKETCH-REPEAT.md, restated for set-in-stone Sketch: a pool change (the
+// 2026-12-07 empire quarantine) and a skipped day used to let two players deal
+// different Sketch picks for the same date. Now the worker deals each date once
+// (account-worker getCanonicalDrawTargets), every client reads that row, and the
 // friend chips refuse to pair a friend's drawing with a different target.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
 
 globalThis.location ??= new URL('https://where-on.earth/');
-const { dailyDrawIds, sketchServedIds, fetchSharedServedIds, DRAW_SEED_VERSION } = await import('../src/modes/daily-draw.js');
+const { fetchCanonicalDrawIds, openDailySketch } = await import('../src/modes/daily-draw.js');
 const { drawFriendRows, friendRoundMatchesTarget, mountDrawFriendChips } = await import('../src/modes/daily-draw-friends.js');
+const { getCanonicalDrawTargets } = await import('../account-worker/src/friends.js');
 
+const POOL_URL = 'https://pool.test/draw-targets.json';
 const pool = Array.from({ length: 220 }, (_, index) => ({ id: `country:${index}`, source: 'country', eligible: true }))
   .concat(Array.from({ length: 60 }, (_, index) => ({ id: `state:US-${index}`, source: 'state', eligible: true })));
-// A 34-target quarantine, like 2026-12-07's, that shifts the replayed history.
-const quarantined = new Set(Array.from({ length: 34 }, (_, index) => `country:${index * 6}`));
-const shrunk = pool.filter((target) => !quarantined.has(target.id));
+const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 function storageWith(sessions) {
   return {
@@ -24,68 +26,92 @@ function storageWith(sessions) {
   };
 }
 
-test('two clients deal identical Sketch picks after a pool change when one skipped yesterday', async () => {
-  const yesterday = '2026-11-07';
-  const today = '2026-11-08';
-  // Yesterday was dealt from the pre-quarantine pool and actually served.
-  const served = dailyDrawIds(yesterday, pool);
-  const shared = async () => served; // the worker's union across accounts
-  const clientA = storageWith({ [yesterday]: { date: yesterday, targetIds: served, startedAt: Date.now(), rounds: [] } });
-  const clientB = storageWith({});
+class Statement {
+  constructor(database, sql, values = []) { this.database = database; this.sql = sql; this.values = values; }
+  bind(...values) { return new Statement(this.database, this.sql, values); }
+  first() { return this.database.prepare(this.sql).get(...this.values) || null; }
+  all() { return { results: this.database.prepare(this.sql).all(...this.values) }; }
+  run() { const result = this.database.prepare(this.sql).run(...this.values); return { meta: { changes: Number(result.changes) } }; }
+}
 
-  // The incident: client B, local-only (the unfixed path), repeats a target
-  // it never saw but everyone else was served yesterday; client A does not.
-  globalThis.localStorage = clientB;
-  const unfixedB = dailyDrawIds(today, shrunk, DRAW_SEED_VERSION, await sketchServedIds(today, async () => []));
-  globalThis.localStorage = clientA;
-  const unfixedA = dailyDrawIds(today, shrunk, DRAW_SEED_VERSION, await sketchServedIds(today, async () => []));
-  const repeated = unfixedB.filter((id) => served.includes(id));
-  assert.ok(repeated.length > 0, 'precondition: the local-only path repeats a served target for client B');
-  assert.notDeepEqual(unfixedA, unfixedB, 'precondition: the local-only path diverges');
-
-  globalThis.localStorage = clientA;
-  const picksA = dailyDrawIds(today, shrunk, DRAW_SEED_VERSION, await sketchServedIds(today, shared));
-  globalThis.localStorage = clientB;
-  const picksB = dailyDrawIds(today, shrunk, DRAW_SEED_VERSION, await sketchServedIds(today, shared));
-  assert.deepEqual(picksA, picksB);
-  for (const id of repeated) assert.equal(picksB.includes(id), false, `${id} repeated for client B`);
-  for (const id of served) assert.equal(picksA.includes(id), false, `${id} repeated for client A`);
-});
-
-test('after the pool loses entries, the next day still excludes every actually-served target', async () => {
-  globalThis.localStorage = storageWith({});
-  const dates = ['2026-11-14', '2026-11-15', '2026-11-16'];
-  const servedByDay = dates.map((date) => dailyDrawIds(date, pool)); // dealt before the quarantine
-  const served = servedByDay.flat();
-  const next = '2026-11-17';
-  // Replaying with today's pool alone forgets one of those served targets.
-  assert.ok(dailyDrawIds(next, shrunk).some((id) => served.includes(id)), 'precondition: the replay alone repeats');
-  const picks = dailyDrawIds(next, shrunk, DRAW_SEED_VERSION, await sketchServedIds(next, async () => served));
-  assert.equal(picks.length, 5);
-  for (const id of served) assert.equal(picks.includes(id), false, `${id} repeated on ${next}`);
-});
-
-test('a failed shared-history fetch falls back to the local served set instead of blocking', async () => {
-  const yesterday = '2026-11-07';
-  const local = ['country:1', 'country:2', 'country:3', 'country:4', 'state:US-5'];
-  globalThis.localStorage = storageWith({ [yesterday]: { date: yesterday, targetIds: local, startedAt: Date.now() } });
-  assert.deepEqual(await sketchServedIds('2026-11-08', async () => { throw new Error('offline'); }), local);
-});
-
-test('shared served history is fetched once per date with the client local date', async () => {
+// The real worker route over an in-memory D1, reached through the client's own fetch.
+function workerWith(targets) {
+  const database = new DatabaseSync(':memory:');
+  database.exec(readFileSync(new URL('../account-worker/migrations/0014_daily_draw_canonical_days.sql', import.meta.url), 'utf8'));
+  const DB = { prepare: (sql) => new Statement(database, sql) };
   const requests = [];
+  const state = { poolUp: true };
+  globalThis.fetch = async (url, init = {}) => {
+    const parsed = new URL(url);
+    requests.push({ path: parsed.pathname + parsed.search, headers: init.headers || {} });
+    if (url === POOL_URL) {
+      if (!state.poolUp) throw new Error('pool is down');
+      return new Response(JSON.stringify({ targets }));
+    }
+    if (parsed.pathname === '/v1/daily/draw/canonical') return getCanonicalDrawTargets(new Request(url, init), { DB, DRAW_TARGETS_URL: POOL_URL });
+    throw new Error(`unexpected request ${url}`);
+  };
+  const seed = (date, ids) => database.prepare('INSERT INTO daily_draw_canonical_days (local_date, target_ids, created_at) VALUES (?, ?, 1)').run(date, JSON.stringify(ids));
+  const rows = () => database.prepare('SELECT local_date, target_ids FROM daily_draw_canonical_days ORDER BY local_date').all();
+  return { seed, rows, requests, breakPool: () => { state.poolUp = false; } };
+}
+
+test('two clients read identical Sketch picks even when one skipped yesterday', async () => {
+  const worker = workerWith(pool);
+  const served = ['country:1', 'country:2', 'country:3', 'country:4', 'state:US-5'];
+  worker.seed('2026-01-01', served); // an earlier day's actually served deal
+  const clientA = storageWith({ '2026-01-01': { date: '2026-01-01', targetIds: served, startedAt: Date.now(), rounds: [] } });
+  const clientB = storageWith({}); // never opened it
+  globalThis.localStorage = clientA;
+  const picksA = await fetchCanonicalDrawIds(todayUtc());
+  globalThis.localStorage = clientB;
+  const picksB = await fetchCanonicalDrawIds(todayUtc());
+  assert.deepEqual(picksA, picksB);
+  assert.equal(picksA.length, 5);
+  for (const id of served) assert.equal(picksB.includes(id), false, `${id} repeated for client B`);
+  assert.equal(worker.rows().filter((row) => row.local_date === todayUtc()).length, 1, 'dealt once');
+});
+
+test('a new deal excludes every actually-served target from the earlier stored days', async () => {
+  const worker = workerWith(pool);
+  const served = [['country:0', 'country:1', 'country:2', 'country:3', 'state:US-1'],
+    ['country:6', 'country:7', 'country:8', 'country:9', 'state:US-2'],
+    ['country:12', 'country:13', 'country:14', 'country:15', 'state:US-3']];
+  served.forEach((ids, index) => worker.seed(`2026-01-0${index + 1}`, ids));
+  globalThis.localStorage = storageWith({});
+  const picks = await fetchCanonicalDrawIds(todayUtc());
+  assert.equal(picks.length, 5);
+  for (const id of served.flat()) assert.equal(picks.includes(id), false, `${id} repeated`);
+});
+
+test('a dealt Sketch day is read from its stored row, with no pool needed', async () => {
+  const worker = workerWith(pool);
+  globalThis.localStorage = storageWith({});
+  const first = await fetchCanonicalDrawIds(todayUtc());
+  worker.breakPool();
+  assert.deepEqual(await fetchCanonicalDrawIds(todayUtc()), first);
+  assert.equal(worker.rows().length, 1);
+});
+
+test('an unreachable canonical route fails opening: no local deal, nothing stored', async () => {
+  globalThis.localStorage = storageWith({});
+  const before = globalThis.localStorage.value;
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  await assert.rejects(openDailySketch({ date: todayUtc(), targets: pool }));
+  assert.equal(globalThis.localStorage.value, before, 'no session was created without the dealt row');
+});
+
+test('the canonical route is public and read once per call, with the client local date', async () => {
+  const worker = workerWith(pool);
   globalThis.localStorage = {
     getItem: (key) => key === 'where-on-earth-account-v1' ? JSON.stringify({ sessionToken: 'tok', expiresAt: Date.now() + 60_000 }) : null,
     setItem() {},
   };
-  globalThis.fetch = async (url) => {
-    requests.push(url);
-    return { ok: true, status: 200, json: async () => ({ date: '2026-12-08', targetIds: ['extent:orinoco-delta'] }) };
-  };
-  assert.deepEqual(await fetchSharedServedIds('2026-12-08'), ['extent:orinoco-delta']);
-  assert.deepEqual(await fetchSharedServedIds('2026-12-08'), ['extent:orinoco-delta']);
-  assert.equal(requests.length, 1);
-  assert.match(requests[0], /\/v1\/daily\/draw\/recent-served\?date=2026-12-08$/);
+  await fetchCanonicalDrawIds(todayUtc());
+  const canonical = worker.requests.filter((request) => request.path.startsWith('/v1/daily/draw/canonical'));
+  assert.equal(canonical.length, 1);
+  assert.equal(canonical[0].path, `/v1/daily/draw/canonical?date=${todayUtc()}`);
+  assert.equal(JSON.stringify(canonical[0].headers).includes('authorization'), false);
 });
 
 test('a friend round drawn against a different target is not comparable', () => {

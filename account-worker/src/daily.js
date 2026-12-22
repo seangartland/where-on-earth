@@ -1,260 +1,6 @@
-// This module intentionally mirrors src/daily.js. Its pool comes from D1 so answer
-// coordinates and scoring metadata never leave the worker.
-const PINNED_IDS = {
-  "2026-10-12": [
-    "hamburg-germany",
-    "san-salvador-sv",
-    "port-harcourt-ng",
-    "st-johns-antigua-and-barbuda",
-    "salta-ar"
-  ],
-  "2026-10-13": [
-    "chicago",
-    "nassau-bahamas",
-    "carcassonne-cite",
-    "lanzhou-cn",
-    "kirkenes-norway"
-  ],
-  "2026-10-14": [
-    "paris-france",
-    "tallinn-estonia",
-    "cartagena",
-    "nashik-in",
-    "khiva-uzbekistan"
-  ],
-  "2026-10-15": [
-    "rio-de-janeiro-brazil",
-    "st-johns-canada",
-    "monterrey-mexico",
-    "bukhara-uzbekistan",
-    "oymyakon-russia"
-  ],
-  "2026-10-16": [
-    "reykjavik-iceland",
-    "panama-city",
-    "toulouse-france",
-    "oaxaca-mexico",
-    "funafuti-tuvalu"
-  ],
-  "2026-10-17": [
-    "the-hague-nl",
-    "havana",
-    "cartagena",
-    "vientiane",
-    "honningsvag-norway"
-  ],
-  "2026-10-18": [
-    "tokyo-japan",
-    "boise-usa",
-    "enugu-ng",
-    "ciudad-juarez-mx",
-    "krasnoyarsk-ru"
-  ],
-  "2026-10-19": [
-    "boston-usa",
-    "da-nang-vn",
-    "nanjing-cn",
-    "darjeeling-in",
-    "nampula-mz"
-  ],
-  "2026-10-20": [
-    "st-louis-usa",
-    "da-nang-vn",
-    "gyeongju-kr",
-    "guilin-cn",
-    "victoria-seychelles"
-  ],
-  "2026-10-21": [
-    "brussels-belgium",
-    "riyadh",
-    "fez-morocco",
-    "thimphu-bhutan",
-    "salta-ar"
-  ],
-  "2026-10-22": [
-    "vatican-city",
-    "karachi-pakistan",
-    "brisbane-australia",
-    "paraty-historic-center",
-    "miri-my"
-  ],
-  "2026-10-23": [
-    "edinburgh-scotland",
-    "southampton-england",
-    "quezon-city-ph",
-    "hamilton-ca",
-    "mexico-city-mexico"
-  ],
-  "2026-10-24": [
-    "vienna-austria",
-    "johannesburg-south-africa",
-    "calgary-canada",
-    "thiruvananthapuram-in",
-    "orlando"
-  ],
-  "2026-10-25": [
-    "washington-dc-usa",
-    "guayaquil-ec",
-    "ibb",
-    "suzhou-cn",
-    "kolwezi-cd"
-  ],
-  "2026-10-26": [
-    "frankfurt-am-main-de",
-    "asuncion-py",
-    "basrah-iq",
-    "alberobello-trulli",
-    "bhuj"
-  ],
-  "2026-10-27": [
-    "cebu-city",
-    "jerash-jordan",
-    "khabarovsk-ru",
-    "innsbruck-austria",
-    "arequipa-pe"
-  ],
-  "2026-10-28": [
-    "cologne-de",
-    "cusco-peru",
-    "auckland-new-zealand",
-    "adelaide-australia",
-    "athens-greece"
-  ],
-  "2026-10-29": [
-    "cotonou-bj",
-    "savannah",
-    "tianjin-cn",
-    "joao-pessoa-br",
-    "nantes-fr"
-  ],
-  "2026-10-30": [
-    "luoyang-cn",
-    "brasilia-br",
-    "sharjah-ae",
-    "samarinda",
-    "la-paz-bolivia"
-  ],
-  "2026-10-31": [
-    "thessaloniki-gr",
-    "bucaramanga-co",
-    "erbil-iq",
-    "enugu-ng",
-    "dnipro-ua"
-  ],
-  "2026-11-01": [
-    "sao-paulo-br",
-    "guayaquil-ec",
-    "kunming-cn",
-    "hiroshima-japan",
-    "ephesus"
-  ],
-  "2026-11-02": [
-    "gqeberha-za",
-    "valencia-es",
-    "dongshi",
-    "diyarbakr-tr",
-    "kuwait-city-kuwait"
-  ],
-  "2026-11-03": [
-    "kota-kinabalu-my",
-    "brisbane-australia",
-    "port-vila-vanuatu",
-    "dili-timor-leste",
-    "limassol-cy"
-  ],
-  "2026-11-04": [
-    "hargeysa",
-    "providence-usa",
-    "thimphu-bhutan",
-    "udaipur-india",
-    "cordoba-ar"
-  ],
-  "2026-11-05": [
-    "kuala-lumpur-malaysia",
-    "florianopolis-br",
-    "piura-pe",
-    "ostersund",
-    "aberdeen-scotland"
-  ],
-  "2026-11-06": [
-    "belo-horizonte-br",
-    "baltimore",
-    "st-johns-antigua-and-barbuda",
-    "quebec-city-canada",
-    "denpasar-indonesia"
-  ],
-  "2026-11-07": [
-    "bilbao-spain",
-    "merida-mx",
-    "lagos",
-    "istanbul",
-    "olympia-greece"
-  ],
-  "2026-11-08": [
-    "kharkiv-ua",
-    "boston-usa",
-    "basseterre-st-kitts-and-nevis",
-    "guayaquil-ec",
-    "bari-it"
-  ],
-  "2026-11-09": [
-    "delhi",
-    "cusco-peru",
-    "bishkek-kyrgyzstan",
-    "grand-rapids-usa",
-    "matera-sassi"
-  ],
-  "2026-11-10": [
-    "miami-usa",
-    "antananarivo",
-    "hermosillo-mx",
-    "joao-pessoa-br",
-    "guatemala-city-gt"
-  ],
-  "2026-11-11": [
-    "guanajuato-mx",
-    "brussels-belgium",
-    "rimini",
-    "daejeon-kr",
-    "port-arthur"
-  ],
-  "2026-11-12": [
-    "bukavu-cd",
-    "bruges-belgium",
-    "dnipro-ua",
-    "bandar-seri-begawan-brunei",
-    "capri-it"
-  ],
-  "2026-11-13": [
-    "niigata",
-    "the-hague-nl",
-    "agra-in",
-    "alexandria-egypt",
-    "memphis-us"
-  ],
-  "2026-11-14": [
-    "mosul-iq",
-    "brampton-ca",
-    "bandung-id",
-    "kyiv-ukraine",
-    "tunis-tunisia"
-  ],
-  "2026-11-15": [
-    "guadalajara-mexico",
-    "pristina-xk",
-    "maracaibo-ve",
-    "dresden-germany",
-    "palma-de-mallorca"
-  ],
-  "2026-11-16": [
-    "kingstown-st-vincent-and-grenadines",
-    "jacksonville",
-    "da-nang-vn",
-    "troy",
-    "xian-china"
-  ]
-};
-
+// The Pin Daily dealer. The server deals each date once into daily_pin_canonical_days
+// and that row is final: pool edits, deploys and code changes never touch it. The
+// pool comes from D1 so answer coordinates and scoring metadata never leave the worker.
 function hashSeed(text) {
   let h = 2166136261;
   for (let index = 0; index < text.length; index += 1) {
@@ -326,31 +72,49 @@ function picksForDay(queue, day, recentIds) {
   return result;
 }
 
-export function dailyIds(date, locations) {
-  const day = dayNumber(date);
-  const queue = dailyQueue(locations);
-  if (day < 0) return picksForDay(queue, day, new Set());
-  const history = [];
-  for (let current = 0; current <= day; current += 1) {
-    const recentIds = new Set(history.flat());
-    history.push(picksForDay(queue, current, recentIds));
-    if (history.length > 29) history.shift();
-  }
-  return history.at(-1);
+// Deal one date from the pool, skipping everything the previous 29 canonical days
+// used. Pure: the caller supplies the pool and the recent ids.
+export function dealPinIds(date, locations, recentIds = new Set()) {
+  return picksForDay(dailyQueue(locations), dayNumber(date), recentIds);
 }
 
-export function manifestIds(date, locations) {
-  return PINNED_IDS[date] || dailyIds(date, locations);
+function utcDateAt(ms) {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+async function readPinRow(env, date) {
+  const row = await env.DB.prepare('SELECT location_ids FROM daily_pin_canonical_days WHERE local_date = ?').bind(date).first();
+  return row ? JSON.parse(row.location_ids) : null;
+}
+
+// Deal-or-return. An existing row is returned untouched. A missing row for a date
+// before today (UTC) is NOT dealt: it returns null, so a pool that changed since
+// that date can never retroactively invent a game. Otherwise the date is dealt from
+// the current pool and written with INSERT OR IGNORE, then read back, so two
+// concurrent first reads agree on whichever write landed first.
+export async function canonicalPinIds(env, date, now = Date.now()) {
+  const found = await readPinRow(env, date);
+  if (found) return found;
+  if (date < utcDateAt(now)) return null;
+  const recent = await env.DB.prepare(`SELECT location_ids FROM daily_pin_canonical_days
+    WHERE local_date < ? ORDER BY local_date DESC LIMIT 29`).bind(date).all();
+  const recentIds = new Set((recent.results || []).flatMap((row) => JSON.parse(row.location_ids)));
+  const pool = (await env.DB.prepare('SELECT location_id, country FROM daily_locations ORDER BY pool_index').all()).results || [];
+  const ids = dealPinIds(date, pool, recentIds);
+  if (ids.length !== 5) throw new Error('pin pool cannot deal five locations');
+  await env.DB.prepare(`INSERT OR IGNORE INTO daily_pin_canonical_days
+    (local_date, location_ids, created_at) VALUES (?, ?, ?)`).bind(date, JSON.stringify(ids), now).run();
+  return readPinRow(env, date);
 }
 
 export async function dailyManifest(env, date) {
+  const ids = await canonicalPinIds(env, date);
+  if (!ids) return [];
   const result = await env.DB.prepare('SELECT location_id, answer_lat, answer_lng, country, continent FROM daily_locations ORDER BY pool_index').all();
-  const locations = result.results || [];
-  const byId = new Map(locations.map((item) => [item.location_id, item]));
-  return manifestIds(date, locations).map((id) => {
+  const byId = new Map((result.results || []).map((item) => [item.location_id, item]));
+  return ids.map((id) => {
     const location = byId.get(id);
-    return location && {
-      ...location, lat: location.answer_lat, lng: location.answer_lng,
-    };
+    return location && { ...location, lat: location.answer_lat, lng: location.answer_lng };
   });
 }
+

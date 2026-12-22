@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  dailyDrawIds, dailyDrawTargets, DRAW_SEED_VERSION, sketchShareText,
-  sketchState, fetchSketchSession, openDailySketch, drawRoundPoints, dailyDrawNeedsSync,
+  sketchShareText,
+  sketchState, fetchSketchSession, openDailySketch, fetchCanonicalDrawIds, drawRoundPoints, dailyDrawNeedsSync,
   syncDailySketchOnOpen, resetDailySketchIfRequested, saveLocalSession, readLocalDailyDrawSession,
   normalizeDrawing,
 } from '../src/modes/daily-draw.js';
@@ -23,30 +23,9 @@ const pool = Array.from({ length: 220 }, (_, index) => ({
   eligible: true,
 })));
 
-test('Sketch seeding is deterministic for its date and seed version', () => {
-  assert.deepEqual(dailyDrawIds('2027-04-19', pool, DRAW_SEED_VERSION), dailyDrawIds('2027-04-19', pool, DRAW_SEED_VERSION));
-});
-
-test('Sketch targets do not repeat in a trailing 29-day window', () => {
-  const history = [];
-  for (let day = 0; day < 365; day++) {
-    const ids = dailyDrawIds(dateAt(day), pool);
-    const prior = new Set(history.flat());
-    ids.forEach((id) => assert.equal(prior.has(id), false, `${id} repeated on ${dateAt(day)}`));
-    history.push(ids);
-    if (history.length > 29) history.shift();
-  }
-});
-
-test('Sketch has at most one US state in each session', () => {
-  for (let day = 0; day < 365; day++) {
-    assert.ok(dailyDrawTargets(dateAt(day), pool).filter((target) => target.source === 'state').length <= 1);
-  }
-});
-
 test('Sketch share text follows the Pin headline, date, separator, and 1K convention', () => {
   assert.equal(sketchShareText({ date: '2026-12-06', rounds: [100, 200, 300, 400, 500] }),
-    'I scored 1,500 on\nwww.where-on.earth/sketch ✍️\n\nSunday, December 6\n100 | 200 | 300 | 400 | 500');
+    'I scored 1,500 on\nwww.where-on.earth/sketch ✍️\n\nSunday 6 December\n100 | 200 | 300 | 400 | 500');
   assert.match(sketchShareText({ date: '2026-12-06', rounds: [1000] }), /1K$/);
 });
 
@@ -63,23 +42,17 @@ test('Sketch storage leaves an under-limit stroke unchanged', () => {
   assert.deepEqual(normalizeDrawing(stroke), stroke);
 });
 
-test('Sketch seeding excludes targets actually served in the preceding 29 days', () => {
-  const served = dailyDrawIds('2026-12-05', pool);
-  const picks = dailyDrawIds('2026-12-06', pool, DRAW_SEED_VERSION, served);
-  for (const id of served) assert.equal(picks.includes(id), false);
-});
-
 // The hub's reader (sketchState, fetchSketchSession) shipped on main before
 // Sketch had a session flow; this lane's selection and session code
-// (dailyDrawIds, sketchShareText, openDailySketch) landed separately. Both
+// (fetchCanonicalDrawIds, sketchShareText, openDailySketch) landed separately. Both
 // must come from the one merged module without either side disappearing.
 test('the hub reader and the Sketch session flow coexist in daily-draw.js', () => {
   assert.equal(typeof sketchState, 'function');
   assert.equal(typeof fetchSketchSession, 'function');
   assert.equal(typeof openDailySketch, 'function');
-  assert.equal(typeof dailyDrawIds, 'function');
+  assert.equal(typeof fetchCanonicalDrawIds, 'function');
   assert.deepEqual(sketchState({ rounds: [100, 200], total: 300 }), { kind: 'progress', rounds: 2, total: 300 });
-  assert.deepEqual(sketchState({ completedAt: '2026-12-06', total: 4200 }), { kind: 'complete', rounds: 5, total: 4200 });
+  assert.deepEqual(sketchState({ completedAt: '2026-12-06', rounds: [800, 800, 800, 900, 900].map((total, slot) => ({ slot, total })) }), { kind: 'complete', rounds: 5, total: 4200 });
 });
 
 // Stored rounds carry the raw component scores (0 to 1000 each, the
@@ -105,24 +78,6 @@ test('drawRoundPoints stores raw component scores and the weighted total', () =>
   // A full scoreDrawing result stores its displayed components and total.
   const full = drawRoundPoints({ proximity: 0.5, shape: 0.5, size: 0.5, total: 500, displayed: { location: 501, shape: 499, size: 500 } });
   assert.deepEqual(full, { location: 501, shape: 499, size: 500, total: 500 });
-});
-
-test('a stored session heals when a target leaves the pool, keeping its other slots', async () => {
-  const { healSessionTargetIds } = await import('../src/modes/daily-draw.js');
-  const date = '2026-12-06';
-  const stored = [...dailyDrawIds(date, pool, DRAW_SEED_VERSION)];
-  const shrunk = pool.filter((target) => target.id !== stored[2]);
-  const healed = healSessionTargetIds(stored, shrunk, date);
-  assert.ok(healed);
-  assert.equal(healed.ids.length, 5);
-  assert.deepEqual(healed.replacedSlots, [2]);
-  assert.equal(healed.ids[0], stored[0]);
-  assert.equal(healed.ids[1], stored[1]);
-  assert.equal(healed.ids[3], stored[3]);
-  assert.equal(healed.ids[4], stored[4]);
-  assert.ok(shrunk.some((target) => target.id === healed.ids[2]));
-  assert.equal(new Set(healed.ids).size, 5);
-  assert.equal(healSessionTargetIds(stored, pool, date), null);
 });
 
 test('opening Sketch re-syncs a local session ahead of the server exactly once', async () => {
@@ -153,21 +108,21 @@ test('Sketch device-only state appears while pending and clears after sync', () 
 
 test('saving a stale session keeps the fuller local session for the date', () => {
   globalThis.localStorage = {
-    value: JSON.stringify({ '2026-12-06': { date: '2026-12-06', targetIds: ['a'], rounds: [{ slot: 0, total: 900 }], completedAt: 'done', total: 900 } }),
+    value: JSON.stringify({ '2026-12-06': { date: '2026-12-06', targetIds: ['a'], rounds: [0, 1, 2, 3, 4].map((slot) => ({ slot, total: 900 })), completedAt: 'done', total: 4500 } }),
     getItem() { return this.value; }, setItem(_, value) { this.value = value; },
   };
   saveLocalSession({ date: '2026-12-06', targetIds: ['a'], rounds: [] });
   const stored = JSON.parse(globalThis.localStorage.value)['2026-12-06'];
-  assert.equal(stored.rounds.length, 1);
+  assert.equal(stored.rounds.length, 5);
   assert.equal(stored.completedAt, 'done');
 });
 
 test('the hub can read today\'s local Sketch session without an account request', () => {
   globalThis.localStorage = {
-    value: JSON.stringify({ '2026-12-06': { date: '2026-12-06', rounds: [{ slot: 0 }], total: 700 } }),
+    value: JSON.stringify({ '2026-12-06': { date: '2026-12-06', rounds: [{ slot: 0, total: 700 }], total: 700 } }),
     getItem() { return this.value; }, setItem(_, value) { this.value = value; },
   };
-  assert.deepEqual(readLocalDailyDrawSession('2026-12-06'), { date: '2026-12-06', rounds: [{ slot: 0 }], total: 700 });
+  assert.deepEqual(readLocalDailyDrawSession('2026-12-06'), { date: '2026-12-06', rounds: [{ slot: 0, total: 700 }], total: 700 });
 });
 
 test('reset-today removes only today\'s stored Sketch session', () => {
@@ -192,7 +147,10 @@ test('reset-today removes only today\'s stored Sketch session', () => {
 // the production row shape broke openDailySketch again.
 test('a completed Sketch day in the production row shape reaches the draw-mode hand-off without throwing', async () => {
   const date = '2026-12-06';
-  const ids = dailyDrawIds(date, pool, DRAW_SEED_VERSION);
+  const ids = ['country:3', 'country:9', 'country:27', 'country:81', 'state:US-5']; // the dealt five
+  globalThis.fetch = async (url) => (new URL(url).pathname === '/v1/daily/draw/canonical'
+    ? new Response(JSON.stringify({ date, targetIds: ids }), { headers: { 'content-type': 'application/json' } })
+    : new Response('{}', { status: 404 }));
   const points = [[2.12, 48.85], [2.5, 48.9], [2.2, 49.1], [2.12, 48.85]];
   const session = {
     date, seedVersion: 1, targetIds: ids,

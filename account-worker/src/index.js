@@ -3,7 +3,7 @@ import { bearer, emailOTP } from 'better-auth/plugins';
 import { createSender } from './sender.js';
 import { evaluateFlagshipWeekly, readFlagshipConfig } from './flagship.js';
 import { pruneDailyDrawSessions } from './place-bests.js';
-import { getCanonicalDrawTargets, handleFriends, inviteLandingPage } from './friends.js';
+import { getCanonicalDrawTargets, getCanonicalPinTargets, handleFriends, inviteLandingPage } from './friends.js';
 import { getSync, postSync } from './sync.js';
 import { issueTransferCode, redeemTransferCode } from './transfer.js';
 
@@ -304,6 +304,11 @@ export default {
     }
     if (url.pathname === '/v1/daily/draw/canonical' && request.method === 'GET') {
       const response = await getCanonicalDrawTargets(request, env);
+      for (const [key, value] of Object.entries(cors(request))) response.headers.set(key, value);
+      return response;
+    }
+    if (url.pathname === '/v1/daily/pin/canonical' && request.method === 'GET') {
+      const response = await getCanonicalPinTargets(request, env);
       for (const [key, value] of Object.entries(cors(request))) response.headers.set(key, value);
       return response;
     }

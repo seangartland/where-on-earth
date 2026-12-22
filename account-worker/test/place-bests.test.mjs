@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { handleFriends } from '../src/friends.js';
-import { manifestIds } from '../src/daily.js';
+import { dailyManifest } from '../src/daily.js';
 import { computeFlagshipMetric, decideFlagship } from '../src/flagship.js';
 import { pruneDailyDrawSessions, normalizeSketchRound } from '../src/place-bests.js';
 
@@ -32,7 +32,7 @@ const auth = { api: { getSession: async ({ headers }) => { const id = headers.ge
 
 async function fixture() {
   const DB = new LocalD1();
-  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql']) {
+  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql','0015_top_friends.sql','0017_daily_pin_canonical_days.sql']) {
     await DB.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   }
   return { DB };
@@ -146,7 +146,7 @@ test('pin best is set on canonical submit only, strictly greater, retry reads pe
   const env = await fixture();
   await addUser(env, 'a'); await name(env, 'a', 'Ana');
   const date = dateOffset(0);
-  const ids = manifestIds(date, canonicalLocations);
+  const ids = (await dailyManifest(env, date)).map((entry) => entry.location_id);
   const loc0 = await env.DB.prepare('SELECT answer_lat, answer_lng FROM daily_locations WHERE location_id=?').bind(ids[0]).first();
 
   // non-canonical/legacy guess creates no best
@@ -173,7 +173,7 @@ test('pin best is set on canonical submit only, strictly greater, retry reads pe
 
   // Lower score on a different date for same location does not downgrade.
   const date2 = dateOffset(-1);
-  const ids2 = manifestIds(date2, canonicalLocations);
+  const ids2 = (await dailyManifest(env, date2)).map((entry) => entry.location_id);
   const slot2 = ids2.indexOf(ids[0]);
   if (slot2 >= 0) {
     const far = await post(env, 'a', '/v1/daily/guesses', { date: date2, slot: slot2, locationId: ids[0], guess: { lat: 0, lng: 0 }, deviceId: 'dev_test' });
@@ -196,7 +196,7 @@ test('pin bests exposed on daily friends payload and pin/sketch coexist per targ
   const env = await fixture();
   await addUser(env, 'a'); await name(env, 'a', 'Ana');
   const date = dateOffset(0);
-  const ids = manifestIds(date, canonicalLocations);
+  const ids = (await dailyManifest(env, date)).map((entry) => entry.location_id);
   const loc0 = await env.DB.prepare('SELECT answer_lat, answer_lng FROM daily_locations WHERE location_id=?').bind(ids[0]).first();
   await post(env, 'a', '/v1/daily/guesses', { date, slot: 0, locationId: ids[0], guess: { lat: loc0.answer_lat, lng: loc0.answer_lng }, deviceId: 'dev_test' });
   const friends = await get(env, 'a', `/v1/daily/friends?date=${date}`);

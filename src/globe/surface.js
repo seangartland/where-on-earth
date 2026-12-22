@@ -1651,7 +1651,6 @@ export const LOAD = {
   coast: { url: 'assets/world-10m.topo.json', size: 1681949 },
   lakes: { url: 'assets/lakes-10m.topo.json', size: 726015 },
   rivers: { url: 'assets/rivers-10m-scalerank.topo.json', size: 1782934 },
-  pins: { url: 'assets/daily-pins.json', size: 18 },
   // Lazy, in no load phase: the reveal outline and Borders mode (see "Country outlines")
   countries: { url: 'assets/country-outlines.topo.json', size: 1211450 },
   countryBands: { url: 'assets/country-bands.json', size: 2855 },
@@ -2069,7 +2068,6 @@ let landP;
 let islandsP;
 export let locationsP;
 export let criticalBytesP;
-export let pinsP;
 let landReady;
 
 // The critical and detail fetches start here, where they always started.
@@ -2098,11 +2096,6 @@ export function initAssets() {
   // consumed at the bottom of the file; mark handled so a failure there doesn't
   // also raise an unhandled-rejection banner
   locationsP.catch(() => {});
-  // Pinned daily games (deploy.sh records every in-play date before shipping).
-  // Required like locations.json: computing a pinned date instead could change
-  // a game players have already seen.
-  pinsP = loadJSON(LOAD.pins, RESET_DAILY ? { cache: 'reload' } : undefined);
-  pinsP.catch(() => {});
   landReady = loadLand();
   landReady
     .catch((err) => {

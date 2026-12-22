@@ -8,7 +8,7 @@ const { distanceKm } = await import('../src/core/math.js');
 const { flyoverTier } = await import('../src/core/config.js');
 const { distanceScore, scoreGuess, scoringDistanceKm } = await import('../src/game/scoring.js');
 const { nearestExtentPoint, setExtentData } = await import('../src/game/extents.js');
-const { dailyIds, isLandmark, isPlayableLocation, resolvePinnedIds } = await import('../src/daily.js');
+const { isLandmark, isPlayableLocation } = await import('../src/daily.js');
 const { isPoolLandmark } = await import('../src/modes/landmarks.js');
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../assets/${name}`, import.meta.url), 'utf8'));
@@ -19,7 +19,8 @@ setExtentData(extents);
 const trivia = load('trivia-bank.json');
 const expeditions = load('expeditions.json');
 const weekly = load('weekly-expeditions.json');
-const pins = load('daily-pins.json').pins;
+// The dealt Pin days live in the worker migration that seeds the server's deal-once table.
+const pins = Object.fromEntries([...readFileSync(new URL('../account-worker/migrations/0017_daily_pin_canonical_days.sql', import.meta.url), 'utf8').matchAll(/\('(\d{4}-\d{2}-\d{2})', '(\[[^']*\])'/g)].map((match) => [match[1], JSON.parse(match[2])]));
 const byLandmarkId = new Map(landmarks.map((item) => [item.id, item]));
 
 const APPROVED_AREAS = {
@@ -160,15 +161,14 @@ test('extent geometry scores its shipped line and polygon geometry', () => {
   assert.equal(scoringDistanceKm({ lat, lng }, canyon), 0);
 });
 
-test('fixed pinned and derived Daily selections and serialized round fields stay frozen', () => {
+test('fixed dealt Daily selections and serialized round fields stay frozen', () => {
   const fixtures = [
     ['2026-10-18', ['tokyo-japan', 'boise-usa', 'enugu-ng', 'ciudad-juarez-mx', 'krasnoyarsk-ru'], [251.05352006657486, 231.86657960125547, 292.9841319554443, 259.6144718086858, 198.46724682154738], [[251, 950, 950], [232, 955, 955], [293, 941, 941], [260, 948, 948], [198, 962, 962]]],
     ['2026-11-03', ['kota-kinabalu-my', 'brisbane-australia', 'port-vila-vanuatu', 'dili-timor-leste', 'limassol-cy'], [293.2071286729357, 270.15756704413525, 284.5587253227626, 292.5216854592254, 253.27139316113895], [[293, 941, 941], [270, 946, 946], [285, 943, 943], [293, 941, 941], [253, 950, 950]]],
   ];
   const byId = new Map(cities.map((item) => [item.id, item]));
   for (const [date, expectedIds, expectedExact, expectedScores] of fixtures) {
-    const proposed = pins[date] || dailyIds(date, cities);
-    const ids = resolvePinnedIds(date, proposed, cities);
+    const ids = pins[date];
     assert.deepEqual(ids, expectedIds);
     const results = ids.map((id, round) => {
       const target = byId.get(id);

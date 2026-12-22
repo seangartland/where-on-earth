@@ -31,7 +31,6 @@ export const state = {
   gameMode: 'start',
   locations: [],
   landmarks: null, // assets/locations-bank.json once loaded: Expeditions stops only, never in `locations`
-  dailyPins: {},
   daily: null,
   selected: [],
   pendingGuess: null, // { lat, lng } of the placed, unconfirmed pin

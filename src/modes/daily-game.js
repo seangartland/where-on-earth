@@ -2,7 +2,7 @@
 // The Daily's screens (refactor Phase 5): today's game state and saves, the
 // streak, the postcard summary, results and share text, the next-game
 // countdown, and the post-game review on the globe. The daily set itself
-// (dailyIds, pins) stays in src/daily.js, which the pin flow reads by path.
+// is dealt once by the server; this module reads the dealt day.
 // initDailyGame(host) wires the play and share buttons; initDailyCountdown()
 // and initReview() build their parts at the spots they always ran. The host
 // supplies the globe and the passport pieces outside the modes layer.
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { dailyIds, isLandmark, isPlayableLocation, resolvePinnedIds } from '../daily.js';
+import { blankDaily, fetchCanonicalPinIds, settlePinDay } from './pin-canonical.js';
 import { ACCOUNTS_ENABLED, DEG, GAME_KEY, EARN_NAMES, RECAP_FRIEND_PINS_KEY } from '../core/config.js';
 import { cachedFriendPins } from '../account/friends.js';
 import { clamp, damp } from '../core/math.js';
@@ -59,28 +59,46 @@ export function saveDaily() {
   writeJSON(GAME_KEY, state.daily);
 }
 
-// A pinned date plays its pin (with any dropped location substituted, see
-// resolvePinnedIds); every other date is computed from today's pool.
-export function dailyGame(date) {
-  const pinned = state.dailyPins[date];
-  const ids = Array.isArray(pinned) ? resolvePinnedIds(date, pinned, state.locations) : null;
-  return ids || dailyIds(date, state.locations);
+let dailyReady = Promise.resolve();
+let dailySettling = false;
+
+function selectDaily() {
+  state.selected = state.daily.ids.map((id) => state.locations.find((item) => item.id === id));
 }
 
+// Settles the date against the server's dealt row (see settlePinDay for the rules).
+async function settleDaily(date) {
+  let ids = null;
+  let failed = false;
+  try { ids = await fetchCanonicalPinIds(date); } catch { failed = true; }
+  dailySettling = false;
+  if (state.daily?.date !== date) return;
+  state.daily = settlePinDay(state.daily, date, ids, state.locations, failed);
+  if (!state.daily.unavailable && state.daily.ids.length === 5) saveDaily();
+  selectDaily();
+  try { syncDailyButton(); refreshDailySplit(); } catch { /* the home screen is not built yet */ }
+}
+
+// Sync part: restore today's saved record so the screen has something to show at
+// once. The async part (the returned promise) asks the server which five today is.
 export function loadDaily() {
   const date = localDateKey();
   const saved = readJSON(GAME_KEY);
-  state.daily = saved && saved.date === date && Array.isArray(saved.ids)
-    ? saved
-    : { date, ids: dailyGame(date), round: 0, results: [], complete: false };
+  state.daily = saved && saved.date === date && Array.isArray(saved.ids) ? saved : blankDaily(date);
   state.daily.round = clamp(Number(state.daily.round) || 0, 0, 4);
   state.daily.results = Array.isArray(state.daily.results) ? state.daily.results.slice(0, 5) : [];
-  state.selected = state.daily.ids.map((id) => state.locations.find((item) => item.id === id)).filter((item) => isPlayableLocation(item) && !isLandmark(item));
-  if (state.selected.length !== 5) {
-    state.daily = { date, ids: dailyGame(date), round: 0, results: [], complete: false };
-    state.selected = state.daily.ids.map((id) => state.locations.find((item) => item.id === id));
-  }
-  saveDaily();
+  selectDaily();
+  dailySettling = true;
+  dailyReady = settleDaily(date);
+  return dailyReady;
+}
+
+// True while there are no five to play yet: waits for the settle, or reports why not.
+function dailyPending() {
+  if (state.daily.ids.length === 5 && state.selected.length === 5 && state.selected.every(Boolean)) return false;
+  if (dailySettling) dailyReady.then(() => { if (state.daily.ids.length === 5) startGame(); });
+  else { window.__showErr?.(`PIN: ${state.daily.unavailable || 'unavailable'}. Tap Daily to retry.`); loadDaily(); }
+  return true;
 }
 
 export { streakText };
@@ -458,6 +476,7 @@ export function startGame() {
   survival.active = false;
   endless.active = false;
   if (state.daily.date !== localDateKey()) loadDaily(); // page left open past local midnight
+  if (dailyPending()) return;
   if (state.daily.complete && state.daily.results.length === 5) showResults();
   else if (state.daily.results[state.daily.round]) {
     showRound();

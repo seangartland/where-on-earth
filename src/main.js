@@ -22,7 +22,7 @@ import {
 } from './globe/scene.js';
 import {
   globeMat, initGlobeSurface, initImagery, initAssets, updateSatellite, updateLandReveal, outlineMaterials, outlineMeshes,
-  locationsP, pinsP, loadJobDone, renderLoad, getJSON, unwrap, addToPath, ISLAND_BLOB_TEXELS, inset,
+  locationsP, loadJobDone, renderLoad, getJSON, unwrap, addToPath, ISLAND_BLOB_TEXELS, inset,
 } from './globe/surface.js';
 import { traceMark } from './globe/zoom-trace.js';
 import {
@@ -824,9 +824,8 @@ initPassport(passportHost);
 
 state.passport = readPassport();
 
-Promise.all([locationsP, pinsP]).then(([data, pinsData]) => {
+Promise.all([locationsP]).then(([data]) => {
   state.locations = data;
-  state.dailyPins = pinsData?.pins || {};
   auditFlagsLocationsLoaded();
   resetLocationIndex();
   buildCountryIndex();
@@ -885,7 +884,7 @@ const landmarksP = Promise.all([getJSON('assets/locations-bank.json'), extentsP]
   gameEls.expeditionsEntry.disabled = true;
   if (window.__showErr) window.__showErr('LANDMARKS: ' + err.message);
 });
-Promise.allSettled([locationsP, pinsP, countriesP, countryBandsP, statesP, landAreasP, triviaBankP, landmarksP, extentsP]).then(openSharedMode);
+Promise.allSettled([locationsP, countriesP, countryBandsP, statesP, landAreasP, triviaBankP, landmarksP, extentsP]).then(openSharedMode);
 gameEls.play.disabled = true;
 gameEls.survivalEntry.disabled = true;
 bordersEntry.disabled = true;
