@@ -7557,7 +7557,7 @@
   "difficultyWhy": "p.94·fb1051·K0·iso333 → 17.1 → 5",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "andes",
@@ -7576,7 +7576,7 @@
   "difficultyWhy": "p.81·fb914·K0·iso133 → 41.1 → 6",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "alps",
@@ -7595,7 +7595,7 @@
   "difficultyWhy": "p.85·fb423·K0·iso143 → 17.1 → 5",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "rocky-mountains",
@@ -7614,7 +7614,7 @@
   "difficultyWhy": "p.86·fb1896·K0·iso541 → 58.1 → 7",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "appalachian-mountains",
@@ -7633,7 +7633,7 @@
   "difficultyWhy": "p.98·fb1843·K0·iso180 → 10.3 → 4",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "hindu-kush",
@@ -7652,7 +7652,7 @@
   "difficultyWhy": "p.75·fb217·K0·iso146 → 15.5 → 5",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "karakoram",
@@ -7671,7 +7671,7 @@
   "difficultyWhy": "p.73·fb784·K0·iso253 → 51.2 → 7",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "carpathian-mountains",
@@ -7690,7 +7690,7 @@
   "difficultyWhy": "p.79·fb196·K0·iso310 → 12.3 → 4",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "ural-mountains",
@@ -7709,7 +7709,7 @@
   "difficultyWhy": "p.76·fb646·K0·iso454 → 37.5 → 6",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "pyrenees",
@@ -7728,7 +7728,7 @@
   "difficultyWhy": "p.74·fb551·K0·iso202 → 35.0 → 6",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "atlas-mountains",
@@ -7747,7 +7747,7 @@
   "difficultyWhy": "p.70·fb495·K0·iso411 → 35.9 → 6",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "caucasus-mountains",
@@ -7766,7 +7766,7 @@
   "difficultyWhy": "p.68·fb1641·K0·iso141 → 114.5 → 9",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "zagros-mountains",
@@ -7785,7 +7785,7 @@
   "difficultyWhy": "p.66·fb261·K0·iso229 → 22.6 → 5",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "great-dividing-range",
@@ -7804,7 +7804,7 @@
   "difficultyWhy": "p.49·fb983·K0·iso94 → 113.2 → 9",
   "category": "city",
   "kind": "extent",
-  "extentType": "line"
+  "extentType": "polygon"
  },
  {
   "id": "bosphorus",
