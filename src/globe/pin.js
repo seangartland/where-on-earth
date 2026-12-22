@@ -342,7 +342,7 @@ export class Pin {
     }
     const haloSize = 0.068 * breathe * (1 + flash * 0.35);
     this.halo.scale.setScalar(haloSize);
-    this.halo.material.opacity = (this.isAnswer ? 0.65 : 0.42) * appear * fade;
+    this.halo.material.opacity = (this.isAnswer ? 0.4 : 0.42) * appear * fade;
     const coreSize = 0.018 * (1 + flash * 0.25);
     this.core.scale.setScalar(coreSize);
     this.core.material.opacity = appear * fade;

@@ -55,7 +55,7 @@ test('the answer pin is the top layer, drawn after every other pin and badge', (
   const pin = readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
   assert.match(pin, /this\.core\.renderOrder = 14/, 'answer core draws last');
   assert.match(pin, /this\.core\.material\.transparent = true/, 'answer core joins the transparent pass so badges cannot cover it');
-  assert.match(pin, /this\.isAnswer \? 0\.65 : 0\.42/, 'answer stays small but brighter: halo opacity up, size unchanged (Sean, 2026-12-21)');
+  assert.match(pin, /this\.isAnswer \? 0\.4 : 0\.42/, 'answer halo more transparent than other pins so the pins beneath it stay readable (Sean, 2026-12-21 evening, supersedes the brighter-halo call from earlier that day)');
 });
 
 test('badge kinds preserve authored medallions and answers, while pills retain their tint and shape', () => {
