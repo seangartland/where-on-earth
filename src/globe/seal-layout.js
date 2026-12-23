@@ -205,3 +205,84 @@ export function renderedCentre(item, spreadVec = { x: 0, y: 0 }, spreadT = 0) {
   const e = easeOut(spreadT);
   return { x: item.x + spreadVec.x * e, y: item.y + spreadVec.y * e };
 }
+
+// ---------------------------------------------------------------------------
+// Bullseye treatment (ANSWER-OPUS-PIN-BULLSEYE.md, as reconciled by the build
+// brief).  Pure geometry again.  The scoring test itself is the game's own
+// (isScoringBullseye in game/scoring.js, the check that awards max points);
+// it arrives here as the boolean `scoring`, so this file invents no radius.
+// ---------------------------------------------------------------------------
+export const BULLSEYE_GUARD_R = 0.5; // snap only when the tap-to-answer gap is at most 0.5 R on screen
+export const BULLSEYE_RING_PT = 3; // white ring stroke
+export const BULLSEYE_RING_OFFSET_PT = 4; // ring radius R + 4 pt
+export const BURST_MS = 450;
+export const BURST_SCALE_TO = 1.6;
+export const BURST_OPACITY_FROM = 0.9;
+export const FRIEND_BADGE_PT = 2; // friend bullseye badge stroke
+export const FRIEND_BADGE_OFFSET_PT = 2; // badge radius R_friend + 2 pt
+
+// player / answer: { x, y } in screen points; S is the seal diameter (R = S / 2).
+// mode 'snap'  : scoring bullseye and gap <= 0.5 R.  The medallion is centred
+//                on the answer, the answer's white dot is hidden, the ring is
+//                around the medallion.
+// mode 'guard' : scoring bullseye but gap > 0.5 R.  The medallion stays at its
+//                true point; the ring is drawn on the answer point.
+// mode 'none'  : not a scoring bullseye.  Nothing changes (On target and
+//                Ordinary are the true-point default).
+export function bullseyeState({ scoring, player, answer, S }) {
+  const R = S / 2;
+  if (!scoring || !player || !answer) {
+    return { mode: 'none', gap: 0, playerAt: player || null, ringAt: null, ringRadius: 0, ringStroke: BULLSEYE_RING_PT, hideAnswerDot: false };
+  }
+  const gap = Math.hypot(player.x - answer.x, player.y - answer.y);
+  const snap = gap <= BULLSEYE_GUARD_R * R;
+  return {
+    mode: snap ? 'snap' : 'guard',
+    gap,
+    playerAt: snap ? { x: answer.x, y: answer.y } : { x: player.x, y: player.y },
+    ringAt: { x: answer.x, y: answer.y },
+    ringRadius: R + BULLSEYE_RING_OFFSET_PT,
+    ringStroke: BULLSEYE_RING_PT,
+    hideAnswerDot: snap,
+  };
+}
+
+// Runs the bullseye test on the player seal of a seal list and returns the
+// list the layout should see: a snapped player is moved onto the answer, every
+// other seal (all friends, always) is passed through untouched.
+export function applyBullseye(seals, { answer, scoring, S }) {
+  const player = seals.find((s) => s.role === 'player');
+  const bullseye = bullseyeState({ scoring, player, answer, S });
+  const out = seals.map((s) => (s === player && bullseye.mode === 'snap' ? { ...s, x: bullseye.playerAt.x, y: bullseye.playerAt.y } : s));
+  return { seals: out, bullseye };
+}
+
+// The distance chip: the label plus the real distance.
+export const bullseyeChipText = (distanceText) => `Bullseye \u00b7 ${distanceText}`;
+
+// One-shot burst frame, or null when it is not drawn (before, after, or under
+// reduced motion, which shows the static ring only).
+export function burstFrame(elapsedMs, reduced = false) {
+  if (reduced || !(elapsedMs >= 0) || elapsedMs >= BURST_MS) return null;
+  const e = easeOut(elapsedMs / BURST_MS);
+  return { scale: 1 + (BURST_SCALE_TO - 1) * e, opacity: BURST_OPACITY_FROM * (1 - e) };
+}
+
+// A friend whose guess scored a bullseye carries a 2 pt white ring at
+// R_friend + 2 pt, on the medallion at its true point, whatever scale the
+// medallion is drawn at (0.8 R, or 0.65 R in a crowd).  No burst.
+export function friendBadge(item, scoring) {
+  if (!scoring || item.role === 'player') return null;
+  return { x: item.x, y: item.y, radius: item.r + FRIEND_BADGE_OFFSET_PT, stroke: FRIEND_BADGE_PT };
+}
+
+// Sprite sizing for a ring of centreline `radiusPt` and `strokePt`.  The
+// texture draws its ring at 56 px of a 64 px half-width, so the sprite is
+// 2 * radius * 64 / 56 pt wide and the stroke is rounded to whole texture px.
+export const RING_TEX_HALF = 64;
+export const RING_TEX_RADIUS = 56;
+export function ringSpriteSpec(radiusPt, strokePt) {
+  const widthPt = (2 * radiusPt * RING_TEX_HALF) / RING_TEX_RADIUS;
+  const strokePx = Math.max(1, Math.round((strokePt * 2 * RING_TEX_HALF) / widthPt));
+  return { widthPt, strokePx };
+}

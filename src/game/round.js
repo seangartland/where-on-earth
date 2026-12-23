@@ -16,7 +16,7 @@ import { syncPenCursor } from './draw-interaction.js';
 
 export { gameEls };
 import { formatKm, formatDailyDate, countryKey } from '../core/format.js';
-import { distanceScore, scoreGuess, scoringDistanceKm } from './scoring.js';
+import { distanceScore, isScoringBullseye, scoreGuess, scoringDistanceKm } from './scoring.js';
 
 const pointerFine = () => window.matchMedia('(pointer: fine)').matches;
 
@@ -250,6 +250,9 @@ export function revealGuess(guess, restoring = false) {
   if (!restoring && survival.active) survivalRecordGuess(answer, km, kmExact);
   if (!restoring && trivia.active) triviaRecordGuess(km, base);
   state.gameMode = 'reveal';
+  // The bullseye treatment asks the scoring function, never a radius of its own.
+  pins.forEach((pin) => { pin.scoredBullseye = false; });
+  if (state.activePin >= 0) pins[state.activePin].scoredBullseye = isScoringBullseye(kmExact);
   window.__canGuess = false;
   document.body.className = pvp.active ? 'game-reveal pvp'
     : expeditionRun.active ? 'game-reveal expedition-mode'

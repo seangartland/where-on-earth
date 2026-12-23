@@ -25,6 +25,7 @@ import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv } 
 
 export { reviewEls } from '../game/review-shared.js';
 import { gameEls, hideScreens, showRound, revealGuess } from '../game/round.js';
+import { isScoringBullseye } from '../game/scoring.js';
 import { showAnswerOutlines } from '../globe/reveal.js';
 import { shareResult } from '../game/share.js';
 import { survival } from './survival.js';
@@ -585,6 +586,7 @@ function showRoundVisuals(i) {
   r.guess.dim = r.guess.dimNow = 1;
   r.answer.dim = r.answer.dimNow = 1;
   if (r.answer.badge) r.answer.badge.visible = true;
+  r.guess.scoredBullseye = isScoringBullseye(result.distanceExact ?? result.distance);
   r.guess.drop(a);
   r.answer.drop(b);
   r.answer.t = -0.06; // the answer lands a hair after the guess

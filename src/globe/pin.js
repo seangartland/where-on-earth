@@ -22,6 +22,7 @@ import { traceMark } from './zoom-trace.js';
 import {
   layoutSeals, spreadTargets, sealRenderOrder, badgeCentre, easeOut, pulseScale,
   renderedCentre, SPREAD_MS, FRIEND_SCALE, RIM_PT, PULSE_MS,
+  applyBullseye, burstFrame, ringSpriteSpec, BULLSEYE_RING_PT, FRIEND_BADGE_PT, FRIEND_BADGE_OFFSET_PT, RING_TEX_HALF, RING_TEX_RADIUS,
 } from './seal-layout.js';
 
 const pointerFine = () => window.matchMedia('(pointer: fine)').matches;
@@ -279,6 +280,16 @@ export class Pin {
       depthTest: false, depthWrite: false,
     }));
     this.stackChip.visible = false;
+    // Bullseye rings (seal-layout.js, bullseyeState): `bullseyeRing` is the
+    // static white ring on the answer point (R + 4 pt, 3 pt), `burstRing` its
+    // one-shot burst, `friendRing` a friend's bullseye badge (R_friend + 2 pt).
+    const ringSprite = () => new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTexture(3), color: '#ffffff', transparent: true, depthTest: false, depthWrite: false }));
+    this.bullseyeRing = ringSprite();
+    this.burstRing = ringSprite();
+    this.friendRing = ringSprite();
+    for (const ring of [this.bullseyeRing, this.burstRing, this.friendRing]) ring.visible = false;
+    this.bullseyeRing.renderOrder = this.burstRing.renderOrder = 8.95; // over the halo (7) and friends, under the medallion (9)
+    this.tip.add(this.bullseyeRing, this.burstRing, this.friendRing);
     this.halo.renderOrder = this.core.renderOrder = 5;
     this.answerRing.renderOrder = 10;
     
@@ -319,6 +330,12 @@ export class Pin {
     this.stackChipCount = 0; // the "+N" buried count (0 hides the badge)
     this.stackChipAt = new THREE.Vector2(); // badge centre offset from the seal centre, in R units
     this.inCluster = false;
+    this.scoredBullseye = false; // set by the reveal from isScoringBullseye (the player's own pin)
+    this.friendBullseye = false; // a friend whose guess scored a bullseye: ring badge, never moves
+    this.snapVec = new THREE.Vector2(); // Bullseye state only: true point -> answer point, in points
+    this.bullseyeMode = null; // on the answer pin: 'snap' | 'guard' | null
+    this.bullseyeRingRadius = 0; // points
+    this.burstAt = null; // performance.now() when the one-shot burst started
     allPins.add(this);
   }
 
@@ -343,6 +360,7 @@ export class Pin {
     this.root.visible = true;
     this.state = 'live';
     this.t = 0;
+    this.burstAt = null; // the burst is one shot per landing
   }
 
   release() {
@@ -417,8 +435,12 @@ export class Pin {
       .applyQuaternion(this.root.quaternion).applyQuaternion(globe.quaternion);
     const target = trueWorld.clone().project(camera);
     const spread = easeOut(this.spreadT);
+    // The only two offsets a seal ever takes: the tap spread (friends) and the
+    // Bullseye snap (the player, onto the answer point).
     target.x += (this.spreadVec.x * spread / Math.max(state.viewW, 1)) * 2;
     target.y -= (this.spreadVec.y * spread / Math.max(state.viewH, 1)) * 2;
+    target.x += (this.snapVec.x / Math.max(state.viewW, 1)) * 2;
+    target.y -= (this.snapVec.y / Math.max(state.viewH, 1)) * 2;
     target.unproject(camera).applyQuaternion(globe.quaternion.clone().invert()).applyQuaternion(this.root.quaternion.clone().invert());
     this.tip.position.copy(target.sub(badgeLocal.clone().multiplyScalar(parentScale)));
     const point = new THREE.Vector3(0, 1, 0).applyQuaternion(this.root.quaternion).applyQuaternion(globe.quaternion);
@@ -464,10 +486,40 @@ export class Pin {
     this.halo.scale.setScalar(haloDiameter * breathe * (1 + flash * 0.35));
     this.halo.material.opacity = glow ? 0.4 * appear * fade
       : this.isOwn && !this.inCluster ? (this.state === 'live' ? 0.25 + 0.07 * Math.sin(time * Math.PI) : 0.20) * appear * fade : 0;
-    this.core.visible = glow;
+    // Bullseye snap: the answer's white core is hidden (the ring replaces it).
+    this.core.visible = glow && this.bullseyeMode !== 'snap';
     this.core.position.copy(new THREE.Vector3(0, 1 + rise, 0).sub(this.tip.position).multiplyScalar(1 / parentScale));
     this.core.scale.setScalar(glow ? badgeWidth * (0.018 / 0.068) * (1 + flash * 0.25) : badgeWidth * 0.22);
     if (glow) this.core.material.opacity = appear * fade;
+    // Bullseye rings.  1 pt = worldPerPx / parentScale in tip units.
+    const ptToTip = worldPerPx / parentScale;
+    const placeRing = (sprite, radiusPt, strokePt, scaleBy = 1) => {
+      const spec = ringSpriteSpec(radiusPt, strokePt);
+      const map = ringTexture(spec.strokePx);
+      if (sprite.material.map !== map) { sprite.material.map = map; sprite.material.needsUpdate = true; }
+      sprite.position.set(badgeLocal.x, badgeLocal.y, 0);
+      sprite.scale.setScalar(spec.widthPt * ptToTip * scaleBy);
+    };
+    const ringOn = this.isAnswer && this.bullseyeMode && this.tip.visible;
+    this.bullseyeRing.visible = Boolean(ringOn);
+    if (ringOn) {
+      placeRing(this.bullseyeRing, this.bullseyeRingRadius, BULLSEYE_RING_PT);
+      this.bullseyeRing.material.opacity = appear * fade;
+    }
+    if (ringOn && this.bullseyeMode === 'snap' && this.burstAt === null && this.t >= LAND_T) this.burstAt = performance.now();
+    const burst = ringOn && this.burstAt !== null ? burstFrame(performance.now() - this.burstAt, prefersReducedMotion()) : null;
+    this.burstRing.visible = Boolean(burst);
+    if (burst) {
+      placeRing(this.burstRing, this.bullseyeRingRadius, BULLSEYE_RING_PT, burst.scale);
+      this.burstRing.material.opacity = burst.opacity * fade;
+    }
+    const badgeOn = !this.isAnswer && !this.isOwn && this.friendBullseye && this.tip.visible && this.state === 'live';
+    this.friendRing.visible = badgeOn;
+    if (badgeOn) {
+      placeRing(this.friendRing, (sealPx * roleScale) / 2 + FRIEND_BADGE_OFFSET_PT, FRIEND_BADGE_PT);
+      this.friendRing.material.opacity = appear * fade;
+      this.friendRing.renderOrder = this.badgeOrder + 0.01; // just over its own medallion
+    }
     // Ring diameter is about 0.84 of its sprite; sizes are in unstamped seal units.
     const ring = this.isAnswer ? pulseRing(this.t * 1000, reduced) : null;
     this.answerRing.visible = Boolean(ring);
@@ -495,6 +547,17 @@ const _up = new THREE.Vector3(0, 1, 0);
 const sealState = { open: new Set(), raised: null, last: null, byId: new Map() };
 
 // Great-circle angle from a guess to the nearest visible answer; 0 with none.
+function nearestAnswer(pin, answers) {
+  const a = _up.clone().applyQuaternion(pin.root.quaternion);
+  let best = null;
+  let bestAngle = Infinity;
+  for (const answer of answers) {
+    const angle = Math.acos(clamp(a.dot(_up.clone().applyQuaternion(answer.root.quaternion)), -1, 1));
+    if (angle < bestAngle) { bestAngle = angle; best = answer; }
+  }
+  return best;
+}
+
 function answerDistance(pin, answers) {
   const a = _up.clone().applyQuaternion(pin.root.quaternion);
   let best = Infinity;
@@ -516,12 +579,34 @@ export function resolveVisiblePinClusters(dt = 0) {
     pin.inCluster = false;
     pin.stackChipCount = 0;
     pin.sealScale = pin.isOwn ? 1 : FRIEND_SCALE;
+    pin.snapVec.set(0, 0);
+    pin.bullseyeMode = null;
     if (!isSealPin(pin)) continue;
     const c = pinScreenCentre(pin);
     if (!c.facing) continue;
     byId.set(pin.sealId, pin);
     seals.push({ id: pin.sealId, role: pin.isOwn ? 'player' : 'friend', x: c.x, y: c.y, dist: answerDistance(pin, answers), name: pin.sealName });
   }
+  // Bullseye state, judged every frame so a zoom change re-judges it.  Only
+  // the player's own seal can ever snap (onto the answer point); friends are
+  // passed through untouched.  The test is the game's scoring bullseye
+  // (pin.scoredBullseye, from isScoringBullseye), never a radius of our own.
+  seals.forEach((seal, i) => {
+    if (seal.role !== 'player') return;
+    const pin = byId.get(seal.id);
+    const answerPin = nearestAnswer(pin, answers);
+    const ac = answerPin ? pinScreenCentre(answerPin) : null;
+    const { seals: [adjusted], bullseye } = applyBullseye([seal], {
+      answer: ac?.facing ? { x: ac.x, y: ac.y } : null,
+      scoring: pin.scoredBullseye,
+      S,
+    });
+    if (bullseye.mode === 'none') return;
+    pin.snapVec.set(adjusted.x - seal.x, adjusted.y - seal.y);
+    answerPin.bullseyeMode = bullseye.mode;
+    answerPin.bullseyeRingRadius = bullseye.ringRadius;
+    seals[i] = adjusted;
+  });
   const layout = layoutSeals(seals, S, { raised: byId.has(sealState.raised) ? sealState.raised : null });
   const friendCount = seals.filter((seal) => seal.role !== 'player').length;
   const wanted = new Map(); // pin -> spread vector in points
@@ -634,6 +719,30 @@ function updateLeaders(layout, byId) {
     parts.push(`<circle cx="${item.x}" cy="${item.y}" r="2" fill="none" stroke="rgba(3,10,22,.9)" stroke-width="1"/><circle cx="${item.x}" cy="${item.y}" r="1.5" fill="#fff"/>`);
   }
   svg.innerHTML = parts.join('');
+}
+
+// White ring textures for the bullseye ring and the friend badge, cached by
+// stroke width in texture px (seal-layout.js ringSpriteSpec sizes the sprite).
+const ringTextures = new Map();
+function ringTexture(strokePx) {
+  if (!ringTextures.has(strokePx)) {
+    const c = document.createElement('canvas');
+    c.width = c.height = RING_TEX_HALF * 2;
+    const g = c.getContext('2d');
+    g.strokeStyle = '#fff';
+    g.lineWidth = strokePx;
+    g.beginPath();
+    g.arc(RING_TEX_HALF, RING_TEX_HALF, RING_TEX_RADIUS, 0, Math.PI * 2);
+    g.stroke();
+    ringTextures.set(strokePx, badgeTexture(c));
+  }
+  return ringTextures.get(strokePx);
+}
+
+// The distance chip reads "Bullseye · <distance>" for a scoring bullseye, in
+// the snap and the screen-guard states alike (the state only moves the ring).
+export function revealIsScoringBullseye() {
+  return state.activePin >= 0 && Boolean(pins?.[state.activePin]?.scoredBullseye);
 }
 
 function makeRingTexture() {

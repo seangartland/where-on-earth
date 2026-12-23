@@ -24,7 +24,14 @@ export function distanceScore(km) {
   return 1000 * Math.exp(-((km / 3500) ** 1.13));
 }
 
+// The scoring bullseye: the one check that awards the full 1,000. The pin
+// reveal's bullseye treatment asks this same function; it has no radius of its own.
+export const SCORING_BULLSEYE_KM = 25;
+export function isScoringBullseye(km) {
+  return km < SCORING_BULLSEYE_KM;
+}
+
 export function scoreGuess(km) {
-  if (km < 25) return 1000;
+  if (isScoringBullseye(km)) return 1000;
   return Math.round(distanceScore(km));
 }

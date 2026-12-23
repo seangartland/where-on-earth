@@ -112,7 +112,7 @@ export function clearFriends() {
   }
   view = null;
   releasePins();
-  pinPool.forEach((pin) => { pin.sealName = ''; });
+  pinPool.forEach((pin) => { pin.sealName = ''; pin.friendBullseye = false; });
   firstPin?.release();
 }
 
@@ -141,6 +141,7 @@ function render(v) {
     pin.appearDur = beatFade ? fade.dur / 1000 : 0.14;
     pin.t = beatFade && !fade.dur ? 0 : -i * 0.08; // a light stagger, nearest first
     pin.sealName = row.name || '';
+    pin.friendBullseye = Boolean(row.bullseye); // ring badge at the true point, no move, no burst
   });
   releasePins(rows.length);
   if (v.settled) settleFriends(v);

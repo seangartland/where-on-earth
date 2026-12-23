@@ -23,7 +23,8 @@ import { cancelDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { beatTiming, prefersReducedMotion } from './reveal-beats.js';
 import { ANSWER_COLOR, latLngToVec3, _UP, _RIGHT, setGlobeQuaternion, camera, globe, pointers, projectToScreen } from './scene.js';
 import { showCountryOutline, clearCountryOutline, showRegionOutline, clearRegionOutline, showExtentOutline, clearExtentOutline } from './outlines.js';
-import { pins, correctPin, LAND_T, HOME_PITCH, nearAngle } from './pin.js';
+import { pins, correctPin, LAND_T, HOME_PITCH, nearAngle, revealIsScoringBullseye } from './pin.js';
+import { bullseyeChipText } from './seal-layout.js';
 import { solveRevealFraming, solveNorthUpRevealFraming, solveAnswerCenteredRevealFraming } from './reveal-framing.js';
 
 let host = null;
@@ -700,7 +701,8 @@ export function showLineLabel(a, b) {
   if (mid.lengthSq() < 1e-8) mid.copy(a).cross(_UP);
   lineLabel = { mid: mid.normalize().multiplyScalar(1 + ROUTE_LIFT), a: a.clone(), b: b.clone() };
   const el = gameEls.lineDistance;
-  el.textContent = gameEls.distance.textContent;
+  // A scoring bullseye reads "Bullseye · <real distance>" whichever state the pins are in.
+  el.textContent = revealIsScoringBullseye() ? bullseyeChipText(gameEls.distance.textContent) : gameEls.distance.textContent;
   el.hidden = true; // updateLineLabel() shows it once it has a position
   el.dataset.fresh = '1';
 }

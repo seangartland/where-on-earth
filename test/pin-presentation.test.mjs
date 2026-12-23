@@ -9,7 +9,8 @@ test('pin presentation clamps hierarchy and lays seals on their true points', ()
   assert.match(pin, /export function screenSealPixels[\s\S]*return 26 \+ progress \* 8/);
   assert.match(pin, /const roleScale = \(this\.isAnswer \? 1 : this\.sealScale\) \* pulse/);
   assert.match(pin, /: this\.isOwn && !this\.inCluster \?/);
-  assert.match(pin, /this\.core\.visible = glow;/);
+  // Bullseye snap hides the answer's white core (the ring replaces it).
+  assert.match(pin, /this\.core\.visible = glow && this\.bullseyeMode !== 'snap';/);
   // The answer's glow is on the clamp at 1.0 S, halo opacity 0.4 (Sean's ruling).
   assert.match(pin, /const haloDiameter = glow \? badgeWidth :/);
   assert.match(pin, /glow \? 0\.4 \* appear \* fade/);
