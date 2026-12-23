@@ -1008,7 +1008,7 @@ function frame() {
   // Runs before the pins so they can be sized for this frame's flight camera.
   updateTravelAnimation(dt, pinScale);
   const pinDt = dt * timeScale; // bullseye slow motion
-  resolveVisiblePinClusters();
+  resolveVisiblePinClusters(dt);
   pins.forEach((p) => p.update(pinDt, state.elapsed, travelPinScale(p, pinScale)));
   correctPin.update(pinDt, state.elapsed, travelPinScale(correctPin, pinScale));
   updateReview(dt, pinScale);

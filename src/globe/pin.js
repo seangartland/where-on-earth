@@ -19,12 +19,16 @@ import {
 } from './scene.js';
 import { outlineMaterials, pauseDailyPrefetch, prioritizeInsetZoom } from './surface.js';
 import { traceMark } from './zoom-trace.js';
-import { capScreenDisplacement } from './screen-displacement.js';
+import {
+  layoutSeals, spreadTargets, sealRenderOrder, badgeCentre, easeOut, pulseScale,
+  renderedCentre, SPREAD_MS, FRIEND_SCALE, RIM_PT, PULSE_MS,
+} from './seal-layout.js';
 
 const pointerFine = () => window.matchMedia('(pointer: fine)').matches;
 
 let host = null;
 let guessBadgeTex;
+let sealIds = 0;
 let capGeometry;
 let stemGeometry;
 export let pins;
@@ -115,7 +119,10 @@ function makeMedallionTexture(text, discColor) {
   g.fillStyle = discColor ? 'rgba(246,237,216,.95)' : 'rgba(3,10,22,.9)';
   g.fill();
   g.beginPath();
-  g.arc(64, 64, 51, 0, Math.PI * 2);
+  // A seal disc carries a cream rim of RIM_PT (1.5 pt).  The painted disc is
+  // 116 px across and renders S pt wide, so 1 px = S / 116 pt; the texture is
+  // fixed, so the rim is exact at S = 30 and within 0.2 pt across 26 to 34.
+  g.arc(64, 64, discColor ? 58 - (RIM_PT / (30 / 116)) : 51, 0, Math.PI * 2);
   g.fillStyle = discColor || '#fff';
   g.fill();
   g.fillStyle = discColor ? contrastTextColor(discColor, '#f6edd8', '#21152f') : '#1a1206';
@@ -250,10 +257,6 @@ export class Pin {
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.MeshBasicMaterial({ color: answer ? '#ffffff' : '#f6edd8', depthWrite: false }),
     );
-    this.leader = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
-      new THREE.LineBasicMaterial({ color: '#f6edd8', transparent: true, opacity: 0.5, depthWrite: false }),
-    );
     this.badge = badge ? new THREE.Sprite(new THREE.SpriteMaterial({
       map: badge,
       color: this.badgeStyle.materialColor || color,
@@ -277,20 +280,20 @@ export class Pin {
     }));
     this.stackChip.visible = false;
     this.halo.renderOrder = this.core.renderOrder = 5;
-    this.leader.renderOrder = 6;
     this.answerRing.renderOrder = 10;
-    if (this.badge) this.badge.renderOrder = answer ? 11 : own ? 9 : 8;
-    this.stackChip.renderOrder = 12;
-    this.tip.add(this.halo, this.leader, this.core, this.answerRing, this.stackChip);
+    
+    this.stackChip.renderOrder = 16; // the "+N" badge is the topmost layer
+    this.tip.add(this.halo, this.core, this.answerRing, this.stackChip);
     if (this.badge) this.tip.add(this.badge);
     if (answer) {
       // The correct location is the top layer: it draws after every other
       // pin and badge so it stays visible beyond them (Sean, 2026-12-21).
       // The core joins the transparent pass, or it would still render
-      // underneath the badge sprites no matter its render order.
+      // underneath the badge sprites no matter its render order.  The halo
+      // is the bottom layer (under every seal, 8 to 9.9); the dot above all.
       this.cap.renderOrder = 11;
       this.stem.renderOrder = 12;
-      this.halo.renderOrder = 13;
+      this.halo.renderOrder = 7;
       this.core.renderOrder = 14;
       this.core.material.transparent = true;
     }
@@ -306,10 +309,15 @@ export class Pin {
     // A resolver may lift a seal away from its geographic point. This is in
     // CSS screen points, not globe units: the root stays anchored at the true
     // point and update() projects this nudge back into the pin's local space.
-    this.clusterOffset = new THREE.Vector2();
-    this.stackOffset = new THREE.Vector2();
-    this.stackMode = null; // null | stack | folded | fan (friend-only, owned by daily-friends)
-    this.stackChipCount = 0;
+    this.spreadVec = new THREE.Vector2(); // the open tap spread, true point -> seal centre
+    this.spreadT = 0; // 0 at rest, 1 fully spread (220 ms ease-out)
+    this.sealId = ++sealIds;
+    this.sealName = ''; // friend name, the tie-break of the layering and the spread order
+    this.sealScale = answer || own ? 1 : FRIEND_SCALE; // set per frame by the layout (0.8 R, 0.65 R in a crowd)
+    this.badgeOrder = own ? 9 : 8;
+    this.pulseAt = -Infinity;
+    this.stackChipCount = 0; // the "+N" buried count (0 hides the badge)
+    this.stackChipAt = new THREE.Vector2(); // badge centre offset from the seal centre, in R units
     this.inCluster = false;
     allPins.add(this);
   }
@@ -363,7 +371,7 @@ export class Pin {
     fade *= this.dimNow;
 
     const t = this.t;
-    this.tip.visible = t >= 0 && this.stackMode !== 'folded'; // a staggered drop (t < 0) waits unseen
+    this.tip.visible = t >= 0; // a staggered drop (t < 0) waits unseen
     let h;
     let flash = 0;
     if (t < LAND_T) {
@@ -383,6 +391,9 @@ export class Pin {
     this.capMat.uniforms.uRadius.value = CAP_RADIUS * scale;
     this.capMat.uniforms.uOpacity.value = fade;
 
+    // The seal sits on its true point, not on top of a stem, so the stem is
+    // not drawn; the landing cap and pulse rings mark the point.
+    this.stem.visible = false;
     this.stem.scale.set(1, h, 1);
     this.stemMat.uniforms.uOpacity.value = appear * fade;
 
@@ -390,21 +401,26 @@ export class Pin {
     // The answer has no badge: it is a bare glow (halo + core) centred on the
     // pin's top, and that glow is what sits on the screenSealPixels clamp.
     const glow = this.isAnswer && !this.badge;
-    this.answerRing.position.y = h + this.badgeStyle.lift;
+    // The glow centre and the seal centre are the same point, so the ring
+    // and the badge share one height; `drop` is how far the landing
+    // animation still holds the seal above its point (0 at rest).
+    this.answerRing.position.y = glow ? h : h + this.badgeStyle.lift;
     if (this.badge) this.badge.position.set(this.badgeStyle.xOffset, h + this.badgeStyle.lift, 0);
-    // Project the true badge centre, add the resolver's screen-space nudge,
-    // then unproject at the same depth. This is the sole screen-to-world
-    // conversion: cluster offsets remain stable in points across zoom.
+    // The seal centre is the screen projection of its guess point (0, 1, 0).
+    // Only the landing animation (the fall and settle above REST_H) lifts it
+    // off the point, and the tap spread nudges it in screen points.  The
+    // projected point is unprojected at its own depth, then the badge's local
+    // offset (scaled by the tip) is subtracted so the badge centre lands on it.
     const badgeLocal = glow ? new THREE.Vector3(0, h, 0) : new THREE.Vector3(this.badgeStyle.xOffset, h + this.badgeStyle.lift, 0);
-    const trueWorld = badgeLocal.clone().add(new THREE.Vector3(0, 1, 0))
+    const rise = Math.max(h - REST_H, 0);
+    const trueWorld = new THREE.Vector3(0, 1 + rise, 0)
       .applyQuaternion(this.root.quaternion).applyQuaternion(globe.quaternion);
     const target = trueWorld.clone().project(camera);
-    target.x += (this.clusterOffset.x / Math.max(state.viewW, 1)) * 2;
-    target.y -= (this.clusterOffset.y / Math.max(state.viewH, 1)) * 2;
-    target.x += (this.stackOffset.x / Math.max(state.viewW, 1)) * 2;
-    target.y -= (this.stackOffset.y / Math.max(state.viewH, 1)) * 2;
+    const spread = easeOut(this.spreadT);
+    target.x += (this.spreadVec.x * spread / Math.max(state.viewW, 1)) * 2;
+    target.y -= (this.spreadVec.y * spread / Math.max(state.viewH, 1)) * 2;
     target.unproject(camera).applyQuaternion(globe.quaternion.clone().invert()).applyQuaternion(this.root.quaternion.clone().invert());
-    this.tip.position.copy(target.sub(badgeLocal));
+    this.tip.position.copy(target.sub(badgeLocal.clone().multiplyScalar(parentScale)));
     const point = new THREE.Vector3(0, 1, 0).applyQuaternion(this.root.quaternion).applyQuaternion(globe.quaternion);
     // A sprite's apparent size is set by its camera-space depth, not its
     // radial distance from the camera. Using radial distance enlarged review
@@ -412,9 +428,10 @@ export class Pin {
     const cameraDepth = Math.max(Math.abs(point.applyMatrix4(camera.matrixWorldInverse).z), 1e-5);
     const sealPx = screenSealPixels(state.dist, state.maxDist);
     const worldPerPx = (2 * cameraDepth * Math.tan((FOV * DEG) / 2)) / Math.max(state.viewH, 1);
-    // The answer is a standard 1.0 S marker (the old 1.15 badge scale is gone
-    // with the badge); the fan's 0.5 S answer exclusion radius depends on it.
-    const roleScale = this.isAnswer ? 1 : this.isOwn ? 1 : 0.8;
+    // The answer is a standard 1.0 S marker.  A friend is 0.8 R, or 0.65 R in
+    // a crowd (sealScale, set by the layout each frame); a chip tap pulses it.
+    const pulse = pulseScale(performance.now() - this.pulseAt);
+    const roleScale = (this.isAnswer ? 1 : this.sealScale) * pulse;
     // tip is also scaled for the contact/stem animation; compensate here so
     // the authored seal diameter remains screen-constant.
     // The answer stamps in (0.6 -> 1.05 -> 1.0) over the first beat.
@@ -425,13 +442,21 @@ export class Pin {
       this.badge.scale.set(badgeWidth, badgeWidth * this.badgeStyle.aspect, 1);
       this.badge.material.opacity = appear * fade;
     }
-    this.stackChip.visible = this.stackChipCount > 0 && this.stackMode === 'stack' && this.tip.visible;
-    this.stackChip.position.set(badgeWidth * 0.34, h + this.badgeStyle.lift + badgeWidth * 0.27, 0);
-    this.stackChip.scale.set(badgeWidth * 0.58, badgeWidth * 0.58, 1);
+    if (this.badge) this.badge.renderOrder = this.badgeOrder;
+    // The "+N" badge: 11 pt text on a dark pill at (0.7 R, -0.7 R) from this
+    // seal's centre (R is the player medallion radius, S / 2).
+    this.stackChip.visible = this.stackChipCount > 0 && this.tip.visible;
+    const pointWidth = (sealPx * worldPerPx) / parentScale; // one S in tip units
+    this.stackChip.position.set(
+      badgeLocal.x + (this.stackChipAt.x * pointWidth) / 2,
+      badgeLocal.y + (-this.stackChipAt.y * pointWidth) / 2,
+      0,
+    );
+    const chipSide = (BADGE_PT / sealPx) * pointWidth;
+    this.stackChip.scale.set(chipSide, chipSide, 1);
     this.stackChip.material.opacity = appear * fade;
-    // Only the local seal gets an aura. The core is held in reserve for a
-    // future displacement leader; showing it under every centred seal creates
-    // a second, competing "point".
+    // Only the local seal gets an aura.  The core is the answer's bright
+    // centre; tap-spread leaders are drawn by the overlay (seal-leaders).
     // The answer's glow is the exception: its halo is the full 1.0 S disc
     // (opacity 0.65, live) and its core a small bright centre (live ratio
     // 0.018 : 0.068 of the halo), both on the same screen-constant clamp.
@@ -439,19 +464,10 @@ export class Pin {
     this.halo.scale.setScalar(haloDiameter * breathe * (1 + flash * 0.35));
     this.halo.material.opacity = glow ? 0.4 * appear * fade
       : this.isOwn && !this.inCluster ? (this.state === 'live' ? 0.25 + 0.07 * Math.sin(time * Math.PI) : 0.20) * appear * fade : 0;
-    const displaced = this.inCluster && this.clusterOffset.lengthSq() > 1e-7;
-    this.core.visible = glow || displaced;
-    // The core and leader terminate at the undisplaced geographic point.
-    this.core.position.copy(new THREE.Vector3(0, 1 + h, 0).sub(this.tip.position));
+    this.core.visible = glow;
+    this.core.position.copy(new THREE.Vector3(0, 1 + rise, 0).sub(this.tip.position).multiplyScalar(1 / parentScale));
     this.core.scale.setScalar(glow ? badgeWidth * (0.018 / 0.068) * (1 + flash * 0.25) : badgeWidth * 0.22);
     if (glow) this.core.material.opacity = appear * fade;
-    this.leader.visible = displaced;
-    if (this.leader.visible) {
-      const positions = this.leader.geometry.attributes.position;
-      positions.setXYZ(0, this.core.position.x, this.core.position.y, this.core.position.z);
-      positions.setXYZ(1, badgeLocal.x, badgeLocal.y, badgeLocal.z);
-      positions.needsUpdate = true;
-    }
     // Ring diameter is about 0.84 of its sprite; sizes are in unstamped seal units.
     const ring = this.isAnswer ? pulseRing(this.t * 1000, reduced) : null;
     this.answerRing.visible = Boolean(ring);
@@ -462,102 +478,162 @@ export class Pin {
   }
 }
 
-// Resolve visual collisions without changing a guess or answer coordinate.
-// Answer seals are fixed; friends yield first and the own seal yields after
-// them. A displaced seal leaves its core and leader at the true location.
+// ---------------------------------------------------------------------------
+// True-point seal layout.  Every seal is drawn on the screen projection of its
+// own guess (zero offset at rest).  Each frame this finds the clusters of
+// overlapping seals, applies the layering (friends by distance, the player
+// above them, the answer dot above all), shrinks friends in a real crowd,
+// counts the buried seals, and, for a cluster the user tapped open, spreads
+// the friends about one fixed point (seal-layout.js has the geometry).
+// ---------------------------------------------------------------------------
 function pinScreenCentre(pin) {
   const point = new THREE.Vector3(0, 1, 0).applyQuaternion(pin.root.quaternion);
   return projectToScreen(point, new THREE.Vector3());
 }
 
-function pinSealSize(pin) {
-  return screenSealPixels(state.dist, state.maxDist) * (pin.isAnswer ? 1 : pin.isOwn ? 1 : 0.8);
+const _up = new THREE.Vector3(0, 1, 0);
+const sealState = { open: new Set(), raised: null, last: null, byId: new Map() };
+
+// Great-circle angle from a guess to the nearest visible answer; 0 with none.
+function answerDistance(pin, answers) {
+  const a = _up.clone().applyQuaternion(pin.root.quaternion);
+  let best = Infinity;
+  for (const answer of answers) {
+    const b = _up.clone().applyQuaternion(answer.root.quaternion);
+    best = Math.min(best, Math.acos(clamp(a.dot(b), -1, 1)));
+  }
+  return Number.isFinite(best) ? best : 0;
 }
 
-export function resolveVisiblePinClusters() {
-  const visible = [...allPins].filter((pin) => pin.root.visible && pin.state !== 'idle' && !pin.stackMode);
-  visible.forEach((pin) => {
+const isSealPin = (pin) => !pin.isAnswer && pin.badge && pin.root.visible && pin.state === 'live' && pin.t >= 0;
+
+export function resolveVisiblePinClusters(dt = 0) {
+  const S = screenSealPixels(state.dist, state.maxDist);
+  const answers = [...allPins].filter((pin) => pin.isAnswer && pin.root.visible && pin.state !== 'idle');
+  const byId = new Map();
+  const seals = [];
+  for (const pin of allPins) {
     pin.inCluster = false;
-    pin.clusterOffset.set(0, 0);
-  });
-  const seen = new Set();
-  for (const first of visible) {
-    if (seen.has(first)) continue;
-    const group = [first];
-    seen.add(first);
-    for (let i = 0; i < group.length; i++) {
-      const a = pinScreenCentre(group[i]);
-      for (const candidate of visible) {
-        if (seen.has(candidate)) continue;
-        const b = pinScreenCentre(candidate);
-        // Cluster membership is also judged in the current projected space,
-        // using the design's 1.2-radii overlap rule.
-        if (Math.hypot(a.x - b.x, a.y - b.y) < 0.6 * (pinSealSize(group[i]) + pinSealSize(candidate))) {
-          seen.add(candidate); group.push(candidate);
-        }
+    pin.stackChipCount = 0;
+    pin.sealScale = pin.isOwn ? 1 : FRIEND_SCALE;
+    if (!isSealPin(pin)) continue;
+    const c = pinScreenCentre(pin);
+    if (!c.facing) continue;
+    byId.set(pin.sealId, pin);
+    seals.push({ id: pin.sealId, role: pin.isOwn ? 'player' : 'friend', x: c.x, y: c.y, dist: answerDistance(pin, answers), name: pin.sealName });
+  }
+  const layout = layoutSeals(seals, S, { raised: byId.has(sealState.raised) ? sealState.raised : null });
+  const friendCount = seals.filter((seal) => seal.role !== 'player').length;
+  const wanted = new Map(); // pin -> spread vector in points
+  const open = new Set();
+  for (const item of layout.items.values()) {
+    const pin = byId.get(item.id);
+    pin.inCluster = item.cluster >= 0;
+    pin.sealScale = item.r / (S / 2);
+    pin.badgeOrder = sealRenderOrder(item, friendCount);
+  }
+  for (const cluster of layout.clusters) {
+    // The badge: the topmost seal of a cluster with any buried seal.
+    if (cluster.buriedCount > 0) {
+      const top = byId.get(cluster.top);
+      top.stackChipCount = cluster.buriedCount;
+      if (top.stackChipShown !== cluster.buriedCount) {
+        top.stackChipShown = cluster.buriedCount;
+        top.stackChip.material.map = makeStackChipTexture(cluster.buriedCount);
+        top.stackChip.material.needsUpdate = true;
+      }
+      top.stackChipAt.set(0.7, -0.7);
+    }
+    // A spread stays open only while its cluster still has a buried seal;
+    // zoom or camera changes re-run this test every frame.
+    if (cluster.buriedCount > 0 && cluster.ids.some((id) => sealState.open.has(id))) {
+      cluster.ids.forEach((id) => open.add(id));
+      for (const [id, to] of spreadTargets(layout, cluster)) {
+        const item = layout.items.get(id);
+        wanted.set(byId.get(id), { x: to.x - item.x, y: to.y - item.y });
       }
     }
-    if (group.length < 2) continue;
-    group.forEach((pin) => { pin.inCluster = true; }); // halos off for all members
-    const answer = group.find((pin) => pin.isAnswer);
-    const yielding = group.filter((pin) => pin !== answer).sort((a, b) => Number(a.isOwn) - Number(b.isOwn));
-    yielding.forEach((pin, index) => {
-      const here = pinScreenCentre(pin);
-      const anchor = answer ? pinScreenCentre(answer) : here;
-      let dx = here.x - anchor.x;
-      let dy = here.y - anchor.y;
-      if (Math.hypot(dx, dy) < 0.01) {
-        const angle = index * ((Math.PI * 2) / yielding.length);
-        dx = Math.cos(angle); dy = Math.sin(angle);
-      }
-      const direction = new THREE.Vector2(dx, dy).normalize();
-      // Clear the answer (or preceding seal) with a 0.15 S gap. The result
-      // is capped before it ever reaches render placement, in screen points.
-      const clearance = (answer ? pinSealSize(answer) : pinSealSize(pin)) / 2 + pinSealSize(pin) / 2 + 0.15 * screenSealPixels(state.dist, state.maxDist);
-      const offset = capScreenDisplacement(direction.x * clearance, direction.y * clearance, screenSealPixels(state.dist, state.maxDist));
-      pin.clusterOffset.set(offset.x, offset.y);
-    });
   }
+  sealState.open = open;
+  sealState.last = layout;
+  sealState.byId = byId;
+  const reduced = prefersReducedMotion();
+  for (const pin of allPins) {
+    const want = wanted.get(pin);
+    if (want) pin.spreadVec.set(want.x, want.y);
+    const goal = want ? 1 : 0;
+    const step = reduced || dt <= 0 ? 1 : dt * 1000 / SPREAD_MS;
+    pin.spreadT = goal > pin.spreadT ? Math.min(goal, pin.spreadT + step) : Math.max(goal, pin.spreadT - step);
+    if (pin.spreadT === 0) pin.spreadVec.set(0, 0);
+  }
+  updateLeaders(layout, byId);
 }
 
-// Framing must make the same close-disc decision as collision resolution.
-// This intentionally only reports membership: it does not alter offsets,
-// sizes, stack behaviour, or reveal timing.
-export function hasVisiblePinCluster() {
-  const visible = [...allPins].filter((pin) => pin.root.visible && pin.state !== 'idle');
-  return visible.some((pin, index) => {
-    const a = pinScreenCentre(pin);
-    return visible.slice(index + 1).some((candidate) => {
-      const b = pinScreenCentre(candidate);
-      return Math.hypot(a.x - b.x, a.y - b.y) < 0.6 * (pinSealSize(pin) + pinSealSize(candidate));
-    });
-  });
+// A tap at (x, y) in canvas points.  A cluster with a buried seal spreads (or
+// collapses if already open); returns true when the tap was consumed.  Any
+// other tap returns false, and the caller selects the topmost seal as before.
+export function tapSealCluster(x, y) {
+  const { last: layout, byId } = sealState;
+  if (!layout) return false;
+  // Hit-test where each seal is drawn now: a spread seal is off its point.
+  const hit = layout.clusters.find((cluster) => cluster.ids.some((id) => {
+    const item = layout.items.get(id);
+    const pin = byId.get(id);
+    const at = renderedCentre(item, pin.spreadVec, pin.spreadT);
+    return Math.hypot(at.x - x, at.y - y) <= item.r;
+  }));
+  if (!hit || hit.buriedCount === 0) {
+    sealState.open = new Set(); // a tap off the cluster collapses any open spread
+    return false;
+  }
+  const wasOpen = hit.ids.some((id) => sealState.open.has(id));
+  sealState.open = new Set(sealState.open);
+  hit.ids.forEach((id) => (wasOpen ? sealState.open.delete(id) : sealState.open.add(id)));
+  return true;
 }
 
-// The fold decision uses the same projected-disc graph as collision
-// resolution, but considers friends only.  `daily-friends` owns the actual
-// fold/fan interaction because it owns friend rows and hit testing.
-export function visibleFriendStackGroups() {
-  const friends = [...allPins].filter((pin) => pin.isFriend && pin.root.visible && pin.state !== 'idle');
-  const seen = new Set();
-  const groups = [];
-  for (const first of friends) {
-    if (seen.has(first)) continue;
-    const group = [first];
-    seen.add(first);
-    for (let i = 0; i < group.length; i++) {
-      const a = pinScreenCentre(group[i]);
-      for (const candidate of friends) {
-        if (seen.has(candidate)) continue;
-        const b = pinScreenCentre(candidate);
-        if (Math.hypot(a.x - b.x, a.y - b.y) < 0.6 * (pinSealSize(group[i]) + pinSealSize(candidate))) {
-          seen.add(candidate); group.push(candidate);
-        }
-      }
+// A friend chip tap: raise that friend's seal to the top of the friends and
+// pulse it once.  Nothing moves.  Reduced motion skips the pulse.
+export function raiseFriendSeal(pin) {
+  sealState.raised = pin.sealId;
+  if (!prefersReducedMotion()) pin.pulseAt = performance.now();
+}
+
+export function sealPulseMs() { return PULSE_MS; }
+
+// Leaders for an open spread: a 3 pt white dot with a 1 pt dark outline at
+// each true point, and a 1.5 pt white line (70 percent) from the dot to the
+// seal's rim.  Drawn in an SVG over the canvas, in canvas points.
+let leaderSvg = null;
+function leaderLayer() {
+  if (leaderSvg) return leaderSvg;
+  leaderSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  leaderSvg.setAttribute('aria-hidden', 'true');
+  leaderSvg.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible';
+  canvas.after(leaderSvg);
+  return leaderSvg;
+}
+
+function updateLeaders(layout, byId) {
+  const moving = [...byId.values()].filter((pin) => pin.spreadT > 0 && pin.spreadVec.lengthSq() > 0);
+  if (!moving.length && !leaderSvg) return;
+  const svg = leaderLayer();
+  const parts = [];
+  for (const pin of moving) {
+    const item = layout.items.get(pin.sealId);
+    const { x: cx, y: cy } = renderedCentre(item, pin.spreadVec, pin.spreadT);
+    const dx = cx - item.x;
+    const dy = cy - item.y;
+    const length = Math.hypot(dx, dy);
+    if (length > item.r) {
+      const ex = cx - (dx / length) * item.r;
+      const ey = cy - (dy / length) * item.r;
+      parts.push(`<line x1="${item.x}" y1="${item.y}" x2="${ex}" y2="${ey}" stroke="#fff" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>`);
     }
-    if (group.length >= 3) groups.push(group);
+    // 3 pt white dot (r 1.5) inside a 1 pt dark outline (ring at r 2).
+    parts.push(`<circle cx="${item.x}" cy="${item.y}" r="2" fill="none" stroke="rgba(3,10,22,.9)" stroke-width="1"/><circle cx="${item.x}" cy="${item.y}" r="1.5" fill="#fff"/>`);
   }
-  return groups;
+  svg.innerHTML = parts.join('');
 }
 
 function makeRingTexture() {
@@ -573,18 +649,18 @@ function makeRingTexture() {
   return badgeTexture(c);
 }
 
+// The buried-count badge: 11 pt white text on a dark pill.  The 43 px glyphs
+// of this 96 px canvas are 11 pt when the sprite is BADGE_PT wide.
+export const BADGE_PT = 96 * 11 / 43;
 export function makeStackChipTexture(count = 'N') {
   const c = document.createElement('canvas');
   c.width = c.height = 96;
   const g = c.getContext('2d');
-  g.fillStyle = '#13254a';
-  g.strokeStyle = '#f6edd8';
-  g.lineWidth = 7;
+  g.fillStyle = 'rgba(3,10,22,.92)';
   g.beginPath();
   g.roundRect(5, 20, 86, 56, 28);
   g.fill();
-  g.stroke();
-  g.fillStyle = '#f6edd8';
+  g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '900 43px sans-serif';

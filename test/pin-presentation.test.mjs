@@ -1,24 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { capScreenDisplacement } from '../src/globe/screen-displacement.js';
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 
-test('pin presentation clamps hierarchy and resolves clusters without moving answers', () => {
+test('pin presentation clamps hierarchy and lays seals on their true points', () => {
   const pin = read('src/globe/pin.js');
   assert.match(pin, /export function screenSealPixels[\s\S]*return 26 \+ progress \* 8/);
-  assert.match(pin, /const roleScale = this\.isAnswer \? 1 : this\.isOwn \? 1 : 0\.8/);
+  assert.match(pin, /const roleScale = \(this\.isAnswer \? 1 : this\.sealScale\) \* pulse/);
   assert.match(pin, /: this\.isOwn && !this\.inCluster \?/);
-  assert.match(pin, /const displaced = this\.inCluster && this\.clusterOffset\.lengthSq\(\) > 1e-7/);
-  assert.match(pin, /this\.core\.visible = glow \|\| displaced/);
+  assert.match(pin, /this\.core\.visible = glow;/);
   // The answer's glow is on the clamp at 1.0 S, halo opacity 0.4 (Sean's ruling).
   assert.match(pin, /const haloDiameter = glow \? badgeWidth :/);
   assert.match(pin, /glow \? 0\.4 \* appear \* fade/);
   assert.match(pin, /export function resolveVisiblePinClusters/);
-  assert.match(pin, /const answer = group\.find\(\(pin\) => pin\.isAnswer\)/);
-  assert.match(pin, /import \{ capScreenDisplacement \} from '.\/screen-displacement\.js'/);
-  assert.match(pin, /target\.x \+= \(this\.clusterOffset\.x/);
+  assert.match(pin, /layoutSeals\(seals, S/);
+  assert.match(pin, /target\.x \+= \(this\.spreadVec\.x \* spread/);
   assert.match(pin, /makeRingTexture\(\)[\s\S]*#b9f7ff/);
 });
 
@@ -26,8 +23,8 @@ test('pin role sizing stays within the 26–34pt design band', () => {
   const pin = read('src/globe/pin.js');
   assert.match(pin, /return 26 \+ progress \* 8/);
   assert.match(pin, /cameraDepth = Math\.max\(Math\.abs\(point\.applyMatrix4\(camera\.matrixWorldInverse\)\.z\), 1e-5\)/);
-  assert.match(pin, /const roleScale = this\.isAnswer \? 1 : this\.isOwn \? 1 : 0\.8/);
-  assert.match(pin, /\(pin\.isAnswer \? 1 : pin\.isOwn \? 1 : 0\.8\)/);
+  assert.match(pin, /const roleScale = \(this\.isAnswer \? 1 : this\.sealScale\) \* pulse/);
+  assert.match(pin, /this\.sealScale = answer \|\| own \? 1 : FRIEND_SCALE/);
   assert.doesNotMatch(pin, /1\.15 : this\.isOwn/);
 
   const sizes = (seal) => ({
@@ -60,14 +57,6 @@ test('review sizing uses real conversion inputs and measures painted badge exten
   assert.equal(Number(rendered(26, 1, 116 / 128).toFixed(1)), 26);
 });
 
-test('cluster displacement never exceeds 1.5 S in projected screen points', () => {
-  const sealSize = 34;
-  const offset = capScreenDisplacement(1000, -800, sealSize);
-  assert.ok(Math.hypot(offset.x, offset.y) <= 1.5 * sealSize);
-  const alreadyWithinCap = capScreenDisplacement(12, -5, sealSize);
-  assert.deepEqual(alreadyWithinCap, { x: 12, y: -5 });
-});
-
 test('the answer is a bare glowing pin, the review medallion shows initials, friends use role sizing', () => {
   const pin = read('src/globe/pin.js');
   const friends = read('src/modes/daily-friends.js');
@@ -76,7 +65,7 @@ test('the answer is a bare glowing pin, the review medallion shows initials, fri
   assert.match(pin, /correctPin = new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true \}\)/);
   assert.match(review, /new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true, round: i \+ 1 \}\)/);
   assert.match(review, /badge: makeOwnBadgeTexture\(\), own: true/);
-  assert.match(pin, /this\.cap\.renderOrder = 11;[\s\S]*this\.stem\.renderOrder = 12;[\s\S]*this\.halo\.renderOrder = 13;[\s\S]*this\.core\.renderOrder = 14;/);
+  assert.match(pin, /this\.cap\.renderOrder = 11;[\s\S]*this\.stem\.renderOrder = 12;[\s\S]*this\.halo\.renderOrder = 7;[\s\S]*this\.core\.renderOrder = 14;/);
   assert.match(friends, /const FRIEND_PIN_SCALE = 1/);
   assert.doesNotMatch(friends, /pin\.badge\.scale\.setScalar\(MEDALLION\)/);
 });
@@ -98,11 +87,12 @@ test('friend medallions drop on the friends beat; the camera step stays on the s
   // the drop no longer touches the camera or builds the strip inline
   assert.doesNotMatch(render, /targetDist|frameAnswerCenteredRevealPoints|hasVisiblePinCluster|mountStrip/);
   // the camera step has its own function, gated by settle, once per drop
-  const frame = friends.slice(friends.indexOf('function frameFriends'), friends.indexOf('function clearStackPin'));
+  const frame = friends.slice(friends.indexOf('function frameFriends'), friends.indexOf('function mountStrip'));
   assert.match(frame, /!v\.settled/);
   assert.match(frame, /v\.framedKey === v\.key/);
   assert.match(frame, /state\.targetDist < FRIEND_MIN_DIST/);
-  assert.match(frame, /hasVisiblePinCluster\(\)[\s\S]*frameAnswerCenteredRevealPoints\(\s*latLngToVec3\(v\.answer/);
+  assert.doesNotMatch(frame, /hasVisiblePinCluster/);
+  assert.match(frame, /frameAnswerCenteredRevealPoints\(\s*latLngToVec3\(v\.answer/);
   // settle (postcard out, sheet up) runs the camera step and the strip
   assert.match(friends, /function settleFriends[\s\S]*mountStrip\(v\);\s*frameFriends\(v\)/);
   assert.match(friends, /function settleReveal[\s\S]*gameEls\.reveal\.hidden[\s\S]*v\.settled = true[\s\S]*settleFriends\(v\)/);

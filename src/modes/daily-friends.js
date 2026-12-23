@@ -12,10 +12,9 @@ import { TAP_MAX_MS, TAP_MAX_MOVE, FRIEND_MIN_DIST } from '../core/config.js';
 import { clamp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { latLngToVec3, canvas, globe } from '../globe/scene.js';
-import { Pin, makeBadgeTexture, makeStackChipTexture, hasVisiblePinCluster, visibleFriendStackGroups, screenSealPixels, badgeDrawnFraction } from '../globe/pin.js';
-import { friendStackFanOffsets, friendStackState } from '../globe/friend-stack.js';
+import { Pin, makeBadgeTexture, tapSealCluster, raiseFriendSeal } from '../globe/pin.js';
 import { BADGE_KIND } from '../globe/badge-style.js';
-import { frameAnswerCenteredRevealPoints, setSheetExpanded, whenRevealBeat } from '../globe/reveal.js';
+import { frameAnswerCenteredRevealPoints, whenRevealBeat } from '../globe/reveal.js';
 import { beatTiming } from '../globe/reveal-beats.js';
 import { gameEls } from '../core/dom.js';
 import { friendRows, chipText, popoverText, stripChips, sameGuess } from '../game/friend-rows.js';
@@ -56,7 +55,6 @@ const badges = new Map();
 let firstPin = null; // the stored guess from another device (GUESS_LOCKED)
 const _up = new THREE.Vector3();
 const _w = new THREE.Vector3();
-const _a = new THREE.Vector3();
 
 // Friend count and the player's own sharing switch: they decide between no
 // strip and "No friends have played this one yet".
@@ -114,7 +112,7 @@ export function clearFriends() {
   }
   view = null;
   releasePins();
-  pinPool.forEach((pin) => clearStackPin(pin));
+  pinPool.forEach((pin) => { pin.sealName = ''; });
   firstPin?.release();
 }
 
@@ -130,7 +128,6 @@ function render(v) {
   v.key = key;
   v.rows = rows;
   v.expanded = false;
-  v.friendStacks = [];
   const fade = beatTiming('friends');
   rows.forEach((row, i) => {
     const pin = friendPin(i);
@@ -143,14 +140,9 @@ function render(v) {
     const beatFade = v.mode === 'reveal';
     pin.appearDur = beatFade ? fade.dur / 1000 : 0.14;
     pin.t = beatFade && !fade.dur ? 0 : -i * 0.08; // a light stagger, nearest first
-    clearStackPin(pin);
+    pin.sealName = row.name || '';
   });
   releasePins(rows.length);
-  if (rows.length) {
-    // Roots are visible as soon as they drop, so this uses the real projected
-    // collision graph rather than friend-coordinate proximity.
-    configureFriendStacks(v);
-  }
   if (v.settled) settleFriends(v);
 }
 
@@ -186,113 +178,15 @@ function frameFriends(v) {
   // A close guess frames tight on the two pins; with friends on the globe,
   // hold the minimum range so their pins stay in view too.
   if (state.targetDist < FRIEND_MIN_DIST) state.targetDist = FRIEND_MIN_DIST;
-  // If the pins make the design-defined close-disc cluster, re-run the real
-  // answer-centred framing path with every member. The answer remains the
-  // fixed target; this merely backs/pans the camera enough to keep each full
-  // marker in its safe box.
-  if (hasVisiblePinCluster()) {
-    // The solver takes globe-local unit vectors; v.answer and v.localGuess are
-    // {lat, lng}. Passing them raw gave NaN yaw/pitch and dist 14 (the giant
-    // atmosphere disc, no globe or pins).
-    frameAnswerCenteredRevealPoints(
-      latLngToVec3(v.answer.lat, v.answer.lng),
-      [v.localGuess, ...v.rows.map((row) => row.guess)].map((guess) => latLngToVec3(guess.lat, guess.lng)),
-    );
-  }
-}
-
-function clearStackPin(pin) {
-  pin.badge.visible = true; // an in-fan chip carrier hides its disc
-  pin.stackMode = null;
-  pin.stackChipCount = 0;
-  pin.stackOffset.set(0, 0);
-}
-
-function configureFriendStacks(v) {
-  const indexOf = new Map(pinPool.map((pin, index) => [pin, index]));
-  v.friendStacks = visibleFriendStackGroups().map((pins) => ({
-    pins: pins.sort((a, b) => indexOf.get(a) - indexOf.get(b)),
-    expanded: false,
-  }));
-  syncFriendStacks(v);
-}
-
-// Keep the two-disc stack or expanded radial fan in screen space.  The fan is
-// clamped to the viewport, including a 390px phone, before the offset reaches
-// Pin's existing screen-to-world placement conversion.
-function syncFriendStacks(v) {
-  for (const stack of v.friendStacks || []) {
-    const stackState = friendStackState(stack.pins, stack.expanded);
-    // `getWorldPosition()` includes last frame's stackOffset. Remove that
-    // screen-space nudge so every fan frame starts at each disc's true centre.
-    const centres = stack.pins.map((pin) => {
-      const [x, y] = screenOf(pin.badge.getWorldPosition(_w).clone());
-      return { x: x - pin.stackOffset.x, y: y - pin.stackOffset.y };
-    });
-    const anchor = centres.reduce((sum, centre) => ({ x: sum.x + centre.x, y: sum.y + centre.y }), { x: 0, y: 0 });
-    anchor.x /= centres.length; anchor.y /= centres.length;
-    const size = 0.8 * screenSealPixels(state.dist, state.maxDist);
-    const fanOffsets = stack.expanded ? friendStackFanOffsets(centres, size, state.viewW, state.viewH, fanAnswerPosition(v)) : null;
-    // Past six friends the first folded pin carries the fan's "+N" chip in the
-    // sixth ring slot.  Pin draws that chip only in its 'stack' mode, at the
-    // badge's upper-right corner, so the carrier's own disc is hidden and the
-    // offset below aims the chip's centre, not the badge's, at the slot.
-    const chipCarrier = stack.expanded && stackState.folded.length ? stackState.folded[0] : null;
-    stack.pins.forEach((pin, index) => {
-      const { x, y } = centres[index];
-      if (pin === chipCarrier) {
-        pin.badge.visible = false;
-        const badgePx = size / badgeDrawnFraction(pin.badgeKind);
-        pin.stackMode = 'stack';
-        pin.stackChipCount = stackState.chipCount;
-        pin.stackOffset.set(fanOffsets[index].x - badgePx * 0.34, fanOffsets[index].y + badgePx * 0.27);
-        pin.stackChip.material.map = makeStackChipTexture(pin.stackChipCount);
-        pin.stackChip.material.needsUpdate = true;
-        return;
-      }
-      if (stackState.folded.includes(pin)) {
-        pin.badge.visible = true; // a former chip carrier gets its disc back
-        pin.stackMode = 'folded';
-        pin.stackChipCount = 0;
-        pin.stackOffset.set(0, 0);
-        return;
-      }
-      pin.stackMode = stack.expanded ? 'fan' : 'stack';
-      if (stack.expanded) pin.stackOffset.set(fanOffsets[index].x, fanOffsets[index].y);
-      else {
-        const angle = index === 0 ? -Math.PI * 0.75 : Math.PI * 0.25;
-        const radius = size * 0.18;
-        const wantX = Math.min(state.viewW - size / 2, Math.max(size / 2, anchor.x + Math.cos(angle) * radius));
-        const wantY = Math.min(state.viewH - size / 2, Math.max(size / 2, anchor.y + Math.sin(angle) * radius));
-        pin.stackOffset.set(wantX - x, wantY - y);
-      }
-      pin.stackChipCount = !stack.expanded && index === 0 ? stackState.chipCount : 0;
-      if (pin.stackChipCount) {
-        pin.stackChip.material.map = makeStackChipTexture(pin.stackChipCount);
-        pin.stackChip.material.needsUpdate = true;
-      }
-    });
-  }
-}
-
-// The answer's screen position, where its glow sits (the top of the pin's
-// stem), or null when the view has no answer.  The answer never moves, so the
-// fan can steer away from it.
-const ANSWER_GLOW_HEIGHT = 1.072; // 1 + the pin's rest height (pin.js REST_H)
-function fanAnswerPosition(v) {
-  if (!Number.isFinite(v.answer?.lat) || !Number.isFinite(v.answer?.lng)) return null;
-  _a.copy(latLngToVec3(v.answer.lat, v.answer.lng)).multiplyScalar(ANSWER_GLOW_HEIGHT).applyQuaternion(globe.quaternion);
-  const [x, y] = screenOf(_a);
-  return { x, y };
-}
-
-function foldExpandedStacks(v) {
-  let changed = false;
-  for (const stack of v.friendStacks || []) {
-    if (stack.expanded) { stack.expanded = false; changed = true; }
-  }
-  if (changed) syncFriendStacks(v);
-  return changed;
+  // Frame the answer and every seal's true point: the player's guess and each
+  // friend's.  The solver takes globe-local unit vectors; v.answer and
+  // v.localGuess are {lat, lng}.  Passing them raw gave NaN yaw/pitch and
+  // dist 14 (the giant atmosphere disc, no globe or pins).  Seals sit on
+  // their true points, so no displaced position feeds the solver.
+  frameAnswerCenteredRevealPoints(
+    latLngToVec3(v.answer.lat, v.answer.lng),
+    [v.localGuess, ...v.rows.map((row) => row.guess)].map((guess) => latLngToVec3(guess.lat, guess.lng)),
+  );
 }
 
 function mountStrip(v, showNudge = false) {
@@ -394,7 +288,8 @@ function renderChips(v) {
     }
     chip.append(Object.assign(document.createElement('span'), { className: 'friend-chip-seal', textContent: row.initial || '?' }), Object.assign(document.createElement('b'), { textContent: row.name }), ` ${row.distance}`);
     chip.setAttribute('aria-label', chipText(row));
-    chip.addEventListener('click', () => showPopover(v, i));
+    // A chip tap raises that friend's seal to the top of the friends and pulses it once.
+    chip.addEventListener('click', () => { if (pinPool[i]) raiseFriendSeal(pinPool[i]); showPopover(v, i); });
     return chip;
   }));
   if (more) {
@@ -417,58 +312,27 @@ function showPopover(v, i) {
   setGlow(pinPool[i], true);
 }
 
-// True when `pin` is the in-fan "+N" chip carrier of an expanded stack.  A
-// collapsed stack's chip carrier does not qualify: it still expands on tap.
-function fanChipCarrier(v, pin) {
-  const stack = (v.friendStacks || []).find((candidate) => candidate.pins.includes(pin));
-  return !!stack?.expanded && pin.stackMode === 'stack' && pin.stackChipCount > 0;
-}
-
-function openFullFriendsList(v) {
-  // Flyup route: the reveal sheet's "Friends this round" board ranks everyone.
-  if (v.mode === 'reveal') {
-    setSheetExpanded(true);
-    v.board?.scrollIntoView?.({ block: 'nearest' });
-  }
-  // Strip route: show every friend chip (the recap's only list).
-  if (v.chips && !v.expanded) { v.expanded = true; renderChips(v); }
-  if (v.mode !== 'reveal') v.strip?.scrollIntoView?.({ block: 'nearest' });
-}
-
-// Nearest front-facing friend pin under a tap; true if one was hit.
+// A tap on the reveal.  A cluster with a buried seal spreads (or collapses);
+// any other tap selects the topmost friend seal under the finger, as before.
+// True if the tap was used.  The full friends list stays reachable through the
+// chips row (its own "+N" button) and the "Friends this round" board.
 function pickFriend(x, y) {
   const v = view;
   if (!v?.settled || !v.rows?.length) return false;
+  if (tapSealCluster(x, y)) return true;
   let best = -1;
   let bestD = PIN_HIT;
   v.rows.forEach((row, i) => {
     const pin = pinPool[i];
     if (!pin.root.visible || reviewFacing(latLngToVec3(row.guess.lat, row.guess.lng)) <= 0) return;
-    // An expanded fan's chip carrier hides its disc; the visible "+N" chip is
-    // the target there, so it is tested at the chip itself.
-    const parts = fanChipCarrier(v, pin) ? [pin.core, pin.badge, pin.stackChip] : [pin.core, pin.badge];
-    for (const part of parts) {
+    for (const part of [pin.core, pin.badge]) {
       const [sx, sy] = screenOf(part.getWorldPosition(_w));
       const d = Math.hypot(sx - x, sy - y);
-      if (d < bestD) { best = i; bestD = d; }
+      // Ties go to the seal drawn on top (higher render order).
+      if (d < bestD || (d === bestD && best >= 0 && pin.badgeOrder > pinPool[best].badgeOrder)) { best = i; bestD = d; }
     }
   });
-  if (best < 0) return foldExpandedStacks(v);
-  const stack = (v.friendStacks || []).find((candidate) => candidate.pins.includes(pinPool[best]));
-  if (stack) {
-    // The "+N" chip of an open fan opens the full friends list: fold the fan,
-    // then open the reveal sheet's ranked board (flyup) or the strip's full row.
-    if (fanChipCarrier(v, pinPool[best])) {
-      foldExpandedStacks(v);
-      openFullFriendsList(v);
-      return true;
-    }
-    // A collapsed stack opens from either visible disc; a hit inside its fan
-    // closes it again.  Tapping elsewhere follows the same dismiss path.
-    stack.expanded = !stack.expanded;
-    syncFriendStacks(v);
-    return true;
-  }
+  if (best < 0) return false;
   showPopover(v, best);
   return true;
 }
@@ -507,14 +371,13 @@ function placeMedallion(pin, label) {
 function updateFriends(dt, scale) {
   const now = performance.now();
   const label = distanceLabelBox();
-  if (view?.friendStacks?.length) syncFriendStacks(view);
   for (const pin of [...pinPool, firstPin]) {
     if (!pin || pin.state === 'idle') continue;
     if (pin.glowUntil && now > pin.glowUntil) setGlow(pin, false);
     pin.update(dt, state.elapsed, scale * FRIEND_PIN_SCALE * (pin.glowUntil ? 1.25 : 1));
     if (pin.state === 'idle') continue;
-    // The medallion is the friend pin, centred on its point. Collision
-    // resolution in Pin supplies any required displacement and leader.
+    // The medallion is the friend pin, centred on its true point (zero offset;
+    // only a tap spread moves it, see pin.js).
     // badge sprites ignore depth, so fade them out as their pin rounds the limb
     _up.set(0, 1, 0).applyQuaternion(pin.root.quaternion);
     pin.badge.material.opacity *= clamp((reviewFacing(_up) + 0.02) / 0.12, 0, 1);
