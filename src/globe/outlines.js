@@ -163,6 +163,13 @@ export const COUNTRY_LAYERS = [
   // quiet cream hairline so intricate coastlines do not compete for first look.
   { color: '#f6edd8', width: 1, opacity: 0.30, ref: 2 },
 ];
+// The drawn truth outline (a Sketch target's scored silhouette, an extent's
+// lines) is the answer itself, not a border hint: it keeps the full-strength
+// ice line it had before the quiet border hairline above (1c7eff2) and must
+// never inherit that hairline's 0.30 opacity.
+export const DRAWN_OUTLINE_LAYERS = [
+  { color: TRUTH_COLOR, width: 1.6, opacity: 1, ref: 2 },
+];
 // Raster fills connect source vertices in lon/lat texture space. Keep drawn
 // outlines on that same path: a long constant-latitude edge must not turn
 // into the great-circle arc produced by interpolating its endpoint vectors.
@@ -188,7 +195,7 @@ export let countryOutline = null; // { group, mats, geom, reveal }
 export let countryOutlineWant = null; // { key, anchor, fade } until the data lands
 export let extentOutline = null;
 
-export function buildCountryOutline(lines) {
+export function buildCountryOutline(lines, layers = COUNTRY_LAYERS) {
   const radius = 1.002;
   const pos = [];
   const a = new THREE.Vector3();
@@ -212,7 +219,7 @@ export function buildCountryOutline(lines) {
   const geo = new LineSegmentsGeometry();
   geo.setPositions(pos);
   const group = new THREE.Group();
-  const mats = COUNTRY_LAYERS.map((layer, i) => {
+  const mats = layers.map((layer, i) => {
     const mat = new LineMaterial({
       color: layer.color,
       linewidth: layer.width,
@@ -281,7 +288,7 @@ export function showRegionOutline(key, anchor, fade, onComplete) {
 function placeDrawnOutline(lines, fade, onComplete) {
   clearExtentOutline();
   if (!lines.length) { onComplete?.(); return; }
-  const built = buildCountryOutline(lines);
+  const built = buildCountryOutline(lines, DRAWN_OUTLINE_LAYERS);
   // Drawn outlines appear segment by segment over the reveal clock instead
   // of fading in whole (Sean, 2026-12-04). A static or restored reveal
   // (fade false) starts complete.

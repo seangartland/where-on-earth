@@ -516,21 +516,30 @@ async function friendSeal(env, friendId) {
   return { disc: seal.disc, initials: seal.initials };
 }
 
+function hasSavedRounds(rounds) {
+  try { return Array.isArray(JSON.parse(rounds || 'null')) && JSON.parse(rounds).length > 0; } catch { return false; }
+}
+
 const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.target_ids, s.rounds, s.total, s.completed_at,
   l.avatar_json, l.outline_id,
   (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = f.friend_id) AS achievement_ids
 FROM friendships f
-LEFT JOIN daily_draw_sessions s ON s.account_id = f.friend_id AND s.local_date = ? AND s.completed_at IS NOT NULL
+LEFT JOIN daily_draw_sessions s ON s.account_id = f.friend_id AND s.local_date = ?
 JOIN profiles p ON p.account_id = f.friend_id
 LEFT JOIN profile_loadouts l ON l.account_id = f.friend_id
 WHERE f.account_id = ?
 ORDER BY s.completed_at IS NULL, s.total DESC, s.completed_at, f.friend_id`;
 
+// A friend mid-day (one to four rounds saved) is listed with played:false and
+// no completedAt. The per-round reveal strip pairs by round, so a friend who
+// has played this round must show there; the standings and the summary rank
+// only played:true (completed) friends, as before. Filtering on completed_at
+// here hid every friend who had not finished all five rounds.
 async function getDailyDrawFriends(request, env, id) {
   const date = new URL(request.url).searchParams.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
   const rows = await env.DB.prepare(DRAW_FRIENDS_SQL).bind(date, id).all();
-  const friends = await Promise.all((rows.results || []).filter((row) => row.completed_at).map(async (row) => {
+  const friends = await Promise.all((rows.results || []).filter((row) => hasSavedRounds(row.rounds)).map(async (row) => {
     const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
     const seal = identitySeal(row.friend_id, row.avatar_json, row.outline_id, achievements);
     const targetIds = row.target_ids ? JSON.parse(row.target_ids) : [];

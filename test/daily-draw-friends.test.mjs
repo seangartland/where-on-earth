@@ -81,3 +81,13 @@ test('the chip strip consumes the shape GET /v1/daily/draw/friends returns', asy
   ]);
   assert.deepEqual(drawFriendStripState(friends, 5), { kind: 'empty', rows: [] });
 });
+
+// Thadd played round 1 but not all five: the worker lists him played:false with
+// the rounds saved so far. The round strip must show him; the summary must not rank him.
+test('a mid-day friend (played:false) shows on the round strip for a round they played, not in the summary', () => {
+  const thadd = { friendId: 't', displayName: 'Thadd', played: false, completedAt: null, total: 600, rounds: [{ slot: 0, targetId: 'mali-empire', total: 600 }] };
+  assert.deepEqual(drawFriendRows([thadd], 0, 'mali-empire').map((row) => row.friendId), ['t']);
+  assert.equal(drawFriendStripState([thadd], 0, 'mali-empire').kind, 'chips');
+  assert.equal(drawFriendStripState([thadd], 1, 'paris').kind, 'empty');
+  assert.equal(drawFriendSummaryState([thadd]).kind, 'empty');
+});

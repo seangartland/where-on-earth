@@ -590,9 +590,19 @@ test('an Iowa-sized open trace is left open instead of gaining a false border', 
 test('extent lines and scored silhouettes share one drawn-outline path', () => {
   assert.match(body(outlinesSource, 'export function showExtentOutline('), /placeDrawnOutline\(extentLines\(item\), fade, onComplete\)/);
   const place = body(outlinesSource, 'function placeDrawnOutline(');
-  assert.match(place, /buildCountryOutline\(lines\)/);
+  assert.match(place, /buildCountryOutline\(lines, DRAWN_OUTLINE_LAYERS\)/);
   assert.match(place, /extentOutline = \{ \.\.\.built, reveal: fade \? 0 : 1, draw: true, onComplete \}/);
   assert.equal(outlinesSource.match(/buildCountryOutline\(/g).length, 4, 'country, region and the one drawn path are the only builders');
+});
+
+test('the Sketch answer outline is full strength, not the quiet 0.30 border hairline', () => {
+  const layers = outlinesSource.match(/export const DRAWN_OUTLINE_LAYERS = \[([\s\S]*?)\];/)[1];
+  assert.match(layers, /color: TRUTH_COLOR/);
+  assert.match(layers, /opacity: 1\b/);
+  assert.match(layers, /width: 1\.6/);
+  assert.doesNotMatch(body(outlinesSource, 'function placeDrawnOutline('), /COUNTRY_LAYERS/);
+  assert.match(body(outlinesSource, 'export function buildCountryOutline('), /layers\.map\(/);
+  assert.match(outlinesSource, /export function buildCountryOutline\(lines, layers = COUNTRY_LAYERS\)/);
 });
 
 test('the mode host exposes the silhouette seam to draw mode', () => {

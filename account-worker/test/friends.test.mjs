@@ -325,17 +325,23 @@ test('Daily Draw friend identity migrates legacy ink into the seal and omits out
   assert.equal(round.outlineId, undefined);
 });
 
-test('Daily Draw friends list excludes a friend with no session and a friend with an incomplete session', async (t) => {
+test('Daily Draw friends list omits a friend with no session, and lists a mid-day friend as played:false with the rounds saved so far', async (t) => {
   const env = await fixture(t);
   for (const id of ['a', 'b', 'c']) { await addUser(env, id); await name(env, id); }
   const date = dateOffset(0);
   await invite(env, 'a', 'b');
   await invite(env, 'a', 'c');
-  // b never plays. c plays only 3 of 5 rounds, so no completed session exists.
+  // b never plays. c plays only 3 of 5 rounds (Thadd on the reveal: played round 1, not finished).
   await playDrawRounds(env, 'c', date, [[0, 100], [1, 100], [2, 100]]);
-  assert.deepEqual(await get(env, 'a', `/v1/daily/draw/friends?date=${date}`), {
-    status: 200, body: { date, friends: [] },
-  });
+  const result = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.friends.length, 1);
+  const [friend] = result.body.friends;
+  assert.equal(friend.friendId, 'c');
+  assert.equal(friend.played, false);
+  assert.equal(friend.completedAt, null);
+  assert.deepEqual(friend.rounds.map((round) => [round.slot, round.targetId, round.total]),
+    [[0, 'london', 100], [1, 'paris', 100], [2, 'rome', 100]]);
 });
 
 test('invite lifecycle, names, limits, unified invalid response, and mutual removal', async (t) => {
