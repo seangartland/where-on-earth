@@ -102,7 +102,7 @@ test('friend medallions drop on the friends beat; the camera step stays on the s
   assert.match(frame, /!v\.settled/);
   assert.match(frame, /v\.framedKey === v\.key/);
   assert.match(frame, /state\.targetDist < FRIEND_MIN_DIST/);
-  assert.match(frame, /hasVisiblePinCluster\(\)[\s\S]*frameAnswerCenteredRevealPoints\(v\.answer/);
+  assert.match(frame, /hasVisiblePinCluster\(\)[\s\S]*frameAnswerCenteredRevealPoints\(\s*latLngToVec3\(v\.answer/);
   // settle (postcard out, sheet up) runs the camera step and the strip
   assert.match(friends, /function settleFriends[\s\S]*mountStrip\(v\);\s*frameFriends\(v\)/);
   assert.match(friends, /function settleReveal[\s\S]*gameEls\.reveal\.hidden[\s\S]*v\.settled = true[\s\S]*settleFriends\(v\)/);

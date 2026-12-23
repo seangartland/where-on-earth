@@ -173,3 +173,32 @@ test('the open fan chip opens the full friends list; discs and collapsed stacks 
   // strip fallback shows all friends
   assert.match(dailyFriends, /v\.expanded = true; renderChips\(v\)/);
 });
+
+test('friend reveal framing hands the solver unit vectors, not {lat, lng} (giant-disc regression)', async () => {
+  // Old line passed v.answer / v.localGuess ({lat, lng}) straight to the
+  // solver: NaN yaw/pitch and dist 14, so the globe and pins vanished and only
+  // the atmosphere disc was left (Sean, 2026-12-22).
+  const call = dailyFriends.match(/frameAnswerCenteredRevealPoints\(([\s\S]*?)\n\s*\);/)[1];
+  assert.match(call, /latLngToVec3\(v\.answer\.lat, v\.answer\.lng\)/);
+  assert.match(call, /v\.localGuess[\s\S]*latLngToVec3\(guess\.lat, guess\.lng\)/);
+  assert.doesNotMatch(call, /^\s*v\.answer,/);
+
+  const { solveAnswerCenteredRevealFraming } = await import('../src/globe/reveal-framing.js');
+  const DEG = Math.PI / 180;
+  const vec = ({ lat, lng }) => {
+    const phi = (lng + 180) * DEG, la = lat * DEG;
+    return { x: -Math.cos(phi) * Math.cos(la), y: Math.sin(la), z: Math.sin(phi) * Math.cos(la) };
+  };
+  const base = {
+    safeTop: 130, safeBottom: 467, viewW: 393, viewH: 852, fov: 36, deg: DEG,
+    pitchLimit: 75 * DEG, sceneMinDist: 1.32, currentYaw: 0, currentPitch: 0.3,
+  };
+  const toledo = { lat: 39.8628, lng: -4.0273 };
+  const guesses = [{ lat: 41.4, lng: -3.0 }, { lat: 37.6, lng: -4.5 }];
+  const good = solveAnswerCenteredRevealFraming({ ...base, answer: vec(toledo), guesses: guesses.map(vec) });
+  assert.ok(Number.isFinite(good.yaw) && Number.isFinite(good.pitch));
+  assert.ok(good.dist < 14 && good.allFit);
+  // The failure the old call produced, so the test documents what it guards.
+  const bad = solveAnswerCenteredRevealFraming({ ...base, answer: toledo, guesses });
+  assert.ok(Number.isNaN(bad.yaw) && bad.dist === 14);
+});

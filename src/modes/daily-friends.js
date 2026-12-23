@@ -191,7 +191,13 @@ function frameFriends(v) {
   // fixed target; this merely backs/pans the camera enough to keep each full
   // marker in its safe box.
   if (hasVisiblePinCluster()) {
-    frameAnswerCenteredRevealPoints(v.answer, [v.localGuess, ...v.rows.map((row) => latLngToVec3(row.guess.lat, row.guess.lng))]);
+    // The solver takes globe-local unit vectors; v.answer and v.localGuess are
+    // {lat, lng}. Passing them raw gave NaN yaw/pitch and dist 14 (the giant
+    // atmosphere disc, no globe or pins).
+    frameAnswerCenteredRevealPoints(
+      latLngToVec3(v.answer.lat, v.answer.lng),
+      [v.localGuess, ...v.rows.map((row) => row.guess)].map((guess) => latLngToVec3(guess.lat, guess.lng)),
+    );
   }
 }
 
