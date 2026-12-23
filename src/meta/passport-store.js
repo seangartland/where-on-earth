@@ -77,7 +77,7 @@ export function continentOf(item) {
 export const PROX_CLASSES = ['', 'prox-postcard', 'prox-bullseye', 'prox-pinpoint'];
 
 export function earnForKm(km) {
-  // Passport and flyover tiers must share the exact, unrounded boundary check.
+  // Passport and flyover tiers share flyoverTier, which judges the displayed km.
   return {
     pinpoint: EARN_PINPOINT,
     bullseye: EARN_BULLSEYE,

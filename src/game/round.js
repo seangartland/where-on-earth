@@ -15,7 +15,7 @@ import { traceMark } from '../globe/zoom-trace.js';
 import { syncPenCursor } from './draw-interaction.js';
 
 export { gameEls };
-import { formatKm, formatDailyDate, countryKey } from '../core/format.js';
+import { formatKm, displayedKm, formatDailyDate, countryKey } from '../core/format.js';
 import { distanceScore, isScoringBullseye, scoreGuess, scoringDistanceKm } from './scoring.js';
 
 const pointerFine = () => window.matchMedia('(pointer: fine)').matches;
@@ -238,7 +238,7 @@ export function revealGuess(guess, restoring = false) {
   // PvP shows the server's accepted distance and score; the local exact
   // distance only picks the flyover tier.
   const pvpScored = pvp.active ? pvp.reveal : null;
-  const km = pvpScored ? pvpScored.distanceKm : Math.round(kmExact);
+  const km = pvpScored ? pvpScored.distanceKm : displayedKm(kmExact);
   const base = pvpScored ? pvpScored.score : Math.round(distanceScore(kmExact));
   const oneOff = survival.active || endless.active || expeditionRun.active || pvp.active || trivia.active || pack.active; // outside the daily
   const score = oneOff ? 0 : scoreGuess(kmExact, state.daily.round);

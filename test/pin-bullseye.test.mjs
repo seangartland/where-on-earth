@@ -111,9 +111,12 @@ test('(e) when the player bullseyes, no friend is rendered at the answer point a
 
 test('the scoring check is the game function, not a new radius', () => {
   assert.equal(isScoringBullseye(24.9), true);
-  assert.equal(isScoringBullseye(25), false);
+  assert.equal(isScoringBullseye(25), true); // displays as 25 km, so it is a bullseye
+  assert.equal(isScoringBullseye(25.49), true);
+  assert.equal(isScoringBullseye(25.5), false); // displays as 26 km
   assert.equal(scoreGuess(24.9), 1000);
-  assert.ok(scoreGuess(25) < 1000);
+  assert.equal(scoreGuess(25.49), 1000);
+  assert.ok(scoreGuess(25.5) < 1000);
   const pin = read('src/globe/pin.js');
   const round = read('src/game/round.js');
   assert.match(round, /scoredBullseye = isScoringBullseye\(kmExact\)/);

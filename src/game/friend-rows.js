@@ -4,7 +4,7 @@
 // the same scoring the local reveal uses; the server never supplies either.
 // Pure (no DOM, no globe), so node tests can check it directly.
 // ---------------------------------------------------------------------------
-import { formatKm } from '../core/format.js';
+import { formatKm, displayedKm } from '../core/format.js';
 import { isScoringBullseye, scoreGuess, scoringDistanceKm } from './scoring.js';
 
 export const STRIP_CHIPS = 3; // chips before the "+N" overflow
@@ -28,7 +28,7 @@ export function friendRows(friends, answer) {
         seal: friend.seal,
         guess: friend.guess,
         kmExact,
-        distance: formatKm(Math.round(kmExact)),
+        distance: formatKm(displayedKm(kmExact)),
         score: scoreGuess(kmExact),
         bullseye: isScoringBullseye(kmExact), // earns the ring badge on the friend's medallion
       };

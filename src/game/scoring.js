@@ -5,6 +5,7 @@
 // and untouched; great-circle distance is core/math.js distanceKm.
 // ---------------------------------------------------------------------------
 import { distanceKm } from '../core/math.js';
+import { displayedKm } from '../core/format.js';
 import { nearestExtentPoint } from './extents.js';
 
 export function scoringDistanceKm(guess, target) {
@@ -25,10 +26,12 @@ export function distanceScore(km) {
 }
 
 // The scoring bullseye: the one check that awards the full 1,000. The pin
-// reveal's bullseye treatment asks this same function; it has no radius of its own.
+// reveal's bullseye treatment asks this same function; it has no radius of its
+// own. It judges the displayed km (core/format.js displayedKm), so a guess the
+// player sees as 25 km is a bullseye.
 export const SCORING_BULLSEYE_KM = 25;
 export function isScoringBullseye(km) {
-  return km < SCORING_BULLSEYE_KM;
+  return displayedKm(km) <= SCORING_BULLSEYE_KM;
 }
 
 export function scoreGuess(km) {

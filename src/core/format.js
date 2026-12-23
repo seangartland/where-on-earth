@@ -6,6 +6,14 @@
 // frame (formatGameShare) that several modes already called through main.js.
 // ---------------------------------------------------------------------------
 
+// The number Pin shows the player for an exact distance: whole kilometres,
+// Math.round. Every Pin threshold (score tier, bullseye check, flyover tier,
+// passport earn) judges this value, never the exact km, so a boundary can
+// never disagree with the figure on screen.
+export function displayedKm(km) {
+  return Math.round(km);
+}
+
 // Distance label, e.g. "1,234 km".
 export function formatKm(km) {
   return `${km.toLocaleString()} km`;

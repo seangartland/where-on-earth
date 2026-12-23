@@ -18,7 +18,7 @@ import { clamp, damp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { readJSON, writeJSON, safeSetItem } from '../core/storage.js';
 import { setThumb } from '../core/dom.js';
-import { formatKm, localDateKey, localYesterday, flagForLocation, PIN_SHARE_LINE } from '../core/format.js';
+import { formatKm, displayedKm, localDateKey, localYesterday, flagForLocation, PIN_SHARE_LINE } from '../core/format.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
 import { placeBestLine } from '../game/place-best.js';
 import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv } from '../game/review-shared.js';
@@ -111,7 +111,7 @@ export function finishStreak() {
 
 export function postcardDistance(result) {
   const distance = Number.isFinite(result.distanceExact) ? result.distanceExact : result.distance;
-  return formatKm(Math.round(distance));
+  return formatKm(displayedKm(distance));
 }
 
 export function postcardSummaryCard(result, item) {

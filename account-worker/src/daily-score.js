@@ -12,7 +12,9 @@ export function distanceKm(guess, answer) {
 }
 
 export function scoreForDistance(km) {
-  if (km < 25) return 1000;
+  // Judged by the displayed distance, like isBullseye below and the client:
+  // a guess the player sees as 25 km is a bullseye (Sean, 2026-12-23).
+  if (Math.round(km) <= 25) return 1000;
   return Math.round(1000 * Math.exp(-((km / 3500) ** 1.13)));
 }
 
