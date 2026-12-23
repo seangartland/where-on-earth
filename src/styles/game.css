@@ -2135,7 +2135,8 @@ body.game-review #hud { opacity: 0; }
 .draw-stored-path.is-quiet { stroke-width: 2.25; opacity: .42; }
 
 .draw-path.is-cut, .draw-stored-path.is-cut { fill: none !important; }
-.draw-seal-tag { pointer-events: none; }
+.draw-seal-tag, .draw-seal-leader { pointer-events: none; }
+.draw-seal-leader { fill: none; stroke-linecap: round; }
 .draw-seal-tag circle { stroke: rgba(246,237,216,.9); stroke-width: 1.5; }
 .draw-seal-tag.is-quiet { opacity: .55; }
 .draw-seal-tag text { font: 850 10px system-ui, sans-serif; }

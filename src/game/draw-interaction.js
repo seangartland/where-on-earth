@@ -7,6 +7,7 @@ import { sphereHit } from '../globe/pin.js';
 import { lockViewInput } from '../globe/pin.js';
 import { drawInkColor } from './draw-ink.js';
 import { facingPathData } from './draw-projection.js';
+import { pinAsideFor, PIN_LEADER_OPACITY, PIN_LEADER_WIDTH } from './draw-pin-aside.js';
 
 // A light casing around the coloured line and seal discs on the globe: the
 // terrain can match any ink, so near-white separates the shape from it. The
@@ -200,14 +201,38 @@ function renderProjected(vectors, close) {
   return points;
 }
 
+// The visible map and the top card edge, for the pin-aside fallback.
+function pinBounds() {
+  const svg = ui.stored?.ownerSVGElement;
+  const box = svg?.getBoundingClientRect?.();
+  const bounds = box && box.width ? { left: box.left, top: box.top, right: box.right, bottom: box.bottom } : null;
+  const card = ui.round?.getBoundingClientRect?.();
+  const top = card && card.height && !ui.round.closest?.('[hidden]') ? card.bottom : -Infinity;
+  return { bounds, top };
+}
+
 function refreshStoredDrawings() {
+  const { bounds, top } = pinBounds();
   for (const layer of storedDrawings) {
     const d = facingPathData(layer.vectors, projected, true);
     layer.path.setAttribute('d', d);
     layer.path.classList.toggle('is-cut', !d.endsWith('Z'));
     const anchor = projected(layer.anchor);
+    const shown = anchor.facing;
     layer.tag.style.display = anchor.facing ? '' : 'none';
-    if (anchor.facing) layer.tag.setAttribute('transform', `translate(${anchor.x} ${anchor.y})`);
+    // Pin-aside: a small outline would sit under its own medallion, so the
+    // medallion moves off it with a leader. Outline scale never changes.
+    const facingPoints = shown ? layer.vectors.map(projected).filter((point) => point.facing) : [];
+    const pin = shown ? pinAsideFor(facingPoints, layer.diameter, bounds, top) : { pinned: false };
+    layer.leader.style.display = pin.pinned ? '' : 'none';
+    if (pin.pinned) {
+      layer.tag.setAttribute('transform', `translate(${pin.centre.x} ${pin.centre.y})`);
+      const { x1, y1, x2, y2 } = pin.leader;
+      layer.leader.setAttribute('x1', x1); layer.leader.setAttribute('y1', y1);
+      layer.leader.setAttribute('x2', x2); layer.leader.setAttribute('y2', y2);
+    } else if (shown) {
+      layer.tag.setAttribute('transform', `translate(${anchor.x} ${anchor.y})`);
+    }
   }
 }
 
@@ -268,6 +293,7 @@ export function renderStoredDrawPaths(layers = []) {
   disposeStoredDrawings();
   const paths = document.createElementNS(SVG_NS, 'g');
   const tags = document.createElementNS(SVG_NS, 'g');
+  const leaders = document.createElementNS(SVG_NS, 'g');
   for (const layer of layers.filter((item) => item.vectors?.length)) {
     const tone = layer.selected ? 'is-selected' : 'is-quiet';
     const path = document.createElementNS(SVG_NS, 'path');
@@ -288,10 +314,15 @@ export function renderStoredDrawPaths(layers = []) {
     label.style.fill = layer.textColor;
     label.textContent = layer.initials;
     tag.append(disc, label);
-    paths.append(path); tags.append(tag);
-    storedDrawings.push({ vectors: layer.vectors, anchor: layer.vectors[0], path, tag });
+    const leader = document.createElementNS(SVG_NS, 'line');
+    leader.setAttribute('class', 'draw-seal-leader');
+    leader.style.stroke = layer.color; leader.style.strokeWidth = String(PIN_LEADER_WIDTH); leader.style.opacity = String(PIN_LEADER_OPACITY);
+    leader.style.display = 'none';
+    paths.append(path); tags.append(tag); leaders.append(leader);
+    storedDrawings.push({ vectors: layer.vectors, anchor: layer.vectors[0], path, tag, leader, diameter: (layer.selected ? 12 : 10) * 2 });
   }
-  ui.stored.append(paths, tags);
+  // Medallion layer first, outlines above it, so a pinned-aside outline is never covered.
+  ui.stored.append(leaders, tags, paths);
   refreshStoredDrawings();
 }
 
