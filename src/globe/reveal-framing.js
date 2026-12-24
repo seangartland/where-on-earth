@@ -379,3 +379,18 @@ export function solvePointCenteredFraming({
 export function nextCenteredFriend(current, friendId) {
   return current != null && current === friendId ? null : friendId;
 }
+
+// A friend-pill tap, decided without touching the camera: which friend ends
+// up centred, whether that means going back to the full framing, and which
+// strip to frame in.  The reveal frames in its own strip; the recap frames in
+// the strip between its bar and card.  Both strips are providers, called here
+// at tap time so a card whose height changed is measured fresh.  Returns null
+// for a mode with no fly-to.
+export function planFriendFlight({ mode, centered, friendId, revealStrip, recapStrip }) {
+  const provider = mode === 'reveal' ? revealStrip : mode === 'recap' ? recapStrip : null;
+  if (!provider) return null;
+  const strip = provider();
+  if (!strip) return null;
+  const next = nextCenteredFriend(centered, friendId);
+  return { centered: next, back: next == null, strip };
+}

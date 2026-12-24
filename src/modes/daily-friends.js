@@ -14,8 +14,8 @@ import { state } from '../core/state.js';
 import { latLngToVec3, canvas, globe } from '../globe/scene.js';
 import { Pin, makeBadgeTexture, tapSealCluster, raiseFriendSeal } from '../globe/pin.js';
 import { BADGE_KIND } from '../globe/badge-style.js';
-import { frameAnswerCenteredRevealPoints, frameRevealOnPoint, whenRevealBeat } from '../globe/reveal.js';
-import { nextCenteredFriend } from '../globe/reveal-framing.js';
+import { frameAnswerCenteredRevealPoints, frameRevealOnPoint, whenRevealBeat, revealStrip, safeStrip } from '../globe/reveal.js';
+import { planFriendFlight } from '../globe/reveal-framing.js';
 import { beatTiming } from '../globe/reveal-beats.js';
 import { gameEls } from '../core/dom.js';
 import { friendRows, chipText, popoverText, stripChips, sameGuess } from '../game/friend-rows.js';
@@ -199,18 +199,39 @@ function frameAllFriends(v) {
   );
 }
 
-// A chip tap on the reveal: fly to that friend's seal, or back to the full
-// framing when it is already the centred one.  The recap has no reveal strip
-// or settle framing, so it keeps the raise-and-popover only.
+// The recap's strip between its bar and card, measured now (the card's height
+// can change), from the elements daily-game registered in review-shared.
+function recapStrip() {
+  return reviewEls?.bar && reviewEls?.card ? safeStrip(reviewEls.bar, reviewEls.card) : null;
+}
+
+// The recap's way back from a friend fly-to: exactly what daily-game's
+// syncRecapFriends does with the toggle on, the answer centred with the
+// player's guess and every friend in frame, in the recap strip.
+function frameRecapAll(v, strip) {
+  const mine = state.daily.results?.[v.slot]?.guess;
+  const friends = v.data?.friends || [];
+  const guesses = [...(mine ? [mine] : []), ...friends.map((f) => f.guess)];
+  frameAnswerCenteredRevealPoints(
+    latLngToVec3(v.answer.lat, v.answer.lng),
+    guesses.map((g) => latLngToVec3(g.lat, g.lng)),
+    strip,
+  );
+}
+
+// A chip tap: fly to that friend's seal, or back to the full framing when it
+// is already the centred one.  The reveal and the recap differ only in strip.
 function flyToFriend(v, i) {
-  if (v !== view || v.mode !== 'reveal' || !v.settled || !v.rows?.[i]) return;
-  v.centered = nextCenteredFriend(v.centered, v.rows[i].friendId);
-  if (v.centered == null) {
-    frameAllFriends(v);
+  if (v !== view || !v.settled || !v.rows?.[i]) return;
+  const plan = planFriendFlight({ mode: v.mode, centered: v.centered, friendId: v.rows[i].friendId, revealStrip, recapStrip });
+  if (!plan) return;
+  v.centered = plan.centered;
+  if (plan.back) {
+    if (v.mode === 'recap') frameRecapAll(v, plan.strip); else frameAllFriends(v);
     return;
   }
   const { lat, lng } = v.rows[i].guess;
-  frameRevealOnPoint(latLngToVec3(lat, lng), FRIEND_MIN_DIST);
+  frameRevealOnPoint(latLngToVec3(lat, lng), FRIEND_MIN_DIST, plan.strip);
 }
 
 function mountStrip(v, showNudge = false) {
