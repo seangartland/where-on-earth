@@ -21,6 +21,7 @@ import { nearestExtentPoint } from '../game/extents.js';
 import { TRUTH_COLOR } from '../account/seal-palette.js';
 import { cancelDrawRevealSequence } from '../game/draw-reveal-sequence.js';
 import { beatTiming, prefersReducedMotion } from './reveal-beats.js';
+import { clearFarReveal } from './reveal-flight.js';
 import { ANSWER_COLOR, latLngToVec3, _UP, _RIGHT, setGlobeQuaternion, camera, globe, pointers, projectToScreen } from './scene.js';
 import { showCountryOutline, clearCountryOutline, showRegionOutline, clearRegionOutline, showExtentOutline, clearExtentOutline } from './outlines.js';
 import { pins, correctPin, LAND_T, HOME_PITCH, nearAngle, revealIsScoringBullseye } from './pin.js';
@@ -327,6 +328,7 @@ export function clearReveal() {
   clearTimeout(presentationTimer);
   cancelAnimationFrame(presentationFrame);
   cancelDrawRevealSequence();
+  clearFarReveal();
   revealBeatStartedAt = null;
   beatWaiters = [];
   travelAnimation = null;

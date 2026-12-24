@@ -5,7 +5,8 @@ import { cachedTopFriendIds, loadTopFriends, progression } from '../account/frie
 import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath, renderStoredDrawPaths, syncPenCursor } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
 import { cancelDrawRevealSequence, createAntipodalRevealSequence, startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
-import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector } from '../game/draw-geometry.js';
+import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector, areaCentroid } from '../game/draw-geometry.js';
+import { planReveal, projectedLongestSide } from '../game/draw-far-reveal.js';
 import { assetCapToGlobeCap, drawRevealPlan, solveDrawingsRevealPlan, solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
@@ -325,6 +326,45 @@ function frameDrawingReveal(target, vectors, onArrival, strip) {
   host.frameRevealCap(solveGlobeDrawRevealCap(target, vectors), strip, onArrival);
 }
 
+// The live Sketch reveal's camera: asks the far-reveal planner (scored
+// distance plus the size guard) and either runs today's single frame or the
+// hold, flight and settle on the answer. onArrival fires once the camera has
+// settled, which is when the outline draw-in starts.
+function planLiveReveal(target, vectors, distanceKm) {
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const toLonLat = (point) => (point.length === 3 ? vectorToLonLat(point) : point);
+  const toGlobe = (centroid) => lonLatToGlobeVector(vectorToLonLat(centroid));
+  const answerRing = target.silhouette.map(toLonLat);
+  const strip = host.revealStrip();
+  return planReveal({
+    guessCentroid: toGlobe(areaCentroid(vectors.map(globeVectorToLonLat))),
+    answerCentroid: toGlobe(areaCentroid(answerRing)),
+    distanceKm,
+    safeWidthPx: state.viewW,
+    reducedMotion,
+    sizeProbe: () => {
+      const view = host.solveCapView(solveGlobeDrawRevealCap(target, vectors), strip);
+      return projectedLongestSide(host.projectPointsUnderView(answerRing.map((point) => lonLatToGlobeVector(point)), view));
+    },
+  });
+}
+
+// onArrival fires once the camera has settled on the answer, which is when
+// the outline draw-in starts.
+function runFarReveal(target, vectors, plan, onArrival) {
+  const strip = host.revealStrip();
+  const framing = drawRevealPlan(target, vectors, 4, false);
+  host.startFarReveal({
+    plan,
+    guess: plan.path.at(0),
+    sketchView: host.solveCapView(assetCapToGlobeCap(framing.drawingCap), strip),
+    end: host.solveCapView(assetCapToGlobeCap(framing.targetCap), strip),
+    strip,
+    ink: drawInkColor(),
+    onSettled: onArrival,
+  });
+}
+
 function finishDrawReveal(target, stroke, score) {
   const entry = { target, score, slot: round - 1, points: stroke.vectors.map(globeVectorToLonLat) };
   results.push(entry);
@@ -347,8 +387,9 @@ function reveal(target, stroke) {
   ui.revealName.textContent = target.name;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const plan = drawRevealPlan(target, stroke.vectors, 4, reducedMotion);
-  if (plan.kind === 'antipodal') {
-    const score = scoreDrawing(stroke.vectors, target);
+  const score = scoreDrawing(stroke.vectors, target);
+  const live = planLiveReveal(target, stroke.vectors, score.raw.distanceKm);
+  if (live.kind === 'near' && plan.kind === 'antipodal') {
     frameDrawingReveal(target, stroke.vectors, () => {
       showTruth(target, () => {});
       finishDrawReveal(target, stroke, score);
@@ -356,9 +397,12 @@ function reveal(target, stroke) {
     return;
   }
   startDrawRevealSequence({
-    calculateScore: () => scoreDrawing(stroke.vectors, target),
-    // Normal and reduced-motion reveals retain the established single frame.
-    frame: (onArrival) => frameDrawingReveal(target, stroke.vectors, onArrival),
+    calculateScore: () => score,
+    // Near reveals retain the established single frame; far ones (and tiny
+    // answers) fly to the answer first, and the draw-in waits for the landing.
+    frame: (onArrival) => (live.kind === 'far'
+      ? runFarReveal(target, stroke.vectors, live, onArrival)
+      : frameDrawingReveal(target, stroke.vectors, onArrival)),
     showTruth: (onComplete) => showTruth(target, onComplete),
     showScore: (score) => finishDrawReveal(target, stroke, score),
   });

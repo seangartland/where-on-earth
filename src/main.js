@@ -37,7 +37,9 @@ import {
   frameNorthUpRevealPoints, frameAnswerCenteredRevealPoints, showRevealSheet, showLineLabel, startRevealBeat,
   beginBullseyeReveal, beginTravelReveal, whenPostcardDone, travelView, routeAxis, routeRadius, safeStrip, applyCameraNear,
   updateTravelAnimation, travelPinScale, updateLineLabel,
+  revealStrip,
 } from './globe/reveal.js';
+import { updateFarReveal, startFarReveal, solveCapView, projectPointsUnderView } from './globe/reveal-flight.js';
 import {
   gameEls, pvp, pvpScreenEls, initRound, setGuessHint, showLockButton, clearPendingGuess, nearLockButton, nearTopUI,
   hideScreens, showRound, revealGuess, nextRound, currentItem, revealThumbCurrent, pvpRevealTimeout,
@@ -294,6 +296,10 @@ const modeHost = {
   buildAnswerPath,
   frameRevealPoints,
   frameRevealCap,
+  revealStrip,
+  startFarReveal,
+  solveCapView,
+  projectPointsUnderView,
   safeStrip,
   showCountryOutline,
   showRegionOutline,
@@ -927,6 +933,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 20);
   state.elapsed += dt;
 
+  updateFarReveal(dt);
   if (pointers.size === 0 && !state.drawInk) {
     if (state.revealView) {
       state.yaw = damp(state.yaw, state.revealView.yaw, state.revealView.lambda || 4.8, dt);
