@@ -25,7 +25,7 @@ import { ANSWER_COLOR, latLngToVec3, _UP, _RIGHT, setGlobeQuaternion, camera, gl
 import { showCountryOutline, clearCountryOutline, showRegionOutline, clearRegionOutline, showExtentOutline, clearExtentOutline } from './outlines.js';
 import { pins, correctPin, LAND_T, HOME_PITCH, nearAngle, revealIsScoringBullseye } from './pin.js';
 import { bullseyeChipText } from './seal-layout.js';
-import { solveRevealFraming, solveNorthUpRevealFraming, solveAnswerCenteredRevealFraming } from './reveal-framing.js';
+import { solveRevealFraming, solveNorthUpRevealFraming, solveAnswerCenteredRevealFraming, solvePointCenteredFraming } from './reveal-framing.js';
 
 let host = null;
 let gameEls = null;
@@ -1277,6 +1277,21 @@ export function frameAnswerCenteredRevealPoints(answer, guesses, strip = revealS
   });
   state.targetDist = dist;
   state.revealView = { yaw, pitch };
+  state.vYaw = state.vPitch = state.autoSpin = 0;
+}
+
+// Fly the camera to one point (a friend's seal): the same revealView and
+// targetDist targets, so the move eases like every other reveal camera move.
+export function frameRevealOnPoint(point, dist, strip = revealStrip()) {
+  const { safeTop, safeBottom } = strip;
+  const solved = solvePointCenteredFraming({
+    point, dist, safeTop, safeBottom,
+    viewW: state.viewW, viewH: state.viewH,
+    fov: FOV, deg: DEG, pitchLimit: PITCH_LIMIT, sceneMinDist: SCENE_MIN_DIST,
+    currentYaw: state.yaw, currentPitch: state.pitch,
+  });
+  state.targetDist = solved.dist;
+  state.revealView = { yaw: solved.yaw, pitch: solved.pitch };
   state.vYaw = state.vPitch = state.autoSpin = 0;
 }
 

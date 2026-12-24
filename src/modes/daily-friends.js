@@ -14,7 +14,8 @@ import { state } from '../core/state.js';
 import { latLngToVec3, canvas, globe } from '../globe/scene.js';
 import { Pin, makeBadgeTexture, tapSealCluster, raiseFriendSeal } from '../globe/pin.js';
 import { BADGE_KIND } from '../globe/badge-style.js';
-import { frameAnswerCenteredRevealPoints, whenRevealBeat } from '../globe/reveal.js';
+import { frameAnswerCenteredRevealPoints, frameRevealOnPoint, whenRevealBeat } from '../globe/reveal.js';
+import { nextCenteredFriend } from '../globe/reveal-framing.js';
 import { beatTiming } from '../globe/reveal-beats.js';
 import { gameEls } from '../core/dom.js';
 import { friendRows, chipText, popoverText, stripChips, sameGuess } from '../game/friend-rows.js';
@@ -128,6 +129,7 @@ function render(v) {
   v.key = key;
   v.rows = rows;
   v.expanded = false;
+  v.centered = null;
   const fade = beatTiming('friends');
   rows.forEach((row, i) => {
     const pin = friendPin(i);
@@ -176,6 +178,13 @@ function settleFriends(v) {
 function frameFriends(v) {
   if (v !== view || v.mode !== 'reveal' || !v.settled || !v.rows?.length || v.framedKey === v.key) return;
   v.framedKey = v.key;
+  v.centered = null;
+  frameAllFriends(v);
+}
+
+// The full reveal framing: the answer plus every true point.  Also the way
+// back from a friend fly-to, so it runs on demand, outside the framedKey guard.
+function frameAllFriends(v) {
   // A close guess frames tight on the two pins; with friends on the globe,
   // hold the minimum range so their pins stay in view too.
   if (state.targetDist < FRIEND_MIN_DIST) state.targetDist = FRIEND_MIN_DIST;
@@ -188,6 +197,20 @@ function frameFriends(v) {
     latLngToVec3(v.answer.lat, v.answer.lng),
     [v.localGuess, ...v.rows.map((row) => row.guess)].map((guess) => latLngToVec3(guess.lat, guess.lng)),
   );
+}
+
+// A chip tap on the reveal: fly to that friend's seal, or back to the full
+// framing when it is already the centred one.  The recap has no reveal strip
+// or settle framing, so it keeps the raise-and-popover only.
+function flyToFriend(v, i) {
+  if (v !== view || v.mode !== 'reveal' || !v.settled || !v.rows?.[i]) return;
+  v.centered = nextCenteredFriend(v.centered, v.rows[i].friendId);
+  if (v.centered == null) {
+    frameAllFriends(v);
+    return;
+  }
+  const { lat, lng } = v.rows[i].guess;
+  frameRevealOnPoint(latLngToVec3(lat, lng), FRIEND_MIN_DIST);
 }
 
 function mountStrip(v, showNudge = false) {
@@ -290,7 +313,7 @@ function renderChips(v) {
     chip.append(Object.assign(document.createElement('span'), { className: 'friend-chip-seal', textContent: row.initial || '?' }), Object.assign(document.createElement('b'), { textContent: row.name }), ` ${row.distance}`);
     chip.setAttribute('aria-label', chipText(row));
     // A chip tap raises that friend's seal to the top of the friends and pulses it once.
-    chip.addEventListener('click', () => { if (pinPool[i]) raiseFriendSeal(pinPool[i]); showPopover(v, i); });
+    chip.addEventListener('click', () => { if (pinPool[i]) raiseFriendSeal(pinPool[i]); showPopover(v, i); flyToFriend(v, i); });
     return chip;
   }));
   if (more) {

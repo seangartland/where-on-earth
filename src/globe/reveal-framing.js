@@ -337,3 +337,45 @@ export function solveAnswerCenteredRevealFraming({
   const { yaw, pitch } = centerAt(maxDist);
   return { yaw, pitch, dist: maxDist, allFit: allFitAt(yaw, pitch, maxDist) };
 }
+
+// Distance a single friend's seal is flown to: close enough that the seal and
+// its surroundings read on a phone, far enough that the globe's shape still
+// shows. Callers pass their own value; this is the clamp floor/ceiling logic.
+const POINT_CENTER_MAX_DIST = 14;
+
+// Centre one globe-local unit point on the exact middle of the safe strip at a
+// fixed distance. Same two-candidate pitch solve (and post-clamp scoring) as
+// solveAnswerCenteredRevealFraming's centerAt, with the distance given rather
+// than searched. dist is clamped to [sceneMinDist, 14]; pitch to pitchLimit.
+export function solvePointCenteredFraming({
+  point, dist, safeTop, safeBottom, viewW, viewH, fov, deg, pitchLimit, sceneMinDist,
+  currentYaw, currentPitch,
+}) {
+  const d = clamp(dist, sceneMinDist, POINT_CENTER_MAX_DIST);
+  const safeY = (safeTop + safeBottom) / 2;
+  const centerX = viewW / 2;
+  const tanV = Math.tan((fov / 2) * deg);
+  const ndcY = 1 - (safeY / viewH) * 2;
+  const dir = normalize({ x: 0, y: ndcY * tanV, z: -1 });
+  const target = raySphereNear(d, dir) || { x: 0, y: 0, z: 1 };
+  const R = Math.hypot(target.y, target.z);
+  const alpha = Math.atan2(target.z, target.y);
+  const spread = Math.acos(clamp(point.y / Math.max(R, 1e-6), -1, 1));
+  let best = null;
+  for (const raw of [alpha + spread, alpha - spread]) {
+    const pitch = clamp(nearAngle(raw, currentPitch), -pitchLimit, pitchLimit);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const mz = -target.y * sp + target.z * cp;
+    const yaw = nearAngle(Math.atan2(target.x, mz) - Math.atan2(point.x, point.z), currentYaw);
+    const proj = projectUnderView(point, yaw, pitch, d, viewW, viewH, fov, deg);
+    const score = (proj.facing ? 0 : 1e6) + Math.abs(proj.y - safeY) + Math.abs(proj.x - centerX);
+    if (!best || score < best.score) best = { yaw, pitch, score };
+  }
+  return { yaw: best.yaw, pitch: best.pitch, dist: d };
+}
+
+// Which friend is centred, if any: tapping the centred friend again clears it
+// (the caller returns to the full framing); any other friend becomes centred.
+export function nextCenteredFriend(current, friendId) {
+  return current != null && current === friendId ? null : friendId;
+}
