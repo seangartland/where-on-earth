@@ -12,7 +12,7 @@ import { TAP_MAX_MS, TAP_MAX_MOVE, FRIEND_MIN_DIST } from '../core/config.js';
 import { clamp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { latLngToVec3, canvas, globe } from '../globe/scene.js';
-import { Pin, makeBadgeTexture, tapSealCluster, raiseFriendSeal } from '../globe/pin.js';
+import { Pin, makeBadgeTexture, tapSealCluster, raiseFriendSeal, clearFriendFocus } from '../globe/pin.js';
 import { BADGE_KIND } from '../globe/badge-style.js';
 import { frameAnswerCenteredRevealPoints, frameRevealOnPoint, whenRevealBeat, revealStrip, safeStrip } from '../globe/reveal.js';
 import { planFriendFlight } from '../globe/reveal-framing.js';
@@ -69,9 +69,9 @@ function loadFriendsInfo(refresh = false) {
   return friendsInfo;
 }
 
-function badgeFor(kind, text, discColor) {
-  const key = `${kind}:${text}:${discColor || ''}`;
-  if (!badges.has(key)) badges.set(key, makeBadgeTexture(kind, 0, text, discColor));
+function badgeFor(kind, text, discColor, dim = false) {
+  const key = `${kind}:${text}:${discColor || ''}${dim ? ':dim' : ''}`;
+  if (!badges.has(key)) badges.set(key, makeBadgeTexture(kind, 0, text, discColor, dim));
   return badges.get(key);
 }
 
@@ -112,6 +112,7 @@ export function clearFriends() {
     view.board?.remove();
   }
   view = null;
+  clearFriendFocus();
   releasePins();
   pinPool.forEach((pin) => { pin.sealName = ''; pin.friendBullseye = false; });
   firstPin?.release();
@@ -130,12 +131,18 @@ function render(v) {
   v.rows = rows;
   v.expanded = false;
   v.centered = null;
+  clearFriendFocus(); // a fresh drop has no focused friend
   const fade = beatTiming('friends');
   rows.forEach((row, i) => {
     const pin = friendPin(i);
     const discColor = SEAL_DISCS[row.seal?.disc];
     pin.seal = Boolean(discColor);
-    pin.badge.material.map = badgeFor('friend', row.seal?.initials || row.initial, discColor);
+    // Full and dimmed artwork: Pin.update shows the dimmed one for every friend
+    // except the focused (raised) one. A friend with no seal disc has no
+    // identity colour to mix, so it keeps its one texture.
+    const initial = row.seal?.initials || row.initial;
+    pin.badgeMaps = { full: badgeFor('friend', initial, discColor), dim: discColor ? badgeFor('friend', initial, discColor, true) : null };
+    pin.badge.material.map = pin.badgeMaps.dim || pin.badgeMaps.full;
     setGlow(pin, false);
     pin.drop(latLngToVec3(row.guess.lat, row.guess.lng));
     // The recap keeps its quick appear; the reveal fades on the friends beat.
@@ -227,6 +234,7 @@ function flyToFriend(v, i) {
   if (!plan) return;
   v.centered = plan.centered;
   if (plan.back) {
+    clearFriendFocus(); // back to the full framing: the friend is dimmed again
     if (v.mode === 'recap') frameRecapAll(v, plan.strip); else frameAllFriends(v);
     return;
   }

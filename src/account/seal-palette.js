@@ -39,6 +39,35 @@ export function stableSealDisc(accountId) {
   return resolveSealDisc(LEGACY_BRIGHT_SEAL_DISCS[(hash >>> 0) % LEGACY_BRIGHT_SEAL_DISCS.length]);
 }
 
+// Pin glow treatment (Opus, 2026-12-22; Sean ruled Adopt, 2026-12-24): a friend
+// medallion on the globe recedes by opaque colour, never by transparency. The
+// fill is the friend's identity colour mixed 65 percent toward the app navy, the
+// srgb equivalent of color-mix(in srgb, <colour> 65%, #0B1220). The renderer
+// bakes this into a canvas texture, which cannot use color-mix, so the mix is
+// done here per colour. No desaturation: the hue is kept, only the brightness drops.
+export const DIM_NAVY = '#0B1220';
+export const DIM_KEEP = 0.65;
+export function dimSealColor(hex, navy = DIM_NAVY, keep = DIM_KEEP) {
+  const parse = (value) => {
+    const v = String(value).replace('#', '');
+    return /^[0-9a-f]{6}$/i.test(v) ? [0, 2, 4].map((i) => Number.parseInt(v.slice(i, i + 2), 16)) : null;
+  };
+  const colour = parse(hex);
+  const base = parse(navy);
+  if (!colour || !base) return hex;
+  return `#${colour.map((c, i) => Math.round(c * keep + base[i] * (1 - keep)).toString(16).padStart(2, '0')).join('')}`;
+}
+// The precomputed dimmed disc for every palette colour.
+export const SEAL_DISC_DIMMED = Object.freeze(Object.fromEntries(
+  Object.entries(SEAL_DISC_COLORS).map(([id, hex]) => [id, dimSealColor(hex)]),
+));
+
+// Which friend draws at full strength: the one a chip tap raised (the pill tap
+// that flies the camera to it raises the same friend). Everyone else is dimmed.
+export function isFocusedFriend(sealId, raisedId) {
+  return raisedId != null && sealId === raisedId;
+}
+
 // WCAG 2 relative luminance and contrast ratio.
 export function relativeLuminance(hex) {
   const value = String(hex).replace('#', '');

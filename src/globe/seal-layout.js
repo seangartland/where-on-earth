@@ -100,8 +100,8 @@ export function layoutSeals(seals, S, { raised = null } = {}) {
 
 // The renderOrder for a seal at stack position `order`.  Friends take
 // fractions of the 8 slot, the player takes 9, so the player is always above
-// every friend while the answer halo (7) is below and the answer dot (14) and
-// the "+N" badge (16) are above (pin.js).
+// every friend while the answer dot (14) with its dark ring and ping, and the
+// "+N" badge (16), are above (pin.js).
 export function sealRenderOrder(item, friendCount) {
   if (item.role === 'player') return 9;
   return 8 + (item.order + 1) / (friendCount + 2) * 0.9;

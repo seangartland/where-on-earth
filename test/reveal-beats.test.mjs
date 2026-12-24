@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { BEAT_ORDER, PULSE_RING, REVEAL_BEATS, REVEAL_TOTAL_MS, beatTiming, pulseRing, stampScale } from '../src/globe/reveal-beats.js';
+import { ANSWER_PING, BEAT_ORDER, REVEAL_BEATS, REVEAL_TOTAL_MS, answerPing, beatTiming, stampScale } from '../src/globe/reveal-beats.js';
 
 test('beat times match the choreography', () => {
   assert.deepEqual(BEAT_ORDER, ['stamp', 'line', 'pill', 'friends']);
@@ -32,12 +32,23 @@ test('stamp scale runs 0.6 to 1.05 to 1.0', () => {
   assert.equal(stampScale(0, true), 1);
 });
 
-test('pulse ring expands 1.6 S to 3.5 S, fades, and is spent once', () => {
-  assert.equal(pulseRing(0).size, PULSE_RING.from);
-  assert.ok(pulseRing(PULSE_RING.dur - 1).size > 3.4);
-  assert.ok(pulseRing(PULSE_RING.dur - 1).opacity < 0.01);
-  assert.equal(pulseRing(PULSE_RING.dur), null);
-  assert.deepEqual(pulseRing(5000, true), { size: 1.6, opacity: 0.7 });
+test('answer ping grows from the dot edge to 2.5x its diameter over 700 ms, fades 0.7 to 0, once', () => {
+  assert.equal(ANSWER_PING.dur, 700);
+  assert.equal(ANSWER_PING.strokePt, 2);
+  assert.equal(ANSWER_PING.casingPt, 1);
+  assert.deepEqual(answerPing(0), { scale: 1, opacity: 0.7 });
+  assert.ok(answerPing(ANSWER_PING.dur - 1).scale > 2.49);
+  assert.ok(answerPing(ANSWER_PING.dur - 1).opacity < 0.01);
+  // ease-out: past halfway in size by the halfway time
+  assert.ok(answerPing(350).scale > 1 + (2.5 - 1) / 2);
+  assert.equal(answerPing(ANSWER_PING.dur), null, 'spent after one run, never loops');
+  assert.equal(answerPing(-1), null);
+});
+
+test('the ping is skipped under reduced motion, with no static ring left behind', () => {
+  assert.equal(answerPing(0, true), null);
+  assert.equal(answerPing(300, true), null);
+  assert.equal(answerPing(5000, true), null);
 });
 
 test('reveal.js and pin.js read the beats instead of carrying their own times', () => {
@@ -47,7 +58,7 @@ test('reveal.js and pin.js read the beats instead of carrying their own times', 
   assert.doesNotMatch(reveal, /setTimeout\(bringInPlayer, 300\)/);
   const pin = readFileSync(new URL('../src/globe/pin.js', import.meta.url), 'utf8');
   assert.match(pin, /stampScale/);
-  assert.match(pin, /pulseRing/);
+  assert.match(pin, /answerPing/);
 });
 
 test('the friends beat is 900 ms in with a 300 ms fade, and collapses under reduced motion', () => {

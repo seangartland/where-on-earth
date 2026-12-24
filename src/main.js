@@ -33,7 +33,7 @@ import {
   initPin, Pin, makeOwnBadgeTexture, ownBadgeKind, pins, correctPin, pinch, applyDrag, sphereHit, nearAngle, resolveVisiblePinClusters,
 } from './globe/pin.js';
 import {
-  initReveal, answerLine, answerLineMaterial, peekSlot, timeScale, clearReveal, buildAnswerPath, placeRevealVisual, frameRevealPoints, frameRevealCap,
+  initReveal, answerLine, answerLineMaterial, answerLineCasingMaterial, peekSlot, timeScale, clearReveal, buildAnswerPath, placeRevealVisual, frameRevealPoints, frameRevealCap,
   frameNorthUpRevealPoints, frameAnswerCenteredRevealPoints, showRevealSheet, showLineLabel, startRevealBeat,
   beginBullseyeReveal, beginTravelReveal, whenPostcardDone, travelView, routeAxis, routeRadius, safeStrip, applyCameraNear,
   updateTravelAnimation, travelPinScale, updateLineLabel,
@@ -135,6 +135,7 @@ initOutlines();
 const pinHost = {
   showLockButton, setGuessHint, nearLockButton, nearTopUI, pickReviewRound,
   get answerLineMaterial() { return answerLineMaterial; },
+  get answerLineCasingMaterial() { return answerLineCasingMaterial; },
   get countryOutline() { return countryOutline; },
   get regionOutline() { return regionOutline; },
   get extentOutline() { return extentOutline; },

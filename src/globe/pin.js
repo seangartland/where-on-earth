@@ -7,12 +7,12 @@
 // and outline line materials that resize() keeps at the canvas resolution.
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
-import { contrastTextColor } from '../account/seal-palette.js';
+import { contrastTextColor, dimSealColor, isFocusedFriend } from '../account/seal-palette.js';
 import { drawInkColor, ownDrawSealInitials } from '../game/draw-ink.js';
 import { BADGE_KIND, badgeStyle } from './badge-style.js';
 import { DEG, FOV, MIN_DIST, PITCH_LIMIT, MAX_SPIN, TAP_MAX_MS, GUESS_TAP_MAX_MS, TAP_MAX_MOVE } from '../core/config.js';
 import { clamp } from '../core/math.js';
-import { prefersReducedMotion, pulseRing, stampScale } from './reveal-beats.js';
+import { prefersReducedMotion, answerPing, ANSWER_PING, stampScale } from './reveal-beats.js';
 import { state, viewInputLocked } from '../core/state.js';
 import {
   ANSWER_COLOR, latLngToVec3, vec3ToLatLng, setGlobeQuaternion, canvas, hud, renderer, camera, globe, pointers, radPerPx, projectToScreen,
@@ -58,8 +58,8 @@ export function badgeDrawnFraction(kind) {
 // ---------------------------------------------------------------------------
 // round (1-5) adds a number disc to the badge for the post-game review;
 // a friend badge carries the friend's initial as its text
-export function makeBadgeTexture(kind, round = 0, text = '', discColor) {
-  if (kind === 'friend') return makeMedallionTexture(text, discColor);
+export function makeBadgeTexture(kind, round = 0, text = '', discColor, dim = false) {
+  if (kind === 'friend') return makeMedallionTexture(text, discColor, dim);
   const c = document.createElement('canvas');
   c.width = 160;
   c.height = 72;
@@ -111,22 +111,30 @@ export function ownBadgeKind() {
 // light rim and a bold initial. Without a seal disc, the white fill takes the
 // sprite tint and keeps the dark backing. A seal disc carries its own fill,
 // cream initials, and a cream rim so it reads on any terrain.
-function makeMedallionTexture(text, discColor) {
+//
+// `dim` is the unfocused friend (pin glow treatment): the fill is the identity
+// colour mixed 65 percent toward the app navy (opaque, same hue), the cream rim
+// is drawn at opacity 0.55 and the initial is white at 0.85. Nothing here is
+// translucent over the map except the thin rim, so overlapping friends stack
+// cleanly and the disc reads the same on any ground.
+function makeMedallionTexture(text, discColor, dim = false) {
+  const dimmed = Boolean(dim && discColor);
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
   g.beginPath();
   g.arc(64, 64, 58, 0, Math.PI * 2);
-  g.fillStyle = discColor ? 'rgba(246,237,216,.95)' : 'rgba(3,10,22,.9)';
+  g.fillStyle = discColor ? `rgba(246,237,216,${dimmed ? 0.95 * 0.55 : 0.95})` : 'rgba(3,10,22,.9)';
   g.fill();
   g.beginPath();
   // A seal disc carries a cream rim of RIM_PT (1.5 pt).  The painted disc is
   // 116 px across and renders S pt wide, so 1 px = S / 116 pt; the texture is
   // fixed, so the rim is exact at S = 30 and within 0.2 pt across 26 to 34.
   g.arc(64, 64, discColor ? 58 - (RIM_PT / (30 / 116)) : 51, 0, Math.PI * 2);
-  g.fillStyle = discColor || '#fff';
+  g.fillStyle = dimmed ? dimSealColor(discColor) : discColor || '#fff';
   g.fill();
   g.fillStyle = discColor ? contrastTextColor(discColor, '#f6edd8', '#21152f') : '#1a1206';
+  if (dimmed) g.fillStyle = 'rgba(255,255,255,.85)';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = discColor && text.length === 2 ? '900 52px sans-serif' : '900 72px sans-serif';
@@ -244,16 +252,14 @@ export class Pin {
     this.stem.renderOrder = 4;
     this.tip.add(this.stem);
 
-    // These used to be additive canvas sprites. Their transparent texels could
-    // produce dark, stippled fringes on some mobile/WebGL compositors. Simple
-    // untextured geometry is deliberately less flashy, but completely clean.
+    // The answer dot is untextured geometry: the old additive canvas sprites
+    // produced dark, stippled fringes on some mobile/WebGL compositors.
     // 48x32 segments: at 16x10 the sphere silhouette showed hard facets
     // when zoomed in (Sean, 2026-11-10). A dozen pins at most, so the
     // extra triangles cost nothing.
-    this.halo = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 48, 32),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: answer ? 0.24 : 0.18, depthWrite: false }),
-    );
+    // There is no halo or aura on any pin (pin glow treatment, 2026-12-24): the
+    // player's own pin reads by contrast with the dimmed friends, the answer by
+    // its dark ring.
     this.core = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.MeshBasicMaterial({ color: answer ? '#ffffff' : '#f6edd8', depthWrite: false }),
@@ -265,13 +271,20 @@ export class Pin {
       depthTest: false,
       depthWrite: false,
     })) : null;
-    // The answer's ice ring is the reveal's pulse ring (reveal-beats.js): one
-    // expansion at the stamp, then gone; static under reduced motion.
-    this.answerRing = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: answer ? makeRingTexture() : null,
-      color: '#ffffff', transparent: true, depthTest: false, depthWrite: false,
+    // The player's own medallion carries one contact shadow, 0 1px 3px
+    // rgba(0,0,0,.45), baked into this sprite so the 1 pt drop is screen-down.
+    this.shadow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeContactShadowTexture(), color: '#ffffff', transparent: true, depthTest: false, depthWrite: false,
     }));
-    this.answerRing.visible = answer;
+    this.shadow.visible = false;
+    // The plain answer dot's marks (never on a bullseye): a dark ring drawn
+    // directly outside the white dot, and the one-shot reveal ping (a white
+    // ring over a navy casing). Both are the shared ring texture, tinted.
+    const markSprite = (color) => new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTexture(3), color, transparent: true, depthTest: false, depthWrite: false }));
+    this.answerDarkRing = markSprite(ANSWER_NAVY);
+    this.answerPingCasing = markSprite(ANSWER_NAVY);
+    this.answerPing = markSprite('#ffffff');
+    for (const mark of [this.answerDarkRing, this.answerPingCasing, this.answerPing]) mark.visible = false;
     // A collapsed friend group retains two real medallions and adds this
     // compact count chip to the front one.  It is deliberately part of Pin
     // presentation rather than a third geographic pin.
@@ -288,23 +301,27 @@ export class Pin {
     this.burstRing = ringSprite();
     this.friendRing = ringSprite();
     for (const ring of [this.bullseyeRing, this.burstRing, this.friendRing]) ring.visible = false;
-    this.bullseyeRing.renderOrder = this.burstRing.renderOrder = 8.95; // over the halo (7) and friends, under the medallion (9)
+    this.bullseyeRing.renderOrder = this.burstRing.renderOrder = 8.95; // over friends, under the medallion (9)
     this.tip.add(this.bullseyeRing, this.burstRing, this.friendRing);
-    this.halo.renderOrder = this.core.renderOrder = 5;
-    this.answerRing.renderOrder = 10;
-    
+    this.core.renderOrder = 5;
+    // Layer order, bottom to top: map, line, friends (8 to 8.9), own medallion
+    // (9, its shadow just under), answer dot (14) plus dark ring, reveal ping.
+    this.shadow.renderOrder = 8.98;
+    this.answerDarkRing.renderOrder = 13.5;
+    this.answerPingCasing.renderOrder = 14.5;
+    this.answerPing.renderOrder = 14.6;
+
     this.stackChip.renderOrder = 16; // the "+N" badge is the topmost layer
-    this.tip.add(this.halo, this.core, this.answerRing, this.stackChip);
+    this.tip.add(this.shadow, this.answerDarkRing, this.answerPingCasing, this.answerPing, this.core, this.stackChip);
     if (this.badge) this.tip.add(this.badge);
     if (answer) {
       // The correct location is the top layer: it draws after every other
       // pin and badge so it stays visible beyond them (Sean, 2026-12-21).
       // The core joins the transparent pass, or it would still render
-      // underneath the badge sprites no matter its render order.  The halo
-      // is the bottom layer (under every seal, 8 to 9.9); the dot above all.
+      // underneath the badge sprites no matter its render order.  The dot
+      // draws above every seal (8 to 9.9).
       this.cap.renderOrder = 11;
       this.stem.renderOrder = 12;
-      this.halo.renderOrder = 7;
       this.core.renderOrder = 14;
       this.core.material.transparent = true;
     }
@@ -344,7 +361,6 @@ export class Pin {
     if (!color?.isColor) color = new THREE.Color(color);
     this.capMat.uniforms.uColor.value = color;
     this.stemMat.uniforms.uColor.value = color;
-    this.halo.material.color.set(color);
     this.core.material.color.set(core);
     if (this.badge && !this.badgeStyle.materialColor) this.badge.material.color.set(color);
   }
@@ -401,7 +417,6 @@ export class Pin {
       flash = Math.exp(-s * 7);
     }
     const appear = this.appearDur > 0 ? clamp(t / this.appearDur, 0, 1) : 1;
-    const breathe = 1 + 0.07 * Math.sin(time * 3.1);
 
     const parentScale = Math.max(scale * shrink, 1e-5);
     this.tip.scale.setScalar(parentScale);
@@ -415,14 +430,9 @@ export class Pin {
     this.stem.scale.set(1, h, 1);
     this.stemMat.uniforms.uOpacity.value = appear * fade;
 
-    this.halo.position.y = h;
-    // The answer has no badge: it is a bare glow (halo + core) centred on the
-    // pin's top, and that glow is what sits on the screenSealPixels clamp.
+    // The answer has no badge: it is a bare white dot (core) centred on the
+    // pin's top, and its footprint is what sits on the screenSealPixels clamp.
     const glow = this.isAnswer && !this.badge;
-    // The glow centre and the seal centre are the same point, so the ring
-    // and the badge share one height; `drop` is how far the landing
-    // animation still holds the seal above its point (0 at rest).
-    this.answerRing.position.y = glow ? h : h + this.badgeStyle.lift;
     if (this.badge) this.badge.position.set(this.badgeStyle.xOffset, h + this.badgeStyle.lift, 0);
     // The seal centre is the screen projection of its guess point (0, 1, 0).
     // Only the landing animation (the fall and settle above REST_H) lifts it
@@ -460,6 +470,12 @@ export class Pin {
     const reduced = this.isAnswer && prefersReducedMotion();
     const stamp = this.isAnswer ? stampScale(this.t * 1000, reduced) : 1;
     const badgeWidth = (sealPx * worldPerPx * roleScale * stamp) / (parentScale * (this.badge ? badgeDrawnFraction(this.badgeKind) : 1));
+    if (this.badge && this.badgeMaps) {
+      // A friend draws dimmed unless it is the focused one (a chip tap raised
+      // it, and the pill's fly-to keeps it raised); focus clearing dims it again.
+      const want = this.badgeMaps.dim && !isFocusedFriend(this.sealId, sealState.raised) ? this.badgeMaps.dim : this.badgeMaps.full;
+      if (this.badge.material.map !== want) this.badge.material.map = want;
+    }
     if (this.badge) {
       this.badge.scale.set(badgeWidth, badgeWidth * this.badgeStyle.aspect, 1);
       this.badge.material.opacity = appear * fade;
@@ -477,15 +493,9 @@ export class Pin {
     const chipSide = (BADGE_PT / sealPx) * pointWidth;
     this.stackChip.scale.set(chipSide, chipSide, 1);
     this.stackChip.material.opacity = appear * fade;
-    // Only the local seal gets an aura.  The core is the answer's bright
-    // centre; tap-spread leaders are drawn by the overlay (seal-leaders).
-    // The answer's glow is the exception: its halo is the full 1.0 S disc
-    // (opacity 0.65, live) and its core a small bright centre (live ratio
-    // 0.018 : 0.068 of the halo), both on the same screen-constant clamp.
-    const haloDiameter = glow ? badgeWidth : badgeWidth * (this.isOwn && !this.inCluster ? 1.7 : 0);
-    this.halo.scale.setScalar(haloDiameter * breathe * (1 + flash * 0.35));
-    this.halo.material.opacity = glow ? 0.4 * appear * fade
-      : this.isOwn && !this.inCluster ? (this.state === 'live' ? 0.25 + 0.07 * Math.sin(time * Math.PI) : 0.20) * appear * fade : 0;
+    // No pin has a halo or aura.  The core is the answer's white dot, a small
+    // bright centre (ratio 0.018 : 0.068 of the 1.0 S clamp); tap-spread
+    // leaders are drawn by the overlay (seal-leaders).
     // Bullseye snap: the answer's white core is hidden (the ring replaces it).
     this.core.visible = glow && this.bullseyeMode !== 'snap';
     this.core.position.copy(new THREE.Vector3(0, 1 + rise, 0).sub(this.tip.position).multiplyScalar(1 / parentScale));
@@ -520,12 +530,32 @@ export class Pin {
       this.friendRing.material.opacity = appear * fade;
       this.friendRing.renderOrder = this.badgeOrder + 0.01; // just over its own medallion
     }
-    // Ring diameter is about 0.84 of its sprite; sizes are in unstamped seal units.
-    const ring = this.isAnswer ? pulseRing(this.t * 1000, reduced) : null;
-    this.answerRing.visible = Boolean(ring);
-    if (ring) {
-      this.answerRing.scale.setScalar((badgeWidth / stamp) * ring.size / 0.84);
-      this.answerRing.material.opacity = ring.opacity * fade;
+    // The plain answer dot's marks.  A bullseye keeps its shipped white ring and
+    // burst and takes neither of these, so the two treatments never stack.
+    const dotMarks = glow && !this.bullseyeMode && this.tip.visible;
+    const dotRadiusPt = (badgeWidth / ptToTip) * (0.018 / 0.068) * (1 + flash * 0.25);
+    this.answerDarkRing.visible = dotMarks;
+    if (dotMarks) {
+      // 2 pt stroke, its inner edge on the dot's edge: centre line at r + 1 pt.
+      placeRing(this.answerDarkRing, dotRadiusPt + ANSWER_DARK_RING_PT / 2, ANSWER_DARK_RING_PT);
+      this.answerDarkRing.material.opacity = 0.85 * appear * fade;
+    }
+    const ping = dotMarks ? answerPing(this.t * 1000, reduced) : null;
+    this.answerPing.visible = this.answerPingCasing.visible = Boolean(ping);
+    if (ping) {
+      const pingRadiusPt = dotRadiusPt * ping.scale;
+      placeRing(this.answerPingCasing, pingRadiusPt, ANSWER_PING.strokePt + 2 * ANSWER_PING.casingPt);
+      placeRing(this.answerPing, pingRadiusPt, ANSWER_PING.strokePt);
+      this.answerPing.material.opacity = this.answerPingCasing.material.opacity = ping.opacity * fade;
+    }
+    // The own medallion's contact shadow sits under it and moves with it.
+    const shadowOn = this.isOwn && this.badgeKind === BADGE_KIND.MEDALLION && Boolean(this.badge) && this.tip.visible;
+    this.shadow.visible = shadowOn;
+    if (shadowOn) {
+      this.shadow.position.copy(this.badge.position);
+      this.shadow.scale.setScalar(badgeWidth * (SHADOW_TEX_PX / 128));
+      this.shadow.material.opacity = appear * fade;
+      this.shadow.renderOrder = this.badgeOrder - 0.02;
     }
   }
 }
@@ -686,6 +716,10 @@ export function raiseFriendSeal(pin) {
 
 export function sealPulseMs() { return PULSE_MS; }
 
+// Focus ends (the fly-to went back to the full framing, or the friends were
+// cleared): the raised friend returns to dimmed.
+export function clearFriendFocus() { sealState.raised = null; }
+
 // Leaders for an open spread: a 3 pt white dot with a 1 pt dark outline at
 // each true point, and a 1.5 pt white line (70 percent) from the dot to the
 // seal's rim.  Drawn in an SVG over the canvas, in canvas points.
@@ -745,18 +779,37 @@ export function revealIsScoringBullseye() {
   return state.activePin >= 0 && Boolean(pins?.[state.activePin]?.scoredBullseye);
 }
 
-function makeRingTexture() {
+// The own medallion's contact shadow, 0 1px 3px rgba(0, 0, 0, 0.45): a dark
+// disc offset 1 pt down and blurred 3 pt, drawn on a canvas 1.5x the badge
+// texture so the blur is not clipped.  The painted medallion disc is 116 px for
+// S = 30 pt, so one pt is 116 / 30 px (exact at S = 30, within 0.2 pt across the
+// 26 to 34 band, like the cream rim).  The medallion covers the disc itself, so
+// only the 1 pt offset and the 3 pt falloff show; nothing extends past about
+// 4 pt and there is no colour.
+export const SHADOW_TEX_PX = 192;
+function makeContactShadowTexture() {
+  const pxPerPt = 116 / 30;
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = c.height = SHADOW_TEX_PX;
   const g = c.getContext('2d');
-  g.strokeStyle = '#b9f7ff';
-  g.globalAlpha = 0.9;
-  g.lineWidth = 7;
+  g.shadowColor = 'rgba(0,0,0,.45)';
+  // A canvas shadow needs a caster. Draw it far off canvas and throw its shadow
+  // back by the same offset, so only the shadow lands on the texture.
+  const throwX = 1000;
+  g.shadowOffsetX = throwX;
+  g.shadowOffsetY = 1 * pxPerPt;
+  g.shadowBlur = 3 * pxPerPt;
+  g.fillStyle = '#000';
   g.beginPath();
-  g.arc(64, 64, 54, 0, Math.PI * 2);
-  g.stroke();
+  g.arc(SHADOW_TEX_PX / 2 - throwX, SHADOW_TEX_PX / 2, 58, 0, Math.PI * 2);
+  g.fill();
   return badgeTexture(c);
 }
+
+// Answer dot marks (plain reveal only): the app navy, and the dark ring's
+// stroke in pt.  The ring opacity (0.85) is set per frame in Pin.update.
+const ANSWER_NAVY = '#0B1220';
+const ANSWER_DARK_RING_PT = 2;
 
 // The buried-count badge: 11 pt white text on a dark pill.  The 43 px glyphs
 // of this 96 px canvas are 11 pt when the sprite is BADGE_PT wide.
@@ -893,6 +946,7 @@ export function resize() {
   state.targetDist = clamp(state.targetDist, MIN_DIST, state.maxDist);
   outlineMaterials.forEach((m) => m.resolution.set(state.viewW, state.viewH));
   if (host.answerLineMaterial) host.answerLineMaterial.resolution.set(state.viewW, state.viewH);
+  if (host.answerLineCasingMaterial) host.answerLineCasingMaterial.resolution.set(state.viewW, state.viewH);
   if (host.countryOutline) host.countryOutline.mats.forEach((m) => m.resolution.set(state.viewW, state.viewH));
   if (host.regionOutline) host.regionOutline.mats.forEach((m) => m.resolution.set(state.viewW, state.viewH));
   if (host.extentOutline) host.extentOutline.mats.forEach((m) => m.resolution.set(state.viewW, state.viewH));

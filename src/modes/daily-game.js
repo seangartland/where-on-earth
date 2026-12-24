@@ -628,7 +628,7 @@ export function updateReview(dt, scale) {
         const limbFade = clamp((reviewFacing(_rv) + 0.02) / 0.12, 0, 1);
         pin.capMat.uniforms.uOpacity.value *= limbFade;
         pin.stemMat.uniforms.uOpacity.value *= limbFade;
-        pin.halo.material.opacity *= limbFade;
+        for (const mark of [pin.answerDarkRing, pin.answerPingCasing, pin.answerPing]) mark.material.opacity *= limbFade;
         pin.core.material.opacity *= limbFade;
         continue;
       }

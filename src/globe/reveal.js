@@ -30,6 +30,7 @@ import { solveRevealFraming, solveNorthUpRevealFraming, solveAnswerCenteredRevea
 let host = null;
 let gameEls = null;
 export let answerLineMaterial = null;
+export let answerLineCasingMaterial = null;
 export let answerLine;
 export let travelHead;
 let shockwaveMat;
@@ -1345,6 +1346,27 @@ export function initReveal(main) {
   answerLine.visible = false;
   answerLine.renderOrder = 6;
   globe.add(answerLine);
+  // A 1 pt navy casing under the light stroke (rgba(11, 18, 32, 0.6)) so the
+  // line does not vanish on ice.  It is a child of the line, so it shows and
+  // hides with it, and it reads the line's geometry (replaced on every route and
+  // trimmed by instanceCount while the line draws) instead of keeping a copy.
+  // The line ends at the guess and answer points; the opaque medallion and the
+  // answer dot with its dark ring are drawn over those ends (layer order), so
+  // the line reads edge to edge.
+  answerLineCasingMaterial = new LineMaterial({
+    color: '#0B1220',
+    linewidth: 2.4 + 2, // CSS pixels: the light stroke plus 1 pt each side
+    transparent: true,
+    opacity: 0.6,
+    depthTest: false,
+    depthWrite: false,
+  });
+  answerLineCasingMaterial.resolution.set(state.viewW, state.viewH);
+  const answerLineCasing = new LineSegments2(new LineGeometry(), answerLineCasingMaterial);
+  Object.defineProperty(answerLineCasing, 'geometry', { get: () => answerLine.geometry, set() {} });
+  answerLineCasing.frustumCulled = false;
+  answerLineCasing.renderOrder = 5.9;
+  answerLine.add(answerLineCasing);
 
   // A solid emissive-looking marker avoids the noisy transparent fringe of the
   // old additive glow sprite while remaining easy to see against the route.

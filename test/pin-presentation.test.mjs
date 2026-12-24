@@ -8,16 +8,14 @@ test('pin presentation clamps hierarchy and lays seals on their true points', ()
   const pin = read('src/globe/pin.js');
   assert.match(pin, /export function screenSealPixels[\s\S]*return 26 \+ progress \* 8/);
   assert.match(pin, /const roleScale = \(this\.isAnswer \? 1 : this\.sealScale\) \* pulse/);
-  assert.match(pin, /: this\.isOwn && !this\.inCluster \?/);
   // Bullseye snap hides the answer's white core (the ring replaces it).
   assert.match(pin, /this\.core\.visible = glow && this\.bullseyeMode !== 'snap';/);
-  // The answer's glow is on the clamp at 1.0 S, halo opacity 0.4 (Sean's ruling).
-  assert.match(pin, /const haloDiameter = glow \? badgeWidth :/);
-  assert.match(pin, /glow \? 0\.4 \* appear \* fade/);
+  // No halo or aura anywhere (pin glow treatment, 2026-12-24).
+  assert.doesNotMatch(pin, /haloDiameter|this\.halo\b|breathe/);
+  assert.doesNotMatch(pin, /makeRingTexture/);
   assert.match(pin, /export function resolveVisiblePinClusters/);
   assert.match(pin, /layoutSeals\(seals, S/);
   assert.match(pin, /target\.x \+= \(this\.spreadVec\.x \* spread/);
-  assert.match(pin, /makeRingTexture\(\)[\s\S]*#b9f7ff/);
 });
 
 test('pin role sizing stays within the 26–34pt design band', () => {
@@ -66,7 +64,7 @@ test('the answer is a bare glowing pin, the review medallion shows initials, fri
   assert.match(pin, /correctPin = new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true \}\)/);
   assert.match(review, /new Pin\(\{ color: ANSWER_COLOR, badge: null, answer: true, round: i \+ 1 \}\)/);
   assert.match(review, /badge: makeOwnBadgeTexture\(\), own: true/);
-  assert.match(pin, /this\.cap\.renderOrder = 11;[\s\S]*this\.stem\.renderOrder = 12;[\s\S]*this\.halo\.renderOrder = 7;[\s\S]*this\.core\.renderOrder = 14;/);
+  assert.match(pin, /this\.cap\.renderOrder = 11;[\s\S]*this\.stem\.renderOrder = 12;[\s\S]*this\.core\.renderOrder = 14;/);
   assert.match(friends, /const FRIEND_PIN_SCALE = 1/);
   assert.doesNotMatch(friends, /pin\.badge\.scale\.setScalar\(MEDALLION\)/);
 });

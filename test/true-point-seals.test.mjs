@@ -106,7 +106,7 @@ test('layering: friends farthest at the bottom, ties by name, the player above e
   assert.deepEqual(raised.stack, ['b', 'a', 'near', 'far', 'me'], 'raised to the top of the friends, still under the player');
   const orders = raised.stack.map((id) => sealRenderOrder(raised.items.get(id), 4));
   orders.forEach((order, i) => { if (i) assert.ok(order >= orders[i - 1]); });
-  assert.ok(orders[3] < 9 && orders[4] === 9 && orders[0] > 7, 'answer halo 7 below, player 9, answer dot 14 above');
+  assert.ok(orders[3] < 9 && orders[4] === 9 && orders[0] > 7, 'friends above 8, player 9, answer dot 14 above');
 });
 
 test('buried badge: the topmost seal of the cluster carries +N at (0.7 R, -0.7 R)', () => {
