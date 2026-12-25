@@ -325,7 +325,9 @@ function bindInvite() {
     try {
       const result = await updateProfile({ displayName });
       state.me = result.me;
-      rememberAccepted(await acceptInvite(pendingToken));
+      // The worker assigns the handle when the name is saved, so that result carries it.
+      const accept = await acceptInvite(pendingToken);
+      rememberAccepted({ handle: accept?.handle || result.me?.handle, handleAssigned: result.handleAssigned || accept?.handleAssigned });
       clearPendingToken();
       await reload();
     } catch (error) {

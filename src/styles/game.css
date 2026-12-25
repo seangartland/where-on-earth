@@ -2114,7 +2114,7 @@ body.game-review #hud { opacity: 0; }
 .friends-today-link { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 10px 0 0; padding: 0 14px; border: 1px solid rgba(var(--rgb-gold),.4); border-radius: 999px; background: rgba(var(--rgb-gold),.14); color: var(--gold); font: inherit; font-size: var(--fs-body); font-weight: 800; line-height: 44px; text-align: center; cursor: pointer; touch-action: manipulation; }
 .friends-today-link:active { transform: scale(.98); }
 .friends-today-link[hidden] { display: none; }
-.friend-pop { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 1; margin: 0; padding: 6px 12px; border: 1px solid rgba(var(--rgb-line),.28); border-radius: 999px; background: rgba(5,12,29,.94); color: var(--ink-hi); font-size: var(--fs-small); font-weight: 700; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.friend-pop { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 1; margin: 0; padding: 6px 12px; border: 1px solid rgba(var(--rgb-line),.28); background: rgba(5,12,29,.94); color: var(--ink-hi); font-size: var(--fs-small); font-weight: 700; width: max-content; max-width: calc(100% - 28px); box-sizing: border-box; border-radius: 18px; text-align: center; white-space: normal; overflow-wrap: anywhere; transform: translateX(-50%); pointer-events: none; }
 .friend-pop[hidden] { display: none; }
 @keyframes friends-in { from { opacity: 0; } to { opacity: 1; } }
 .draw-friends { margin-top: 14px; min-width: 0; }
@@ -2318,17 +2318,21 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .customize-check { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mail-ink); color: var(--passport-gold); box-shadow: 0 0 0 1.5px var(--mail-stamp); font-size: 12px; }
 
 /* Unique handle: the friend profile line, the accept note, and the Customize section. */
-.traveler-handle { margin: 2px 0 0; color: rgba(246,237,216,.72); font-size: var(--fs-small); font-weight: 650; }
+.traveler-handle { margin: 2px 0 0; color: rgba(246,237,216,.72); font-size: var(--fs-small); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .traveler-handle[hidden] { display: none; }
 .account-handle-note { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(246,237,216,.08); font-size: var(--fs-small); }
-.customize-handle { display: grid; gap: 5px; margin: 6px 0 8px; }
-.customize-handle label { color: var(--ink-hi); font-size: 12px; font-weight: 700; }
-.customize-handle-row { display: flex; align-items: center; gap: 6px; }
-.customize-handle-at { color: rgba(246,237,216,.72); font-weight: 700; }
-.customize-handle-input { flex: 1; min-width: 0; }
-.customize-handle-help { margin: 0; text-align: left; }
-.customize-handle-status { margin: 0; font-size: var(--fs-small); }
-.customize-handle-status.is-error { color: #ffb4a8; }
+.customize-handle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; min-width: 0; margin: 6px 0 8px; }
+.customize-handle label { color: var(--mail-ink); font-size: 12px; font-weight: 800; }
+.customize-handle-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; }
+.customize-handle-at { color: var(--mail-ink-2); font-size: 16px; font-weight: 800; }
+.customize-handle-input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 5px 10px; border: 1px solid var(--mail-edge-strong); border-radius: 6px; background: var(--mail-stamp); color: var(--mail-ink); font: inherit; font-size: 16px; }
+.customize-handle-save { position: relative; min-width: 0; min-height: 44px; width: auto; margin: 0; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+.customize-handle-save.is-saving { color: transparent; }
+.customize-handle-save.is-saving::after { content: ''; position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--mail-stamp); border-top-color: transparent; border-radius: 50%; animation: friend-pin-spin .7s linear infinite; }
+.customize-handle-help { margin: 0; min-width: 0; color: var(--mail-ink-2); text-align: left; overflow-wrap: anywhere; }
+.customize-handle-status { margin: 0; min-width: 0; color: var(--mail-ink); font-size: var(--fs-small); overflow-wrap: anywhere; }
+.customize-handle-status.is-error { color: #8a1c10; }
 .customize-handle-status:empty { display: none; }
-.customize-handle-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
-.customize-handle-suggestion { padding: 5px 10px; border: 1px solid var(--mail-edge-strong); border-radius: 99px; background: transparent; color: var(--ink-hi); font-size: 12px; }
+.customize-handle-suggestions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.customize-handle-suggestion { min-height: 44px; padding: 0 14px; border: 1px solid var(--mail-edge-strong); border-radius: 999px; background: var(--mail-stamp); color: var(--mail-ink); font: inherit; font-size: 14px; font-weight: 800; }
+#pp-invite-title { text-wrap: balance; }

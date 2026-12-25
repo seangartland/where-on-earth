@@ -14,7 +14,8 @@ const guess = { lat: 1, lng: 1 };
 test('handle copy matches the design', () => {
   assert.equal(HANDLE_HELP, '3 to 20 letters, numbers or _. Friends find you by this.');
   assert.equal(unavailableLine('sean'), "@sean isn't available. Try one of these, or pick another.");
-  assert.equal(handleAssignedLine('sean2'), 'Your handle is @sean2. Friends can find you by it. Change it any time in Customize.');
+  assert.equal(unavailableLine('Sean'), "@sean isn't available. Try one of these, or pick another.");
+  assert.equal(handleAssignedLine('sean2'), 'Your handle is @sean2. Friends can find you by it. You can change it in Customize.');
   assert.equal(invitePromptTitle('Sean', 'sean'), 'Add Sean (@sean) as a friend?');
   assert.equal(cooldownLine(Date.UTC(2027, 0, 21, 12)), 'You can change your handle again on 21 January.');
 });
@@ -69,6 +70,33 @@ test('invite prompt and accept success line use the handle, hidden when absent',
   assert.match(page, /invitePromptTitle\(inviterName, inviterHandle\)/);
   assert.match(page, /preview\?\.inviterHandle/);
   assert.match(page, /response\?\.handleAssigned \? handleAssignedLine\(response\.handle\) : ''/);
+});
+
+test('Customize handle: form submit, saving state, note cleared on tab switch', () => {
+  const customize = src('account/customize.js');
+  assert.match(customize, /<form class="customize-handle-form"/);
+  assert.match(customize, /type="submit" class="primary customize-handle-save"/);
+  assert.match(customize, /addEventListener\('submit'/);
+  assert.match(customize, /classList\.add\('is-saving'\)/);
+  assert.match(customize, /kind = button\.dataset\.kind; handleNote = null; redraw\(\)/);
+});
+
+test('accept through the name form keeps the handle the profile save assigned', () => {
+  const page = src('social/friends-page.js');
+  assert.match(page, /handle: accept\?\.handle \|\| result\.me\?\.handle, handleAssigned: result\.handleAssigned \|\| accept\?\.handleAssigned/);
+});
+
+test('handle CSS: light-paper ink, 44px targets, 16px input, shrinkable track, ellipsis, wrapping popover', () => {
+  const css = readFileSync(new URL('../src/styles/game.css', import.meta.url), 'utf8');
+  assert.match(css, /\.customize-handle \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /\.customize-handle-input \{[^}]*width: 100%[^}]*min-height: 44px[^}]*font-size: 16px/);
+  assert.match(css, /\.customize-handle-save \{[^}]*min-width: 0[^}]*min-height: 44px/);
+  assert.match(css, /\.customize-handle-suggestion \{[^}]*min-height: 44px/);
+  assert.match(css, /\.customize-handle label \{[^}]*var\(--mail-ink\)/);
+  assert.doesNotMatch(css, /\.customize-handle[^{]*\{[^}]*(--ink-hi|rgba\(246,237,216)/);
+  assert.match(css, /\.traveler-handle \{[^}]*text-overflow: ellipsis/);
+  assert.match(css, /\.friend-pop \{[^}]*white-space: normal[^}]*\}/);
+  assert.match(css, /#pp-invite-title \{ text-wrap: balance/);
 });
 
 test('friend profile shows an @handle line, hidden without one; own card does not opt in', () => {

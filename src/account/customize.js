@@ -97,7 +97,7 @@ function renderCustomizer(profile) {
   const listHtml = (choices) => `<div class="customize-list customize-scroll">${choices.map(tileHtml).join('')}</div>`;
   const handleSectionHtml = () => {
     const suggestions = (handleNote?.suggestions || []).map((item) => `<button type="button" class="customize-handle-suggestion" data-handle="${escapeHtml(item)}">${escapeHtml(handleLabel(item))}</button>`).join('');
-    return `<section class="customize-handle"><label for="customize-handle-input">Handle</label><div class="customize-handle-row"><span class="customize-handle-at" aria-hidden="true">@</span><input id="customize-handle-input" class="customize-handle-input" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(handle)}" aria-describedby="customize-handle-help"><button type="button" class="primary customize-handle-save">Save</button></div><p id="customize-handle-help" class="account-small-print customize-handle-help">${HANDLE_HELP}</p><p class="customize-handle-status${handleNote?.error ? ' is-error' : ''}" aria-live="polite">${escapeHtml(handleNote?.message || '')}</p>${suggestions ? `<div class="customize-handle-suggestions">${suggestions}</div>` : ''}</section>`;
+    return `<section class="customize-handle"><label for="customize-handle-input">Handle</label><form class="customize-handle-form" novalidate><span class="customize-handle-at" aria-hidden="true">@</span><input id="customize-handle-input" class="customize-handle-input" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(handle)}" aria-describedby="customize-handle-help"><button type="submit" class="primary customize-handle-save">Save</button></form><p id="customize-handle-help" class="account-small-print customize-handle-help">${HANDLE_HELP}</p><p class="customize-handle-status${handleNote?.error ? ' is-error' : ''}" aria-live="polite">${escapeHtml(handleNote?.message || '')}</p>${suggestions ? `<div class="customize-handle-suggestions">${suggestions}</div>` : ''}</section>`;
   };
   const bindHandle = () => {
     const input = panel.querySelector('.customize-handle-input');
@@ -105,10 +105,12 @@ function renderCustomizer(profile) {
     panel.querySelectorAll('.customize-handle-suggestion').forEach((button) => button.addEventListener('click', () => {
       input.value = button.dataset.handle; input.focus(); // fills the field; it still needs Save
     }));
-    panel.querySelector('.customize-handle-save').addEventListener('click', async (event) => {
+    panel.querySelector('.customize-handle-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
       const typed = typedHandle(input.value);
-      const button = event.currentTarget;
-      button.disabled = true;
+      const button = event.currentTarget.querySelector('.customize-handle-save');
+      if (button.disabled) return;
+      button.disabled = true; button.classList.add('is-saving'); button.setAttribute('aria-label', 'Saving');
       try {
         const result = await saveHandle(typed);
         handle = result?.handle || typed;
@@ -192,7 +194,7 @@ function renderCustomizer(profile) {
       redraw();
     });
     if (showMigration) try { localStorage.setItem(migrationKey, '1'); } catch { /* storage unavailable */ }
-    panel.querySelectorAll('.customize-kind-tabs button').forEach((button) => button.addEventListener('click', () => { kind = button.dataset.kind; redraw(); }));
+    panel.querySelectorAll('.customize-kind-tabs button').forEach((button) => button.addEventListener('click', () => { kind = button.dataset.kind; handleNote = null; redraw(); }));
     panel.querySelectorAll('[data-identity]').forEach((button) => button.addEventListener('click', async () => {
       const id = button.dataset.identity;
       const field = kind === 'Seal' ? id.split(':')[0] : kind === 'Titles' ? 'titleId' : 'cardId';

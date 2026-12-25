@@ -27,7 +27,7 @@ export function invitePromptTitle(name, handle) {
 // Shown once after an accept that assigned the player a handle.
 export function handleAssignedLine(handle) {
   const tag = handleLabel(handle);
-  return tag ? `Your handle is ${tag}. Friends can find you by it. Change it any time in Customize.` : '';
+  return tag ? `Your handle is ${tag}. Friends can find you by it. You can change it in Customize.` : '';
 }
 
 export function cooldownLine(availableAt) {
@@ -37,7 +37,7 @@ export function cooldownLine(availableAt) {
 }
 
 export function unavailableLine(handle) {
-  return `${handleLabel(handle)} isn't available. Try one of these, or pick another.`;
+  return `${handleLabel(handle).toLowerCase()} isn't available. Try one of these, or pick another.`;
 }
 
 // What the player typed, ready to send: no @, no spaces. The server owns the
