@@ -1584,7 +1584,7 @@ export function initPassport(main) {
   window.addEventListener('friends-list-change', () => { if (!passportScreen.hidden) refreshFriendsPage(); });
   // The Friends edge carries the same unseen number as the Home card. Opening
   // the Friends page clears it (the page marks the rows seen).
-  const paintEdgeBadge = () => { if (ppEls.edgeFriendsBadge) ppEls.edgeFriendsBadge.innerHTML = badgeHtml(unseenRequestCount(), 'fs-badge pp-edge-badge'); };
+  const paintEdgeBadge = () => { if (ppEls?.edgeFriendsBadge) ppEls.edgeFriendsBadge.innerHTML = badgeHtml(unseenRequestCount(), 'fs-badge pp-edge-badge'); };
   window.addEventListener('friend-requests-unseen', paintEdgeBadge);
   paintEdgeBadge();
   window.addEventListener('account-session-change', () => {
@@ -1659,6 +1659,7 @@ export function initPassport(main) {
     edgeAchievements: passportScreen.querySelector('[data-pp="edge-achievements"]'),
     pages: Object.fromEntries([...passportScreen.querySelectorAll('.pp-page')].map((page) => [page.dataset.ppPage, page])),
   };
+  paintEdgeBadge();
   ppShelf = ppDex(ppEls.shelfView, { tab: 'shelf', noun: 'locations', sentinel: 'shelf-sentinel', dex: 'dex', statusKey: PP_STATUS_KEY });
 
   ppStickyObserver = new IntersectionObserver((entries) => {
