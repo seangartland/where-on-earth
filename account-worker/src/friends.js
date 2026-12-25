@@ -1,6 +1,8 @@
 import { canonicalPinIds, dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
 import { DEFAULT_SEAL, identitySeal, levelForXp, normalizeBannerId, normalizeOutlineId, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
+import { acceptableDisplayName } from './handle-rules.js';
+import { claimHandle, ensureHandle, nextHandleChange } from './handles.js';
 import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, sketchBestStatement, stripSketchPoints } from './place-bests.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -36,14 +38,6 @@ async function accountId(auth, request) {
 
 async function body(request) {
   try { return await request.json(); } catch { return null; }
-}
-
-function validName(value) {
-  return typeof value === 'string'
-    && value === value.trim()
-    && [...value].length >= 1
-    && [...value].length <= 20
-    && !/[\u0000-\u001f\u007f-\u009f]/.test(value);
 }
 
 function utcDateAt(ms) {
@@ -137,12 +131,12 @@ function defaultName(user) {
   const candidate = user?.name?.trim();
   if (!candidate || candidate.toLowerCase() === user?.email?.trim().toLowerCase()) return null;
   const first = candidate.split(/\s+/)[0];
-  return validName(first) ? first : null;
+  return acceptableDisplayName(first);
 }
 
 async function profile(env, id) {
   let row = await env.DB.prepare(
-    'SELECT display_name, share_pins, top_friends FROM profiles WHERE account_id = ?',
+    'SELECT display_name, share_pins, top_friends, handle, handle_changed_at FROM profiles WHERE account_id = ?',
   ).bind(id).first();
   if (row) return row;
   const user = await env.DB.prepare(`SELECT u.name, u.email,
@@ -153,7 +147,7 @@ async function profile(env, id) {
     (account_id, display_name, share_pins, updated_at) VALUES (?, ?, 1, ?)`)
     .bind(id, name, Date.now()).run();
   row = await env.DB.prepare(
-    'SELECT display_name, share_pins, top_friends FROM profiles WHERE account_id = ?',
+    'SELECT display_name, share_pins, top_friends, handle, handle_changed_at FROM profiles WHERE account_id = ?',
   ).bind(id).first();
   return row;
 }
@@ -170,8 +164,21 @@ function topFriendIds(row, friendIds = null) {
   return friendIds ? unique.filter((id) => friendIds.has(id)) : unique;
 }
 
-function meShape(row, pinned = topFriendIds(row)) {
-  return { displayName: row?.display_name || null, sharePins: row?.share_pins === 1, topFriendIds: pinned };
+// handle is additive: null until the account has one, and an old client
+// ignores the fields it does not know. handleChangeableAt is set only while the
+// 30-day cooldown is running.
+function meShape(row, pinned = topFriendIds(row), now = Date.now()) {
+  const ends = nextHandleChange(row?.handle_changed_at);
+  return {
+    displayName: row?.display_name || null, sharePins: row?.share_pins === 1, topFriendIds: pinned,
+    handle: row?.handle || null, ...(ends && ends > now ? { handleChangeableAt: ends } : {}),
+  };
+}
+
+// Silent auto-assign. A handle must never block the call it rides on, so any
+// failure here is swallowed and the next write path tries again.
+async function assignHandle(env, id, displayName) {
+  try { return await ensureHandle(env, id, displayName); } catch { return null; }
 }
 
 function tokenBytes() {
@@ -212,12 +219,12 @@ async function reserveAttempt(env, id, now) {
 async function validInvite(env, token, now) {
   const hash = await tokenHash(token);
   if (!hash) return null;
-  const oneUse = await env.DB.prepare(`SELECT i.token_hash, i.inviter_id, p.display_name
+  const oneUse = await env.DB.prepare(`SELECT i.token_hash, i.inviter_id, p.display_name, p.handle
     FROM friend_invites i JOIN profiles p ON p.account_id = i.inviter_id
     WHERE i.token_hash = ? AND i.used_at IS NULL AND i.expires_at > ?`)
     .bind(hash, now).first();
   if (oneUse) return { ...oneUse, kind: 'one_use' };
-  const personal = await env.DB.prepare(`SELECT i.token_hash, i.account_id AS inviter_id, p.display_name
+  const personal = await env.DB.prepare(`SELECT i.token_hash, i.account_id AS inviter_id, p.display_name, p.handle
     FROM personal_invites i JOIN profiles p ON p.account_id = i.account_id
     WHERE i.token_hash = ?`).bind(hash).first();
   return personal ? { ...personal, kind: 'personal' } : null;
@@ -283,7 +290,7 @@ export async function inviteLandingPage(env, token) {
 
 const PINS_SQL = `SELECT mine.location_id, mine.lat AS mine_lat, mine.lng AS mine_lng,
   g.account_id AS friend_id,
-  p.display_name, g.lat, g.lng, g.submitted_at, l.avatar_json, l.outline_id,
+  p.display_name, p.handle, g.lat, g.lng, g.submitted_at, l.avatar_json, l.outline_id,
   (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = g.account_id) AS achievement_ids
 FROM daily_guesses mine
 LEFT JOIN friendships f ON f.account_id = mine.account_id
@@ -309,6 +316,7 @@ async function pins(env, id, date, locationId = null) {
       locations[row.location_id].friends.push({
         friendId: row.friend_id,
         displayName: row.display_name,
+        ...(row.handle ? { handle: row.handle } : {}),
         guess: { lat: row.lat, lng: row.lng },
         submittedAt: row.submitted_at,
         seal: { disc: seal.disc, initials: seal.initials },
@@ -520,7 +528,7 @@ function hasSavedRounds(rounds) {
   try { return Array.isArray(JSON.parse(rounds || 'null')) && JSON.parse(rounds).length > 0; } catch { return false; }
 }
 
-const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, s.target_ids, s.rounds, s.total, s.completed_at,
+const DRAW_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, p.handle, s.target_ids, s.rounds, s.total, s.completed_at,
   l.avatar_json, l.outline_id,
   (SELECT GROUP_CONCAT(achievement_id) FROM user_achievements a WHERE a.account_id = f.friend_id) AS achievement_ids
 FROM friendships f
@@ -547,6 +555,7 @@ async function getDailyDrawFriends(request, env, id) {
     return {
       friendId: row.friend_id,
       displayName: row.display_name,
+      ...(row.handle ? { handle: row.handle } : {}),
       played: Boolean(row.completed_at),
       completedAt: row.completed_at,
       total: row.total || 0,
@@ -559,7 +568,7 @@ async function getDailyDrawFriends(request, env, id) {
 
 async function listFriends(request, env, id) {
   const own = await profile(env, id);
-  const rows = await env.DB.prepare(`SELECT f.friend_id, p.display_name, f.created_at,
+  const rows = await env.DB.prepare(`SELECT f.friend_id, p.display_name, p.handle, f.created_at,
     l.title_id, l.card_id, l.avatar_json, l.outline_id, COALESCE(x.xp, 0) AS xp,
     a.achievement_ids
     FROM friendships f JOIN profiles p ON p.account_id = f.friend_id
@@ -577,7 +586,7 @@ async function listFriends(request, env, id) {
     friends: listed.map((row) => {
       const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean)); const level = levelForXp(Number(row.xp) || 0);
       return {
-        friendId: row.friend_id, displayName: row.display_name, since: row.created_at,
+        friendId: row.friend_id, displayName: row.display_name, ...(row.handle ? { handle: row.handle } : {}), since: row.created_at,
         level,
         loadout: {
           titleId: row.title_id || 'traveler', cardId: normalizeBannerId(row.card_id),
@@ -600,8 +609,8 @@ async function updateProfile(request, env, id) {
   let sharing = current.share_pins;
   let pinned = current.top_friends;
   if (Object.hasOwn(input, 'displayName')) {
-    if (!validName(input.displayName)) return json({ code: 'INVALID_NAME' }, 400);
-    name = input.displayName;
+    name = acceptableDisplayName(input.displayName);
+    if (!name) return json({ code: 'INVALID_NAME' }, 400);
   }
   if (Object.hasOwn(input, 'sharePins')) {
     if (typeof input.sharePins !== 'boolean') return json({ code: 'INVALID_BODY' }, 400);
@@ -622,12 +631,31 @@ async function updateProfile(request, env, id) {
   pinned = JSON.stringify(topFriendIds({ top_friends: pinned }, new Set((rows.results || []).map((row) => row.friend_id))));
   await env.DB.prepare(`UPDATE profiles SET display_name = ?, share_pins = ?, top_friends = ?, updated_at = ?
     WHERE account_id = ?`).bind(name, sharing, pinned, Date.now(), id).run();
-  return json({ me: meShape({ display_name: name, share_pins: sharing, top_friends: pinned }) });
+  // A name arrives, a handle follows: silently, and never as a reason to fail.
+  const assigned = name ? await assignHandle(env, id, name) : null;
+  const fresh = await profile(env, id);
+  return json({ me: meShape({ ...fresh, display_name: name, share_pins: sharing, top_friends: pinned }),
+    ...(assigned?.assigned ? { handleAssigned: true } : {}) });
+}
+
+// The handle set endpoint: one conditional claim (see claimHandle). 400
+// INVALID_HANDLE with a reason, 409 handle_unavailable with up to 3 free
+// suggestions, 429 handle_cooldown with the date the cooldown ends. Taken,
+// reserved, barred and held all answer 409 identically.
+async function setHandle(request, env, id) {
+  const input = await body(request);
+  if (!input || typeof input.handle !== 'string') return json({ code: 'INVALID_BODY' }, 400);
+  const own = await profile(env, id);
+  const result = await claimHandle(env, id, input.handle, own.display_name);
+  if (!result.ok) return json(result.body, result.status);
+  const fresh = await profile(env, id);
+  return json({ me: meShape(fresh), handle: result.handle });
 }
 
 async function createInvite(request, env, id) {
   const own = await profile(env, id);
   if (!own.display_name) return json({ code: 'NAME_REQUIRED' }, 409);
+  await assignHandle(env, id, own.display_name);
   const now = Date.now();
   const token = tokenBytes();
   const hash = await tokenHash(token);
@@ -644,6 +672,7 @@ async function createInvite(request, env, id) {
 async function personalInvite(env, id, { reset = false } = {}) {
   const own = await profile(env, id);
   if (!own.display_name) return json({ code: 'NAME_REQUIRED' }, 409);
+  await assignHandle(env, id, own.display_name);
   const now = Date.now();
   if (reset) {
     const existing = await env.DB.prepare('SELECT updated_at FROM personal_invites WHERE account_id = ?').bind(id).first();
@@ -677,7 +706,7 @@ async function previewInvite(request, env, id) {
   const input = await body(request);
   const invite = await validInvite(env, input?.token, now);
   if (!invite) return json({ code: 'INVITE_INVALID' }, 404);
-  return json({ inviterName: invite.display_name });
+  return json({ inviterName: invite.display_name, ...(invite.handle ? { inviterHandle: invite.handle } : {}) });
 }
 
 async function acceptInvite(request, env, id) {
@@ -689,6 +718,9 @@ async function acceptInvite(request, env, id) {
   if (invite.inviter_id === id) return json({ code: 'SELF_INVITE' }, 400);
   const own = await profile(env, id);
   if (!own.display_name) return json({ code: 'NAME_REQUIRED' }, 409);
+  // Silent auto-assign: always succeeds, never blocks the accept.
+  const assigned = await assignHandle(env, id, own.display_name);
+  const handleFields = assigned?.handle ? { handle: assigned.handle, ...(assigned.assigned ? { handleAssigned: true } : {}) } : {};
   const existing = await env.DB.prepare(`SELECT created_at FROM friendships
     WHERE account_id = ? AND friend_id = ?`).bind(id, invite.inviter_id).first();
   if (existing) {
@@ -696,8 +728,8 @@ async function acceptInvite(request, env, id) {
     if (invite.kind === 'one_use') await env.DB.prepare(`UPDATE friend_invites SET used_by = ?, used_at = ?
       WHERE token_hash = ? AND used_at IS NULL`).bind(id, now, invite.token_hash).run();
     return json({ friend: {
-      friendId: invite.inviter_id, displayName: invite.display_name, since: existing.created_at,
-    } });
+      friendId: invite.inviter_id, displayName: invite.display_name, ...(invite.handle ? { handle: invite.handle } : {}), since: existing.created_at,
+    }, ...handleFields });
   }
   const validSource = invite.kind === 'personal'
     ? 'SELECT 1 FROM personal_invites WHERE token_hash = ?'
@@ -735,8 +767,8 @@ async function acceptInvite(request, env, id) {
       : json({ code: 'INVITE_INVALID' }, 404);
   }
   return json({ friend: {
-    friendId: invite.inviter_id, displayName: invite.display_name, since: now,
-  } });
+    friendId: invite.inviter_id, displayName: invite.display_name, ...(invite.handle ? { handle: invite.handle } : {}), since: now,
+  }, ...handleFields });
 }
 
 async function removeFriend(request, env, id) {
@@ -815,7 +847,7 @@ async function getFriendProgression(request, env, id) {
   const profile = await progressionProfile(env, friendId);
   const earned = new Set(profile.achievements.map(({ id: achievementId }) => achievementId));
   return json({
-    displayName: profile.displayName, level: profile.level, stats: profile.stats,
+    displayName: profile.displayName, ...(profile.handle ? { handle: profile.handle } : {}), level: profile.level, stats: profile.stats,
     loadout: profile.loadout,
     achievements: profile.achievements,
     achievementDefinitions: profile.achievementDefinitions.filter(({ id: achievementId }) => earned.has(achievementId)).map(({ id: achievementId, category, name, reward, communityPercentage }) => ({ id: achievementId, category, name, reward, ...(communityPercentage ? { communityPercentage } : {}) })),
@@ -864,6 +896,7 @@ export async function handleFriends(request, env, auth) {
   const { pathname } = new URL(request.url);
   if (pathname === '/v1/friends' && request.method === 'GET') return listFriends(request, env, id);
   if (pathname === '/v1/friends/profile' && request.method === 'POST') return updateProfile(request, env, id);
+  if (pathname === '/v1/friends/handle' && request.method === 'POST') return setHandle(request, env, id);
   if (pathname === '/v1/friends/invites' && request.method === 'POST') return createInvite(request, env, id);
   if (pathname === '/v1/friends/personal-invite' && request.method === 'POST') return getPersonalInvite(request, env, id);
   if (pathname === '/v1/friends/personal-invite/reset' && request.method === 'POST') return resetPersonalInvite(request, env, id);

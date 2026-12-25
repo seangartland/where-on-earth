@@ -10,6 +10,7 @@ import { friendRowHtml, mountFriendRow } from '../account/identity.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { escapeHtml } from '../core/html.js';
 import { openFriendProfile } from './friend-profile.js';
+import { handleAssignedLine, invitePromptTitle } from '../account/handle.js';
 
 let state = null;
 let loaded = false;
@@ -65,8 +66,8 @@ export async function openFriendsHome() {
   window.dispatchEvent(new CustomEvent('woe-open-passport-friends'));
 }
 
-function invitePromptHtml(inviterName, me) {
-  return `<section class="account-invite-prompt"><p class="eyebrow">Friend invite</p><h3 id="pp-invite-title">Add ${escapeHtml(inviterName)} as a friend?</h3><p class="account-copy">You'll see each other's pins after you both play a Daily location.</p>${me.displayName ? '' : '<form class="account-invite-name"><label for="pp-invite-display-name">Your name for friends</label><input id="pp-invite-display-name" name="displayName" maxlength="20" placeholder="Add your name" required><p class="account-small-print">You can change it later in Customize.</p><button class="primary" type="submit">Save and add</button></form>'}<div class="account-invite-actions"><button class="primary account-accept" type="button">Add</button><button class="text-button account-not-now" type="button">Not now</button></div><p class="account-status" aria-live="polite"></p></section>`;
+function invitePromptHtml(inviterName, me, inviterHandle) {
+  return `<section class="account-invite-prompt"><p class="eyebrow">Friend invite</p><h3 id="pp-invite-title">${escapeHtml(invitePromptTitle(inviterName, inviterHandle))}</h3><p class="account-copy">You'll see each other's pins after you both play a Daily location.</p>${me.displayName ? '' : '<form class="account-invite-name"><label for="pp-invite-display-name">Your name for friends</label><input id="pp-invite-display-name" name="displayName" maxlength="20" placeholder="Add your name" required><p class="account-small-print">You can change it later in Customize.</p><button class="primary" type="submit">Save and add</button></form>'}<div class="account-invite-actions"><button class="primary account-accept" type="button">Add</button><button class="text-button account-not-now" type="button">Not now</button></div><p class="account-status" aria-live="polite"></p></section>`;
 }
 
 function invalidInviteHtml() {
@@ -266,6 +267,13 @@ function paintInviteSheet() {
   if (primary) primary.textContent = named ? 'Share invite link' : 'Save and share invite';
 }
 
+// The success line after an accept that gave the player a handle. Held until
+// the next render shows it once; an old worker sends no handle, so no line.
+let acceptedNote = '';
+function rememberAccepted(response) {
+  acceptedNote = response?.handleAssigned ? handleAssignedLine(response.handle) : '';
+}
+
 async function reload() {
   state = await listFriends();
   if (!state || !Array.isArray(state.friends)) throw new Error('no friends data');
@@ -279,7 +287,7 @@ async function acceptPending(button) {
   }
   loading(button, true, 'Adding...');
   try {
-    await acceptInvite(pendingToken);
+    rememberAccepted(await acceptInvite(pendingToken));
     clearPendingToken();
     await reload();
   } catch (error) {
@@ -317,7 +325,7 @@ function bindInvite() {
     try {
       const result = await updateProfile({ displayName });
       state.me = result.me;
-      await acceptInvite(pendingToken);
+      rememberAccepted(await acceptInvite(pendingToken));
       clearPendingToken();
       await reload();
     } catch (error) {
@@ -428,12 +436,14 @@ async function renderLoaded() {
   if (pendingToken) {
     try {
       const preview = await previewInvite(pendingToken);
-      invite = invitePromptHtml(preview?.inviterName || 'this traveler', me);
+      invite = invitePromptHtml(preview?.inviterName || 'this traveler', me, preview?.inviterHandle);
     } catch (error) {
       invite = error.code === 'INVITE_INVALID' ? invalidInviteHtml() : invitePromptHtml('a friend', me);
     }
   }
-  box.innerHTML = `${invite}${friendsBodyHtml({ friends, me, topFriendIds: cachedTopFriendIds() })}`;
+  const note = acceptedNote ? `<p class="account-handle-note" role="status">${escapeHtml(acceptedNote)}</p>` : '';
+  acceptedNote = '';
+  box.innerHTML = `${invite}${note}${friendsBodyHtml({ friends, me, topFriendIds: cachedTopFriendIds() })}`;
   mountFriendRows();
   bindInvite();
   bindAddFriends();

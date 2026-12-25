@@ -24,6 +24,7 @@ export function friendRows(friends, answer) {
       return {
         friendId: friend.friendId,
         name: friend.displayName || 'Friend',
+        handle: typeof friend.handle === 'string' && friend.handle ? friend.handle : '', // shown on tap only
         initial: friendInitial(friend.displayName),
         seal: friend.seal,
         guess: friend.guess,
@@ -74,8 +75,11 @@ export function chipText(row) {
   return `${row.name} ${row.distance}`;
 }
 
+// Tap-to-see: the handle appears only here (reveal and recap), never at rest.
+// No handle in the payload (an old worker) leaves the text exactly as before.
 export function popoverText(row) {
-  return `${row.name} · ${row.distance} · ${row.score}`;
+  const who = row.handle ? `${row.name} (@${row.handle})` : row.name;
+  return `${who} · ${row.distance} · ${row.score}`;
 }
 
 // The visible chips and the overflow count; expanded shows everyone.

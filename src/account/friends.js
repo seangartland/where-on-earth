@@ -211,6 +211,12 @@ export function updateProfile(profile) {
   return request('/v1/friends/profile', { method: 'POST', body: profile });
 }
 
+export async function saveHandle(handle) {
+  const response = await request('/v1/friends/handle', { method: 'POST', body: { handle } });
+  if (ownProfile && response?.handle) ownProfile.handle = response.handle;
+  return response;
+}
+
 export function createInvite() {
   return request('/v1/friends/invites', { method: 'POST' });
 }

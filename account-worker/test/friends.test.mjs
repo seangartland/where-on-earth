@@ -55,7 +55,7 @@ const auth = {
 
 async function fixture(t) {
   const DB = new LocalD1();
-  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql','0015_top_friends.sql','0017_daily_pin_canonical_days.sql']) {
+  for (const name of ['0001_init.sql','0002_auth_exchange.sql','0003_friends.sql','0004_daily_trust.sql','0005_traveler_progression.sql','0006_achievement_community.sql','0007_progression_integrity.sql','0008_referral_credits.sql','0010_draw_ink.sql','0011_daily_draw_sessions.sql','0012_flagship_config.sql','0013_place_bests_and_draw_retention.sql','0014_daily_draw_canonical_days.sql','0015_top_friends.sql','0016_personal_invites.sql','0017_daily_pin_canonical_days.sql','0018_unique_handles.sql']) {
     await DB.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   }
   return { DB };
@@ -350,7 +350,7 @@ test('invite lifecycle, names, limits, unified invalid response, and mutual remo
   assert.deepEqual(await post(env, 'a', '/v1/friends/invites'), {
     status: 409, body: { code: 'NAME_REQUIRED' },
   });
-  assert.equal((await post(env, 'a', '/v1/friends/profile', { displayName: ' bad' })).body.code, 'INVALID_NAME');
+  assert.equal((await post(env, 'a', '/v1/friends/profile', { displayName: ' \u200b ' })).body.code, 'INVALID_NAME');
   await name(env, 'a', 'Ana');
   const created = await post(env, 'a', '/v1/friends/invites');
   assert.match(created.body.token, /^[A-Za-z0-9_-]{22}$/);
@@ -385,9 +385,9 @@ test('invite lifecycle, names, limits, unified invalid response, and mutual remo
     .bind('b', 'window-seat', 'airmail', JSON.stringify({ v: 2, initials: 'bo', disc: 'forest', motif: 'plane' }), Date.now()).run();
   const listed = await get(env, 'a', '/v1/friends');
   assert.deepEqual(Object.keys(listed.body).sort(), ['friends', 'me', 'openInvites']);
-  assert.deepEqual(Object.keys(listed.body.friends[0]).sort(), ['displayName', 'friendId', 'level', 'loadout', 'since']);
+  assert.deepEqual(Object.keys(listed.body.friends[0]).sort(), ['displayName', 'friendId', 'handle', 'level', 'loadout', 'since']);
   assert.deepEqual(listed.body.friends[0], {
-    friendId: 'b', displayName: 'Bo', since: listed.body.friends[0].since, level: 2,
+    friendId: 'b', displayName: 'Bo', handle: listed.body.friends[0].handle, since: listed.body.friends[0].since, level: 2,
     loadout: { titleId: 'window-seat', cardId: 'true-navy', avatar: { v: 2, initials: 'BO', disc: 'forest', motif: 'plane', ring: 'level' } },
   });
   assert.equal((await post(env, 'a', '/v1/friends/remove', { friendId: 'b' })).status, 204);
@@ -630,7 +630,7 @@ test('friend progression allowlists earned labels without unearned counters', as
     .bind('b', 'first-departure', 1, 'daily:2026-10-01').run();
   const result = await get(env, 'a', '/v1/progression/friend?friendId=b');
   assert.equal(result.status, 200);
-  assert.deepEqual(Object.keys(result.body).sort(), ['achievementDefinitions', 'achievements', 'displayName', 'level', 'loadout', 'stats']);
+  assert.deepEqual(Object.keys(result.body).sort(), ['achievementDefinitions', 'achievements', 'displayName', 'handle', 'level', 'loadout', 'stats']);
   assert.deepEqual(result.body.achievementDefinitions.map((item) => item.id), ['first-departure']);
   assert.equal(JSON.stringify(result.body).includes('progress'), false);
   assert.equal(JSON.stringify(result.body).includes('xpToNext'), false);

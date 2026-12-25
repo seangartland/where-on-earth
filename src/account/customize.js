@@ -8,7 +8,8 @@ import { readAccountSession } from './session.js';
 import { renderAvatar, sealConfig } from './avatar.js';
 import { bannerId } from './banners.js';
 import { syncDrawInk } from '../game/draw-ink.js';
-import { applyOwnLoadout, updateProfile } from './friends.js';
+import { applyOwnLoadout, saveHandle, updateProfile } from './friends.js';
+import { HANDLE_HELP, handleErrorView, handleLabel, typedHandle } from './handle.js';
 import { IDENTITY_CATALOG, identityName } from './identity.js';
 import { escapeHtml } from '../core/html.js';
 import { SEAL_DISC_MIGRATIONS } from './seal-palette.js';
@@ -54,6 +55,9 @@ function renderCustomizer(profile) {
   let showMigration = Boolean(movedDisc);
   try { showMigration &&= localStorage.getItem(migrationKey) !== '1'; } catch { /* storage unavailable: show rather than hide */ }
   const draft = sealConfig(profile.loadout.avatar, profile.displayName); const loadout = { ...profile.loadout }; let kind = 'Seal';
+  // The handle has its own section and Save, so a rejected handle never touches
+  // the loadout or name edits. handleNote carries the last result across redraws.
+  let handle = typeof profile.handle === 'string' ? profile.handle : ''; let handleNote = null;
   const earnedRewards = new Set(profile.achievements.map((achievement) => profile.achievementDefinitions.find((item) => item.id === achievement.id)?.reward).filter(Boolean));
   const identityOwned = (type, id) => (type === 'card' && ['true-navy', 'open-field', 'low-tide'].includes(id)) || id === (type === 'title' ? 'traveler' : '')
     || (type === 'title' && ['window-seat', 'aisle-seat'].includes(id) && profile.level >= 2 && (profile.level >= 5 || !profile.loadout.levelTwoTitle || id === profile.loadout.levelTwoTitle))
@@ -91,6 +95,34 @@ function renderCustomizer(profile) {
   const tileHtml = ([id, name, condition]) => `<button type="button" data-identity="${id}" class="${isEquipped(id) ? 'selected' : ''}" ${owned(id) ? '' : 'disabled'}>${preview(id)}<span>${escapeHtml(name)}</span>${owned(id) ? '' : `<small>${escapeHtml(condition)}</small>`}${isEquipped(id) ? '<b class="customize-check" aria-label="Equipped">✓</b>' : ''}</button>`;
   const gridHtml = (choices, extraClass = '') => `<div class="customize-grid${extraClass ? ` ${extraClass}` : ''}">${choices.map(tileHtml).join('')}</div>`;
   const listHtml = (choices) => `<div class="customize-list customize-scroll">${choices.map(tileHtml).join('')}</div>`;
+  const handleSectionHtml = () => {
+    const suggestions = (handleNote?.suggestions || []).map((item) => `<button type="button" class="customize-handle-suggestion" data-handle="${escapeHtml(item)}">${escapeHtml(handleLabel(item))}</button>`).join('');
+    return `<section class="customize-handle"><label for="customize-handle-input">Handle</label><div class="customize-handle-row"><span class="customize-handle-at" aria-hidden="true">@</span><input id="customize-handle-input" class="customize-handle-input" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(handle)}" aria-describedby="customize-handle-help"><button type="button" class="primary customize-handle-save">Save</button></div><p id="customize-handle-help" class="account-small-print customize-handle-help">${HANDLE_HELP}</p><p class="customize-handle-status${handleNote?.error ? ' is-error' : ''}" aria-live="polite">${escapeHtml(handleNote?.message || '')}</p>${suggestions ? `<div class="customize-handle-suggestions">${suggestions}</div>` : ''}</section>`;
+  };
+  const bindHandle = () => {
+    const input = panel.querySelector('.customize-handle-input');
+    if (!input) return;
+    panel.querySelectorAll('.customize-handle-suggestion').forEach((button) => button.addEventListener('click', () => {
+      input.value = button.dataset.handle; input.focus(); // fills the field; it still needs Save
+    }));
+    panel.querySelector('.customize-handle-save').addEventListener('click', async (event) => {
+      const typed = typedHandle(input.value);
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const result = await saveHandle(typed);
+        handle = result?.handle || typed;
+        profile.handle = handle;
+        handleNote = { message: `Saved. Your handle is ${handleLabel(handle)}.`, error: false, suggestions: [] };
+        window.dispatchEvent(new CustomEvent('account-session-change'));
+      } catch (error) {
+        const view = handleErrorView(error, typed);
+        handle = typed;
+        handleNote = { ...view, error: true };
+      }
+      redraw();
+    });
+  };
   const redraw = () => {
     panel.dataset.view = 'customize';
     const currentTitle = identityName('Titles', loadout.titleId || 'traveler');
@@ -101,7 +133,7 @@ function renderCustomizer(profile) {
       : kind === 'Titles'
         ? listHtml(IDENTITY_CATALOG.Titles || [])
         : gridHtml(IDENTITY_CATALOG[kind] || [], 'customize-scroll');
-    panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer"><h2 id="customize-title">Customize</h2>${notice}<div class="customize-strip" data-card="${escapeHtml(bannerId(loadout.cardId))}">${strip}</div><div class="customize-kind-tabs">${['Seal', 'Titles', 'Banners'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item}</button>`).join('')}</div>${body}</section>`;
+    panel.innerHTML = `<button class="icon-close account-customize-back" aria-label="Close">×</button><section class="traveler-profile customizer"><h2 id="customize-title">Customize</h2>${notice}<div class="customize-strip" data-card="${escapeHtml(bannerId(loadout.cardId))}">${strip}</div>${handleSectionHtml()}<div class="customize-kind-tabs">${['Seal', 'Titles', 'Banners'].map((item) => `<button type="button" data-kind="${item}" aria-pressed="${kind === item}">${item}</button>`).join('')}</div>${body}</section>`;
     panel.querySelector('.customize-strip-seal')?.append(renderAvatar(draft, 40, { compact: true, name: profile.displayName, level: profile.level }));
     panel.querySelectorAll('[data-seal-preview]').forEach((el) => {
       const [part, value] = el.dataset.sealPreview.split(':');
@@ -153,6 +185,7 @@ function renderCustomizer(profile) {
         redraw();
       });
     });
+    bindHandle();
     panel.querySelector('.customize-migration-link')?.addEventListener('click', () => {
       kind = 'Seal'; showMigration = false;
       try { localStorage.setItem(migrationKey, '1'); } catch { /* storage unavailable */ }

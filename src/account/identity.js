@@ -7,6 +7,7 @@ import { avatarName, renderAvatar, SEAL_DISCS } from './avatar.js';
 import { bannerId } from './banners.js';
 import { createFriendPinToggle } from './friend-pin.js';
 import { escapeHtml } from '../core/html.js';
+import { handleLabel } from './handle.js';
 
 export const IDENTITY_CATALOG = {
   Seal: {
@@ -36,8 +37,8 @@ export function statGridHtml(stats) {
 
 // One identity card definition; callers choose the context class and label
 // classes, never a second copy of the seal/banner/title/level structure.
-export function identityCardHtml(profile, { className = '', nameClass = 'identity-card-name', titleClass = 'identity-card-title', customize = false } = {}) {
-  return `<div class="traveler-card${className ? ` ${className}` : ''}" data-card="${escapeHtml(bannerId(profile.loadout?.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${Number(profile.level) || 1}</p><h2 class="${nameClass}"></h2><p class="traveler-title ${titleClass}"></p></div>${customize ? '<button class="account-customize" type="button">Customize</button>' : ''}</div>`;
+export function identityCardHtml(profile, { className = '', nameClass = 'identity-card-name', titleClass = 'identity-card-title', customize = false, handle = false } = {}) {
+  return `<div class="traveler-card${className ? ` ${className}` : ''}" data-card="${escapeHtml(bannerId(profile.loadout?.cardId))}"><div class="traveler-avatar"></div><div class="traveler-identity"><p class="traveler-level">LEVEL ${Number(profile.level) || 1}</p><h2 class="${nameClass}"></h2><p class="traveler-title ${titleClass}"></p>${handle ? '<p class="traveler-handle" hidden></p>' : ''}</div>${customize ? '<button class="account-customize" type="button">Customize</button>' : ''}</div>`;
 }
 
 export function mountIdentityCard(card, profile, { avatarSize = 80 } = {}) {
@@ -49,6 +50,8 @@ export function mountIdentityCard(card, profile, { avatarSize = 80 } = {}) {
   if (name) name.textContent = profile.displayName || '';
   const title = card.querySelector('.traveler-title');
   if (title) title.textContent = titleNameFor(profile.loadout);
+  const tag = card.querySelector('.traveler-handle');
+  if (tag) { const label = handleLabel(profile.handle); tag.textContent = label; tag.hidden = !label; }
   const avatar = card.querySelector('.traveler-avatar');
   if (avatar) avatar.replaceChildren(renderAvatar(profile.loadout?.avatar, avatarSize, { name: profile.displayName, level: profile.level }));
 }

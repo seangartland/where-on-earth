@@ -2316,3 +2316,19 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .customize-list button > small { grid-column: 1; color: var(--mail-ink-2); font-size: 12px; font-weight: 700; line-height: 1.15; }
 .customize-list .customize-check { position: static; grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
 .customize-check { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mail-ink); color: var(--passport-gold); box-shadow: 0 0 0 1.5px var(--mail-stamp); font-size: 12px; }
+
+/* Unique handle: the friend profile line, the accept note, and the Customize section. */
+.traveler-handle { margin: 2px 0 0; color: rgba(246,237,216,.72); font-size: var(--fs-small); font-weight: 650; }
+.traveler-handle[hidden] { display: none; }
+.account-handle-note { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(246,237,216,.08); font-size: var(--fs-small); }
+.customize-handle { display: grid; gap: 5px; margin: 6px 0 8px; }
+.customize-handle label { color: var(--ink-hi); font-size: 12px; font-weight: 700; }
+.customize-handle-row { display: flex; align-items: center; gap: 6px; }
+.customize-handle-at { color: rgba(246,237,216,.72); font-weight: 700; }
+.customize-handle-input { flex: 1; min-width: 0; }
+.customize-handle-help { margin: 0; text-align: left; }
+.customize-handle-status { margin: 0; font-size: var(--fs-small); }
+.customize-handle-status.is-error { color: #ffb4a8; }
+.customize-handle-status:empty { display: none; }
+.customize-handle-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.customize-handle-suggestion { padding: 5px 10px; border: 1px solid var(--mail-edge-strong); border-radius: 99px; background: transparent; color: var(--ink-hi); font-size: 12px; }
