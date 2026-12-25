@@ -79,7 +79,7 @@ export function chipText(row) {
 // No handle in the payload (an old worker) leaves the text exactly as before.
 export function popoverText(row) {
   const who = row.handle ? `${row.name} (@${row.handle})` : row.name;
-  return `${who} · ${row.distance} · ${row.score}`;
+  return `${who} · ${row.distance} · ${Number.isFinite(Number(row.score)) ? Number(row.score).toLocaleString() : row.score}`;
 }
 
 // The visible chips and the overflow count; expanded shows everyone.

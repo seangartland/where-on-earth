@@ -60,8 +60,15 @@ test('the popover score is scoreGuess of the recomputed distance', () => {
   for (const row of friendRows(friends, salta)) {
     const score = scoreGuess(scoringDistanceKm(row.guess, salta));
     assert.equal(row.score, score);
-    assert.equal(popoverText(row), `${row.name} · ${formatKm(Math.round(row.kmExact))} · ${score}`);
+    assert.equal(popoverText(row), `${row.name} · ${formatKm(Math.round(row.kmExact))} · ${score.toLocaleString()}`);
   }
+});
+
+test('the popover score carries a thousands separator', () => {
+  const text = popoverText({ name: 'Ana', handle: '', distance: '21 km', score: 1000 });
+  assert.equal(text, `Ana · 21 km · ${(1000).toLocaleString()}`);
+  assert.match(popoverText({ name: 'Ana', handle: '', distance: '21 km', score: 4999 }), /· 4\D?999$/);
+  assert.match(popoverText({ name: 'Ana', handle: '', distance: '21 km', score: 950 }), /· 950$/);
 });
 
 test('a friend inside the under-25 km bullseye scores 1000, matching the player', () => {

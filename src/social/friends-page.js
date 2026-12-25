@@ -74,7 +74,7 @@ export async function openFriendsHome() {
 }
 
 function invitePromptHtml(inviterName, me, inviterHandle) {
-  return `<section class="account-invite-prompt"><p class="eyebrow">Friend invite</p><h3 id="pp-invite-title">${escapeHtml(invitePromptTitle(inviterName, inviterHandle))}</h3><p class="account-copy">You'll see each other's pins after you both play a Daily location.</p>${me.displayName ? '' : '<form class="account-invite-name"><label for="pp-invite-display-name">Your name for friends</label><input id="pp-invite-display-name" name="displayName" maxlength="20" placeholder="Add your name" required><p class="account-small-print">You can change it later in Customize.</p><button class="primary" type="submit">Save and add</button></form>'}<div class="account-invite-actions"><button class="primary account-accept" type="button">Add</button><button class="text-button account-not-now" type="button">Not now</button></div><p class="account-status" aria-live="polite"></p></section>`;
+  return `<section class="account-invite-prompt"><p class="eyebrow">Friend invite</p><h3 id="pp-invite-title">${escapeHtml(invitePromptTitle(inviterName, inviterHandle))}</h3><p class="account-copy">You'll see each other's pins after you both play a Daily location.</p>${me.displayName ? '' : '<form class="account-invite-name"><label for="pp-invite-display-name">Your name for friends</label><input id="pp-invite-display-name" name="displayName" maxlength="20" placeholder="Add your name" required><p class="account-small-print">You can change it later in Customize.</p><button class="primary" type="submit">Save and add</button></form>'}<div class="account-invite-actions">${me.displayName ? '<button class="primary account-accept" type="button">Add</button>' : ''}<button class="text-button account-not-now" type="button">Not now</button></div><p class="account-status" aria-live="polite"></p></section>`;
 }
 
 function invalidInviteHtml() {
@@ -656,7 +656,7 @@ async function renderLoaded() {
       const preview = await previewInvite(pendingToken);
       invite = invitePromptHtml(preview?.inviterName || 'this traveler', me, preview?.inviterHandle);
     } catch (error) {
-      invite = error.code === 'INVITE_INVALID' ? invalidInviteHtml() : invitePromptHtml('a friend', me);
+      invite = error.code === 'INVITE_INVALID' ? invalidInviteHtml() : invitePromptHtml('this player', me);
     }
   }
   const notes = [acceptedNote, ...(hasRequestFields(state) ? acceptedNotes(state.requests.accepted || []) : [])].filter(Boolean);

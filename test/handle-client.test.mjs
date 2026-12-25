@@ -65,6 +65,14 @@ test('Customize has its own handle section, Save, @ prefix, and no live check', 
   assert.match(src('account/friends.js'), /'\/v1\/friends\/handle', \{ method: 'POST', body: \{ handle \} \}/);
 });
 
+test('invite prompt: neutral fallback name, and Add only once a name exists', () => {
+  const page = src('social/friends-page.js');
+  assert.doesNotMatch(page, /invitePromptHtml\('a friend'/);
+  assert.match(page, /invitePromptHtml\('this player', me\)/);
+  // The bare Add action is gated on a name; Not now is always offered.
+  assert.match(page, /\$\{me\.displayName \? '<button class="primary account-accept" type="button">Add<\/button>' : ''\}<button class="text-button account-not-now"/);
+});
+
 test('invite prompt and accept success line use the handle, hidden when absent', () => {
   const page = src('social/friends-page.js');
   assert.match(page, /invitePromptTitle\(inviterName, inviterHandle\)/);
