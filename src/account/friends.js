@@ -153,9 +153,18 @@ export async function flushPendingQueue() {
 }
 
 export async function fetchFriendPins(date) {
-  const response = await request(`/v1/daily/friends?${new URLSearchParams({ date })}`);
-  if (response) dailyPins.set(date, response);
-  return response;
+  let response = null;
+  try {
+    response = await request(`/v1/daily/friends?${new URLSearchParams({ date })}`);
+  } catch {
+    response = null;
+  }
+  if (response) {
+    dailyPins.set(date, response);
+    return response;
+  }
+  // failed or empty: fall back to whatever was cached for this date
+  return dailyPins.get(date) || null;
 }
 
 export async function backfillToday() {

@@ -457,7 +457,8 @@ export function beginFriendReveal({ date, slot, answer, guess, restoring }) {
   loadFriendsInfo();
   if (!adopt(v) && restoring) {
     fetchFriendPins(date).then(() => {
-      if (performance.now() - v.startedAt <= SLOW_MS && adopt(v)) render(v);
+      // Restoring: late data is still wanted, so adopt whenever the view is current.
+      if (v === view && adopt(v)) render(v);
     }).catch(() => {});
   }
   return { settle: () => settleReveal(v) };
@@ -523,5 +524,17 @@ export function showFriendRecap(slot, date = state.daily.date) {
   view = v;
   if (adopt(v)) render(v);
 }
+
+// Back in the foreground on the recap: a friend may have played or accepted
+// meanwhile, so refetch the pins and repaint if the same recap is still up.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const v = view;
+  if (!v || v.mode !== 'recap' || state.gameMode === 'reveal') return;
+  const date = v.date;
+  fetchFriendPins(date).then(() => {
+    if (view === v && adopt(v)) render(v);
+  }).catch(() => {});
+});
 
 setFriendLayer({ update: updateFriends, clear: clearFriends, pick: pickFriend, recap: showFriendRecap });

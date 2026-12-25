@@ -367,7 +367,12 @@ async function syncFriendsToday(total) {
       import('../game/friend-rows.js'),
       import('../account/avatar.js'),
     ]);
-    const pins = await fetchFriendPins(state.daily.date);
+    let pins = await fetchFriendPins(state.daily.date);
+    if (!pins) {
+      // One quiet retry before concluding there is no friend data.
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      pins = await fetchFriendPins(state.daily.date);
+    }
     const rounds = (state.daily.ids || []).map((locationId, i) => ({ locationId, answer: state.selected[i] }));
     const totals = pins ? friendTotals(pins, rounds) : [];
     if (!totals.length) { card.hidden = true; return; }
@@ -790,7 +795,15 @@ export function initDailyCountdown() {
   nextGameSub = nextGame.querySelector('.next-game-sub');
   countdownDay = localDateKey();
   setInterval(tickCountdown, 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tickCountdown(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    tickCountdown();
+    // Back in the foreground on the results screen: a friend may have played
+    // or accepted since we last fetched, so refetch and repaint the card.
+    if (state.gameMode === 'results' && !gameEls.results.hidden && state.daily?.results) {
+      syncFriendsToday(state.daily.results.reduce((sum, result) => sum + result.score, 0));
+    }
+  });
   nextGame.addEventListener('click', () => { if (nextGame.classList.contains('ready')) openNewDaily(); });
 }
 
