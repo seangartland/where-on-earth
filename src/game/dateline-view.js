@@ -12,10 +12,11 @@ export function yesterdayKey(todayKey) {
 // Fills the host from a day summary and shows or hides it. Returns whether the
 // group is showing. The host stays hidden unless the viewer finished
 // yesterday and at least one friend has a result for it.
-export function paintYesterday(host, dateKey, day) {
+export function paintYesterday(host, dateKey, day, onOpen = null) {
   const rows = yesterdayGroup(day);
   if (!host) return false;
   if (!rows) { host.hidden = true; host.querySelector('.friends-yesterday-list')?.replaceChildren(); return false; }
+  if (onOpen) makeOpenable(host, onOpen);
   host.querySelector('.friends-yesterday-head').textContent = datelineHeader('Yesterday', dateKey);
   host.querySelector('.friends-yesterday-list').replaceChildren(...rows.map((entry) => {
     const li = document.createElement('li');
@@ -29,6 +30,39 @@ export function paintYesterday(host, dateKey, day) {
   }));
   host.hidden = false;
   return true;
+}
+
+// The group opens yesterday's own review: the whole group is the tap target,
+// and a real "View" button in its header row is the visible, focusable
+// affordance. `onOpen` resolves false when the review could not be opened; the
+// group then says so quietly and stays as it was. The handler is replaced on
+// every paint (host.openYesterday) and wired to the host once.
+function makeOpenable(host, onOpen) {
+  host.openYesterday = onOpen;
+  host.classList.add('is-openable');
+  let button = host.querySelector('.friends-yesterday-open');
+  if (!button) {
+    button = Object.assign(document.createElement('button'), { type: 'button', className: 'friends-yesterday-open', textContent: 'View' });
+    button.setAttribute('aria-label', "Open yesterday's rounds");
+    host.append(button);
+  }
+  if (host.dataset.openWired) return;
+  host.dataset.openWired = '1';
+  host.addEventListener('click', async (event) => {
+    if (host.dataset.busy === '1') return;
+    event.stopPropagation(); // the results card behind it opens today's review on a tap outside
+    host.dataset.busy = '1';
+    host.setAttribute('aria-busy', 'true');
+    host.querySelector('.friends-yesterday-note')?.remove();
+    let opened = false;
+    try { opened = (await host.openYesterday?.()) !== false; } catch { opened = false; }
+    host.removeAttribute('aria-busy');
+    delete host.dataset.busy;
+    if (opened) return;
+    const note = Object.assign(document.createElement('p'), { className: 'friends-yesterday-note', textContent: "Couldn't open yesterday. Try again." });
+    note.setAttribute('role', 'status');
+    host.append(note);
+  });
 }
 
 const LINE_GAMES = [['pin', 'Pin'], ['sketch', 'Sketch']];
@@ -70,9 +104,9 @@ export function paintFriendLines(root, days) {
 
 // Fetches yesterday for one game and paints it. A failed fetch leaves the
 // group hidden: yesterday is an extra, never a reason to disturb the card.
-export async function loadYesterday(host, game, todayKey) {
+export async function loadYesterday(host, game, todayKey, onOpen = null) {
   const dateKey = yesterdayKey(todayKey);
   const { fetchDayResults } = await import('../account/friends.js');
   const day = await fetchDayResults(game, dateKey);
-  return { shown: paintYesterday(host, dateKey, day), day };
+  return { shown: paintYesterday(host, dateKey, day, onOpen), day };
 }

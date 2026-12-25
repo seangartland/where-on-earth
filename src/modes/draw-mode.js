@@ -18,7 +18,7 @@ import { sketchProgressionAwardFor } from './sketch-awards.js';
 import { placeBestLine } from '../game/place-best.js';
 import { showLevelUp } from '../account/level-up.js';
 import { datelineHeader } from '../game/dateline.js';
-import { loadYesterday } from '../game/dateline-view.js';
+import { loadYesterday, yesterdayKey } from '../game/dateline-view.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
@@ -231,10 +231,32 @@ function paintStandingsDates() {
   const date = dailySession?.date;
   if (!date) return;
   const eyebrow = document.getElementById('draw-standings-eyebrow');
+  const host = document.getElementById('draw-standings-yesterday');
+  if (dailySession.dateWord) {
+    // A prior day's review: titled with its own date, and no Yesterday group
+    // of its own (only yesterday is on offer, and this is it).
+    if (eyebrow) eyebrow.textContent = datelineHeader(dailySession.dateWord, date);
+    if (host) host.hidden = true;
+    yesterdayLoadedFor = null;
+    return;
+  }
   if (eyebrow) eyebrow.textContent = datelineHeader('Today', date);
   if (yesterdayLoadedFor === date) return;
   yesterdayLoadedFor = date;
-  loadYesterday(document.getElementById('draw-standings-yesterday'), 'sketch', date).catch(() => {});
+  loadYesterday(host, 'sketch', date, openYesterdaySketch).catch(() => {});
+}
+
+// The Yesterday group's tap: yesterday's standings and round review, through
+// the same review screens as today's. The back pill returns to today's
+// standings (launchDailySketch reopens a finished day as a review). Resolves
+// false when yesterday cannot be opened, so the group can say so.
+async function openYesterdaySketch() {
+  const date = dailySession?.date;
+  if (!date) return false;
+  try {
+    const [{ openPastDailySketch }, { launchDailySketch }, targets] = await Promise.all([import('./daily-draw.js'), import('./daily-split.js'), getDrawPool()]);
+    return await openPastDailySketch({ date: yesterdayKey(date), targets, onLeave: launchDailySketch });
+  } catch { return false; }
 }
 
 // The gold button enters the globe view on round 1 with You showing (the
@@ -447,7 +469,7 @@ function showResults() {
   if (award) ui.resultXp.textContent = `+${award.total} XP`;
   if (award?.levelAfter > award?.levelBefore) showSketchLevelUp(award);
   const daily = Boolean(dailySession);
-  ui.share.hidden = !daily;
+  ui.share.hidden = !(daily && dailySession.shareText);
   ui.again.hidden = daily;
   ui.resultRoundFriends.hidden = !daily;
   ui.roundsTotal.textContent = total.toLocaleString();
@@ -481,6 +503,7 @@ function showResults() {
   ui.standings.hidden = false;
   ui.globeBack.hidden = false;
   ui.allRounds.hidden = true;
+  ui.standingsBack.hidden = !dailySession.onLeave; // a prior day's review only
   renderStandings();
 }
 
@@ -606,7 +629,7 @@ export function initDrawMode(main) {
     resultComponents: document.getElementById('draw-result-components'), resultBestLine: document.getElementById('draw-result-best-line'), resultRoundFriends: document.getElementById('draw-result-round-friends'), resultCard: document.querySelector('.draw-result-card'),
     standings: document.getElementById('draw-standings'), standingsWinner: document.getElementById('draw-standings-winner'), standingsMargin: document.getElementById('draw-standings-margin'),
     standingsList: document.getElementById('draw-standings-list'), sketches: document.getElementById('draw-standings-sketches'),
-    globeView: document.getElementById('draw-globe-view'), globeBack: document.getElementById('draw-globe-back'),
+    globeView: document.getElementById('draw-globe-view'), globeBack: document.getElementById('draw-globe-back'), standingsBack: document.getElementById('draw-standings-back'),
     allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'), resultList: document.getElementById('draw-result-list'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
   };
@@ -616,6 +639,8 @@ export function initDrawMode(main) {
   // the back pill returns to the standings without leaving the results.
   ui.sketches.addEventListener('click', () => openGlobe({ slot: 0 }));
   ui.globeBack.addEventListener('click', showStandings);
+  // Back from a prior day's review to where the player was (today's standings).
+  ui.standingsBack.addEventListener('click', () => { const leave = dailySession?.onLeave; if (leave) leave(); });
   ui.resultRounds.addEventListener('click', (event) => {
     const pill = event.target.closest('[data-slot]');
     if (!pill || Number(pill.dataset.slot) === resultsSlot) return;

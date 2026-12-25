@@ -23,7 +23,7 @@ import { backfillToday, cachedFriendPins, fetchFriendPins, flushPendingQueue, li
 import { SEAL_DISCS } from '../account/avatar.js';
 import { friendDrawInkColor } from '../game/draw-ink.js';
 import { contrastTextColor } from '../account/seal-palette.js';
-import { reviewEls, reviewFacing, screenOf, setFriendLayer } from '../game/review-shared.js';
+import { reviewEls, reviewFacing, reviewDay, screenOf, setFriendLayer } from '../game/review-shared.js';
 
 // Warm off-white: neither the guess orange nor ANSWER_COLOR. The exact shade
 // is a visual-review call.
@@ -216,7 +216,7 @@ function recapStrip() {
 // syncRecapFriends does with the toggle on, the answer centred with the
 // player's guess and every friend in frame, in the recap strip.
 function frameRecapAll(v, strip) {
-  const mine = state.daily.results?.[v.slot]?.guess;
+  const mine = reviewDay().results?.[v.slot]?.guess;
   const friends = v.data?.friends || [];
   const guesses = [...(mine ? [mine] : []), ...friends.map((f) => f.guess)];
   frameAnswerCenteredRevealPoints(
@@ -518,9 +518,10 @@ export function enterFriendReview(date, openSlot = -1) {
   if (openSlot >= 0) showFriendRecap(openSlot, date);
 }
 
-export function showFriendRecap(slot, date = state.daily.date) {
+export function showFriendRecap(slot, date = reviewDay().date) {
   clearFriends();
-  const v = { mode: 'recap', date, slot, locationId: state.daily.ids[slot], answer: state.selected[slot], data: null, beat: true, settled: true };
+  const day = reviewDay();
+  const v = { mode: 'recap', date, slot, locationId: day.ids[slot], answer: day.selected[slot], data: null, beat: true, settled: true };
   view = v;
   if (adopt(v)) render(v);
 }

@@ -289,6 +289,66 @@ export async function fetchCanonicalDrawIds(date) {
 }
 
 
+// A finished prior day's Sketch, read straight from the worker. Unlike
+// getDailyDrawSession this never merges into or writes the local record: the
+// device strips past drawings (stripPastSketchPoints), and a review must not
+// save, sync, award or re-open anything. Null when signed out, offline, or
+// there is no session for the date. The worker answers it only for the viewer's
+// own account, and friends for the date only for a viewer who played it.
+export async function fetchPastDrawSession(date) {
+  const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
+  const token = readSession()?.sessionToken;
+  if (!token) return null;
+  try {
+    const response = await api(`/v1/daily/draw/session?date=${encodeURIComponent(date)}`, { token });
+    return response?.session ? { session: withDerivedSessionTotal(response.session), bests: response.bests || {} } : null;
+  } catch { return null; }
+}
+
+// The hooks for a read-only review of `session` (a stored, completed day):
+// the same results, friends and best-line loaders openDailySketch hands the
+// review, and none of its writers (no onRound, no onResults, so completion
+// never refires). `onLeave` is where the review's back pill returns to.
+export function pastSketchHooks({ date, session, bests, selected, onLeave, friends = () => fetchDailyDrawFriends(date) }) {
+  let friendsPromise = null;
+  const loadFriends = () => friendsPromise ||= friends();
+  return {
+    results: [...(session.rounds || [])].sort((a, b) => Number(a.slot) - Number(b.slot))
+      .map((round) => ({ target: selected[round.slot], score: round.score || round, slot: round.slot, points: round.points || [] })),
+    date,
+    dateWord: 'Yesterday',
+    onLeave,
+    shareText: (results) => sketchShareText({ date, rounds: [...results].sort((a, b) => a.slot - b.slot), total: results.reduce((sum, result) => sum + result.score.total, 0) }),
+    bestFor: (targetId) => bests?.[targetId] || null,
+    isNewBest: () => false,
+    onBests: null,
+    friendRoundSummaries: async () => loadFriends(),
+    friendDaySummaries: async () => loadFriends(),
+    loadFriendSession: async (friend) => ({
+      total: drawSessionTotal(friend),
+      rounds: [...(friend.rounds || [])].sort((a, b) => a.slot - b.slot),
+    }),
+    onInvite: () => import('../social/friends-page.js').then(({ openFriendsHome }) => openFriendsHome()).catch(() => {}),
+  };
+}
+
+// Opens a finished prior day's standings and round review (the Yesterday
+// group on the Sketch standings). Returns true once the review is up; throws
+// when the day is not a complete stored session, so the caller can say so.
+export async function openPastDailySketch({ date, targets, onLeave }) {
+  const stored = await fetchPastDrawSession(date);
+  const ids = stored?.session?.targetIds || stored?.session?.targets;
+  const complete = Boolean(stored?.session?.completedAt || stored?.session?.completed_at || stored?.session?.complete);
+  if (!stored || !complete || (stored.session.rounds || []).length < DAILY_DRAW_ROUNDS || !Array.isArray(ids) || ids.length !== DAILY_DRAW_ROUNDS) {
+    throw new Error('Sketch is unavailable for this date');
+  }
+  const byId = new Map(targets.map((target) => [target.id, target]));
+  const selected = ids.map((id) => byId.get(id));
+  if (!selected.every(Boolean)) throw new Error('Sketch target is unavailable for this date');
+  const { startDailyDrawSession } = await import('./draw-mode.js');
+  return startDailyDrawSession(selected, pastSketchHooks({ date, session: stored.session, bests: stored.bests, selected, onLeave }));
+}
+
 // Called by the Daily Sketch launcher after its Draw pool has loaded. Existing target ids
 // always win, so a pool deploy cannot change an already-started local day.
 export async function openDailySketch({ date, targets }) {

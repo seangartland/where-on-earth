@@ -2168,6 +2168,17 @@ body.game-review #hud { opacity: 0; }
 .friends-yesterday-row .fy-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friends-yesterday-row .fy-score { flex: none; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
 .draw-standings-card .friends-yesterday { margin-top: 12px; }
+/* The Yesterday group opens that day's own review: the whole group taps, and a
+   quiet "View" in the header row is the visible, focusable affordance. */
+.friends-yesterday.is-openable { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.friends-yesterday.is-openable[aria-busy="true"] { opacity: .6; cursor: progress; }
+.friends-yesterday-open { position: absolute; top: 4px; right: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 2px 0 8px; border: 0; background: none; color: rgba(var(--rgb-muted),.9); font: inherit; font-size: var(--fs-caption); font-weight: 750; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.friends-yesterday-open::after { content: "\203A"; font-size: 1.25em; line-height: 1; }
+.friends-yesterday-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) { .friends-yesterday.is-openable:hover .friends-yesterday-open { color: rgba(var(--rgb-muted),1); } }
+.friends-yesterday-note { margin: 6px 0 0; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-caption); }
+.draw-standings-back { margin: 0 0 8px; }
+.draw-standings-back[hidden] { display: none; }
 /* The Passport Friends page: one small ink line per game under the friend's title. */
 .friend-page-row .traveler-identity .friend-dateline { overflow: hidden; color: rgba(246,237,216,.7); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .friend-pop { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 1; margin: 0; padding: 6px 12px; border: 1px solid rgba(var(--rgb-line),.28); background: rgba(5,12,29,.94); color: var(--ink-hi); font-size: var(--fs-small); font-weight: 700; width: max-content; max-width: calc(100% - 28px); box-sizing: border-box; border-radius: 18px; text-align: center; white-space: normal; overflow-wrap: anywhere; transform: translateX(-50%); pointer-events: none; }

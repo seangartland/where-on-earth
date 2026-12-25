@@ -22,7 +22,7 @@ import { formatKm, displayedKm, formatShortDailyDate, localDateKey, localYesterd
 import { datelineHeader } from '../game/dateline.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
 import { placeBestLine } from '../game/place-best.js';
-import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv } from '../game/review-shared.js';
+import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv, reviewDay, setReviewDay, isPastReview } from '../game/review-shared.js';
 
 export { reviewEls } from '../game/review-shared.js';
 import { gameEls, hideScreens, showRound, revealGuess } from '../game/round.js';
@@ -371,7 +371,7 @@ async function syncFriendsToday(total) {
     // Yesterday rides along behind the same spoiler rule, which the worker
     // enforces: it comes back only if this player finished yesterday.
     const yesterdayShown = import('../game/dateline-view.js')
-      .then(({ loadYesterday }) => loadYesterday(card.querySelector('.friends-yesterday'), 'pin', state.daily.date))
+      .then(({ loadYesterday }) => loadYesterday(card.querySelector('.friends-yesterday'), 'pin', state.daily.date, openYesterdayReview))
       .then((out) => out.shown, () => false);
     const [{ fetchFriendPins, progression, friendProgression }, { friendTotals, rankLeaderboard }, { renderAvatar, avatarName }] = await Promise.all([
       import('../account/friends.js'),
@@ -588,14 +588,18 @@ const REVIEW_PIN_HIT = 34; // css px, generous for fingers
 const REVIEW_LINE_HIT = 20;
 
 let reviewOpen = -1;
+// Where a prior day's review hands back to when it is closed (set by
+// enterPastReview, dropped with the past day in hideReviewVisuals).
+let pastReturn = null;
 
 // Drops the selected round's guess/answer pins and route. The remaining
 // answers stay small and quiet; their guesses and routes leave immediately.
 function showRoundVisuals(i) {
   const r = reviewRounds[i];
-  const result = state.daily.results[i];
+  const day = reviewDay();
+  const result = day.results[i];
   const a = latLngToVec3(result.guess.lat, result.guess.lng);
-  const b = latLngToVec3(state.selected[i].lat, state.selected[i].lng);
+  const b = latLngToVec3(day.selected[i].lat, day.selected[i].lng);
   const angle = a.angleTo(b);
   const axis = routeAxis(a, b);
   const count = Math.max(16, Math.ceil(angle / DEG));
@@ -620,7 +624,7 @@ function showRoundVisuals(i) {
   r.answer.t = -0.06; // the answer lands a hair after the guess
   reviewRounds.forEach((other, j) => {
     if (j === i) return;
-    other.b = latLngToVec3(state.selected[j].lat, state.selected[j].lng);
+    other.b = latLngToVec3(day.selected[j].lat, day.selected[j].lng);
     other.guess.release();
     other.guess.root.visible = false;
     other.answer.drop(other.b);
@@ -633,6 +637,8 @@ function showRoundVisuals(i) {
 
 export function hideReviewVisuals() {
   reviewOpen = -1;
+  setReviewDay(null); // every way out of a review (clearReveal) drops a prior day's record
+  pastReturn = null;
   getFriendLayer()?.clear();
   for (const r of reviewRounds) {
     r.guess.release();
@@ -679,16 +685,61 @@ export function enterReview(focus = -1) {
   window.__canGuess = false;
   document.body.classList.add('game-review');
   reviewEls.screen.hidden = false;
+  reviewEls.eyebrow.textContent = "Today's rounds"; // a prior day's review retitles it
   // This screen is about distance, not points (Sean, 2026-11-09): the
   // header carries the total km off across the five rounds.
   const totalKm = state.daily.results.reduce((sum, result) => sum + result.distance, 0);
   reviewEls.hint.textContent = `${formatKm(totalKm)} off today`;
   tickCountdown();
   loadFriendLayer().then((friends) => {
-    if (friends && state.gameMode === 'review') friends.enterFriendReview(state.daily.date, reviewOpen);
+    if (friends && state.gameMode === 'review') friends.enterFriendReview(reviewDay().date, reviewOpen);
   });
   state.vYaw = state.vPitch = state.autoSpin = 0;
   openRecap(focus >= 0 ? focus : 0);
+}
+
+// A prior day's review (only yesterday is offered): the same review screen,
+// recap card, pins, routes, outlines and friends layer as today's, driven by
+// the day record past-pin-day.js rebuilt instead of the live Daily. `onExit`
+// is where Close and Results hand back to (default: today's results).
+// clearReveal runs first because it also drops any earlier past-day record;
+// the new one is parked after it.
+export function enterPastReview(day, onExit = showResults) {
+  if (!day || day.results?.length !== 5) return false;
+  clearReveal();
+  hideScreens();
+  setReviewDay(day);
+  pastReturn = onExit;
+  state.gameMode = 'review';
+  window.__canGuess = false;
+  document.body.classList.add('game-review');
+  reviewEls.screen.hidden = false;
+  reviewEls.eyebrow.textContent = datelineHeader('Yesterday', day.date);
+  reviewEls.hint.textContent = `${formatKm(day.results.reduce((sum, result) => sum + result.distance, 0))} off`;
+  tickCountdown();
+  loadFriendLayer().then((friends) => {
+    if (friends && state.gameMode === 'review' && reviewDay().date === day.date) friends.enterFriendReview(day.date, reviewOpen);
+  });
+  state.vYaw = state.vPitch = state.autoSpin = 0;
+  openRecap(0);
+  return true;
+}
+
+// The Yesterday group's tap on the Pin results card: rebuild yesterday's five
+// rounds from the server's per-date records and open the recap on them. Closing
+// returns to today's results, where the player was. Resolves false (the group
+// says so) when yesterday cannot be rebuilt.
+async function openYesterdayReview() {
+  const [{ loadPastPinDay }, { yesterdayKey }] = await Promise.all([import('../game/past-pin-day.js'), import('../game/dateline-view.js')]);
+  const day = await loadPastPinDay(yesterdayKey(state.daily.date));
+  return day ? enterPastReview(day, showResults) : false;
+}
+
+// Close and Results: a prior day's review returns to where the player came
+// from; today's goes to today's results, as it always did.
+function leaveReview() {
+  const back = isPastReview() ? pastReturn : null;
+  (back || showResults)();
 }
 
 // The friends-pins toggle for round i: shows or hides the friend layer and
@@ -700,7 +751,8 @@ export function enterReview(focus = -1) {
 // card (expanded state, pager, outlines).
 function syncRecapFriends(i) {
   const r = reviewRounds[i];
-  const friendsHere = cachedFriendPins(state.daily.date)?.locations?.[state.daily.ids[i]]?.friends;
+  const day = reviewDay();
+  const friendsHere = cachedFriendPins(day.date)?.locations?.[day.ids[i]]?.friends;
   reviewEls.friendsToggle.hidden = !friendsHere?.length;
   reviewEls.friendsToggle.setAttribute('aria-pressed', String(state.recapFriendPins));
   const showFriends = Boolean(friendsHere?.length) && state.recapFriendPins;
@@ -725,15 +777,16 @@ function toggleRecapFriends() {
 // fills in the card, points the pager at it, and reframes the camera.
 export function openRecap(i) {
   if (i < 0 || i >= reviewRounds.length) return;
-  const result = state.daily.results[i];
-  const item = state.selected[i];
+  const day = reviewDay();
+  const result = day.results[i];
+  const item = day.selected[i];
   reviewOpen = i;
   showRoundVisuals(i);
   reviewEls.tag.textContent = `Round ${i + 1} of 5`;
   reviewEls.name.textContent = item.clue;
   reviewEls.distance.textContent = formatKm(result.distance);
   reviewEls.fact.textContent = item.fact;
-  const bestLine = placeBestLine(cachedFriendPins(state.daily.date)?.bests?.[state.daily.ids[i]]);
+  const bestLine = placeBestLine(cachedFriendPins(day.date)?.bests?.[day.ids[i]]);
   reviewEls.best.hidden = !bestLine;
   reviewEls.best.textContent = bestLine;
   setThumb(reviewEls.thumb, item.image);
@@ -879,6 +932,7 @@ export function initReview() {
     pagerPrev: reviewScreen.querySelector('[data-act="prev"]'),
     pagerNext: reviewScreen.querySelector('[data-act="next"]'),
     friendsToggle: reviewScreen.querySelector('.recap-friends-toggle'),
+    eyebrow: reviewScreen.querySelector('.review-title .eyebrow'),
   });
   reviewCountdown = reviewEls.countdown;
 
@@ -935,8 +989,8 @@ export function initReview() {
   reviewEls.screen.addEventListener('click', (e) => {
     if (recapSwiped) { recapSwiped = false; return; }
     const act = e.target.closest('[data-act]');
-    if (e.target.closest('.icon-close')) showResults();
-    else if (act && act.dataset.act === 'results') showResults();
+    if (e.target.closest('.icon-close')) leaveReview();
+    else if (act && act.dataset.act === 'results') leaveReview();
     else if (act && act.dataset.act === 'next-daily' && act.classList.contains('ready')) openNewDaily();
     else if (act && act.dataset.act === 'prev') openRecap(reviewOpen - 1);
     else if (act && act.dataset.act === 'next') openRecap(reviewOpen + 1);

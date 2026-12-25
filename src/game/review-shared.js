@@ -12,6 +12,19 @@ import { globe, camera } from '../globe/scene.js';
 export let reviewEls = null;
 export function setReviewEls(els) { reviewEls = els; }
 
+// The day the review is showing: { date, ids, results, selected }. Today's
+// review reads the live Daily (state.daily, state.selected) exactly as it
+// always did; a prior day's review (past-pin-day.js) parks its own rebuilt
+// record in `pastDay`, so the same recap code serves both. hideReviewVisuals
+// clears it on every way out of the review, so nothing can leave a stale day
+// behind for today's flow.
+let pastDay = null;
+export function setReviewDay(day) { pastDay = day || null; }
+export function isPastReview() { return pastDay !== null; }
+export function reviewDay() {
+  return pastDay || { date: state.daily.date, ids: state.daily.ids, results: state.daily.results, selected: state.selected };
+}
+
 // The friends overlay (daily-friends.js), registered once a signed-in build
 // loads it; null otherwise.
 let friendLayer = null;
