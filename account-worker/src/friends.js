@@ -4,7 +4,7 @@ import { DEFAULT_SEAL, identitySeal, levelForXp, normalizeBannerId, normalizeOut
 import { acceptableDisplayName } from './handle-rules.js';
 import { claimHandle, ensureHandle, nextHandleChange } from './handles.js';
 import { FRIEND_LIMIT, handleRequestRoutes, readRequestsOpen, requestsPayload } from './friend-requests.js';
-import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, sketchBestStatement, stripSketchPoints } from './place-bests.js';
+import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, roundScoreVersion, sketchBestStatement, stripSketchPoints } from './place-bests.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -391,7 +391,11 @@ function normalizeDrawRound(value) {
       || point[0] < -180 || point[0] > 180 || point[1] < -90 || point[1] > 90) return null;
     points.push([Math.round(point[0] * 100) / 100, Math.round(point[1] * 100) / 100]);
   }
-  return { slot: value.slot, points, location: value.location, shape: value.shape, size: value.size, total: value.total };
+  // The Sketch score version is kept when the client stamped one; an
+  // unstamped round reads as version 1 and stays unstamped.
+  const scoreVersion = Number(value.scoreVersion);
+  const stamp = Number.isInteger(scoreVersion) && scoreVersion >= 1 && scoreVersion <= 2 ? { scoreVersion } : {};
+  return { slot: value.slot, points, location: value.location, shape: value.shape, size: value.size, total: value.total, ...stamp };
 }
 
 async function writeDrawSession(request, env, id) {
@@ -416,7 +420,14 @@ async function writeDrawSession(request, env, id) {
     return json({ code: 'DRAW_SESSION_LOCKED', session: drawSessionShape(existing) }, 409);
   }
   const merged = new Map((existing ? JSON.parse(existing.rounds) : []).map((round) => [round.slot, round]));
-  for (const round of incoming) merged.set(round.slot, round);
+  // A stored round of a newer score version (a rescored v2 round) is never
+  // replaced by an older-version round from a device still holding its v1
+  // copy; otherwise a late sync would undo the rescore.
+  for (const round of incoming) {
+    const held = merged.get(round.slot);
+    if (held && roundScoreVersion(held) > roundScoreVersion(round)) continue;
+    merged.set(round.slot, round);
+  }
   // A late sync of a day that is nobody's today keeps its scores but
   // cannot put the drawings back (see pruneDailyDrawSessions).
   const mergedRounds = [...merged.values()].sort((a, b) => a.slot - b.slot);

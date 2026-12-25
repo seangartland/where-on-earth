@@ -432,7 +432,7 @@ function reveal(target, stroke) {
   ui.revealName.textContent = target.name;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const plan = drawRevealPlan(target, stroke.vectors, 4, reducedMotion);
-  const score = scoreDrawing(stroke.vectors, target);
+  const score = scoreDrawing(stroke.vectors, target, { date: dailySession?.date });
   const live = planLiveReveal(target, stroke.vectors, score.raw.distanceKm);
   if (live.kind === 'near' && plan.kind === 'antipodal') {
     frameDrawingReveal(target, stroke.vectors, () => {

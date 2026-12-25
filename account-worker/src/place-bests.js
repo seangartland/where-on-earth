@@ -33,6 +33,18 @@ export function normalizeSketchRound(round) {
   };
 }
 
+// A stored round's Sketch score version; a missing value reads as 1.
+export function roundScoreVersion(round) {
+  const version = Number(round?.scoreVersion);
+  return Number.isInteger(version) && version >= 1 ? version : 1;
+}
+
+// The live write path does not touch the version columns that migration
+// 0020 adds: every existing fixture and deploy applies migrations by a
+// fixed list, so the hot path must not depend on 0020. A best's version is
+// therefore effectively max(score_version, version of its source round's
+// date), and the archival columns are valid only while source_round still
+// equals rescored_source (see scripts/rescore-sketch-v2.mjs).
 export function sketchBestStatement(env, accountId, targetId, normalizedRound, date, slot, now) {
   return env.DB.prepare(`INSERT INTO place_bests
     (account_id, game, target_id, best_total, location_score, shape_score, size_score, achieved_date, source_round, updated_at)
@@ -123,12 +135,15 @@ export function changedSketchBestTargets(targetIds, rounds, previousBests) {
 }
 
 // The server does not know a player's timezone, and local_date is the
-// player's own date: at 03:00 UTC, yesterday's UTC date is still today
-// for players far west. So points are stripped only from dates before
-// UTC yesterday, which is nobody's current day. The client, which knows
-// the player's date, strips its own past days at once.
+// player's own date: the UTC date U is within one day of any player's
+// local date L. Sean ruled 2026-12-25 to keep Sketch drawings two days
+// (reversing the cutoff part of the 2026-12-11 rule) so the prior-day
+// review can show them: with a 2 day lookback, local yesterday (L-1) is
+// kept in every timezone. Points are stripped only from dates before
+// UTC today minus 2 days. The client strips its own past days at once and
+// reads the server copy for the past review.
 export function pruneCutoffDate(nowMs) {
-  return utcDate(nowMs - DAY);
+  return utcDate(nowMs - 2 * DAY);
 }
 
 export function stripSketchPoints(rounds) {

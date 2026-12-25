@@ -2,6 +2,7 @@
 // dependency: it must be identical on every device for a given date.
 import { formatDailyDate, localDateKey, SKETCH_SHARE_LINE } from '../core/format.js';
 import { recordSketchProgressionAward } from './sketch-awards.js';
+import { SKETCH_SCORE_VERSION, storedSketchVersion } from '../game/draw-scoring.js';
 
 // The worker validates this integer with each saved Sketch session.
 export const DAILY_DRAW_SESSION_VERSION = 1;
@@ -58,6 +59,14 @@ export function drawRoundPoints(score) {
     ? score.total
     : Math.round(0.50 * location + 0.30 * shape + 0.20 * size);
   return { location, shape, size, total };
+}
+
+// The stored record of one played round. The score version is stamped on
+// every stored round; a round without it reads as version 1
+// (draw-scoring.js storedSketchVersion). A live score always carries the
+// version the scorer used; a bare one is stamped with the current version.
+export function sketchRoundRecord(slot, points, score) {
+  return { slot, points, ...drawRoundPoints(score), scoreVersion: score.scoreVersion ?? SKETCH_SCORE_VERSION };
 }
 
 export function sketchState(session, lastSave = null) {
@@ -172,7 +181,13 @@ function mergeSessions(local, remote) {
   if (!local) return withDerivedSessionTotal(remote);
   if (!remote) return withDerivedSessionTotal(local);
   const rounds = new Map();
-  for (const round of [...(remote.rounds || []), ...(local.rounds || [])]) rounds.set(Number(round.slot), round);
+  for (const round of [...(remote.rounds || []), ...(local.rounds || [])]) {
+    // A round of a newer score version (rescored on the server) is not
+    // replaced by this device's older-version copy of the same slot.
+    const held = rounds.get(Number(round.slot));
+    if (held && storedSketchVersion(held) > storedSketchVersion(round)) continue;
+    rounds.set(Number(round.slot), round);
+  }
   const mergedRounds = [...rounds.values()].sort((a, b) => Number(a.slot) - Number(b.slot));
   const merged = {
     ...remote,
@@ -401,7 +416,7 @@ export async function openDailySketch({ date, targets }) {
     results: (session.rounds || []).sort((a, b) => Number(a.slot) - Number(b.slot)).map((round) => ({ target: selected[round.slot], score: round.score || round, slot: round.slot, points: round.points || [] })),
     onRound: async ({ target, score, drawing, round }) => {
       const slot = round - 1;
-      const record = { slot, points: normalizeDrawing(drawing), ...drawRoundPoints(score) };
+      const record = sketchRoundRecord(slot, normalizeDrawing(drawing), score);
       session = { ...session, rounds: [...(session.rounds || []).filter((item) => item.slot !== slot), record] };
       const saving = saveDailyDrawSession(session);
       roundSaveInFlight = saving.then(() => {}, () => {});

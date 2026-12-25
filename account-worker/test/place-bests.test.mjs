@@ -214,8 +214,10 @@ test('pin bests exposed on daily friends payload and pin/sketch coexist per targ
 test('prune captures bests/completions then strips old points, keeping the row; flagship stable', async () => {
   const env = await fixture();
   await addUser(env, 'a'); await name(env, 'a', 'Ana');
-  const now = Date.parse('2026-12-09T12:00:00.000Z');
-  const d2 = '2026-12-07'; // older than D-1 (2026-12-08)
+  // Retention is two days (Sean, 2026-12-25): with UTC today 2026-12-10 the
+  // cutoff is 2026-12-08, so D-3 (12-07) is stripped; D-2 and D-1 are kept.
+  const now = Date.parse('2026-12-10T12:00:00.000Z');
+  const d2 = '2026-12-07'; // older than the cutoff (2026-12-08)
   const d1 = '2026-12-08';
   const d0 = '2026-12-09';
   const targets = ['extent:iberia', 'london', 'paris', 'rome', 'tokyo-japan'];
@@ -256,7 +258,7 @@ test('prune captures bests/completions then strips old points, keeping the row; 
   const after = await computeFlagshipMetric(env, now);
   assert.equal(after.historyDays, before.historyDays >= 0 ? after.historyDays : after.historyDays); // sanity
   assert.equal(after.sketchSessions, 1); // d2 is within 14-day window and was captured
-  assert.equal(after.historyDays, 2); // from 2026-12-07 to 2026-12-09
+  assert.equal(after.historyDays, 3); // from 2026-12-07 to 2026-12-10 (now moved a day for the 2 day retention)
 
   // idempotent rerun
   const res2 = await pruneDailyDrawSessions(env, now);
@@ -269,7 +271,7 @@ test('prune keeps D-1/D for timezone safety and never prunes completions', async
   const env = await fixture();
   await addUser(env, 'a'); await name(env, 'a', 'Ana');
   const now = Date.parse('2026-12-09T00:30:00.000Z');
-  // D+1 (future local) should not be touched; D-2 pruned
+  // D+1 (future local) should not be touched; rows are never deleted
   for (const d of ['2026-12-06', '2026-12-08', '2026-12-09', '2026-12-10']) {
     await env.DB.prepare(`INSERT INTO daily_draw_sessions (account_id, local_date, seed_version, target_ids, rounds, total, started_at, completed_at)
       VALUES ('a', ?, 1, '[]', '[]', 0, ?, NULL)`).bind(d, now).run();

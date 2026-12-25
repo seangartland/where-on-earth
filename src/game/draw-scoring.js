@@ -48,10 +48,35 @@ export function sizeScore(drawArea, targetArea) {
   return Math.min(drawArea, targetArea) / Math.max(drawArea, targetArea);
 }
 
-export function proximityScore(distanceKm, targetArea) {
-  const scale = Math.max(2 * equivalentRadius(targetArea), 750);
+// Sketch score version (ANSWER-OPUS-SKETCH-SCORING.md). Version 1 is the
+// original Location curve (750 km scale floor, uncapped daily floor);
+// version 2 tightens the scale floor to 250 km and caps the daily floor at
+// half credit. A stored round with no version reads as 1. One Daily date is
+// always scored under one version: v2 starts at SKETCH_V2_FIRST_DATE, by the
+// round's own date key, so friend comparisons on a date never mix versions.
+export const SKETCH_SCORE_VERSION = 2;
+export const SKETCH_V2_FIRST_DATE = '2026-12-26';
+
+export function storedSketchVersion(round) {
+  const version = Number(round?.scoreVersion);
+  return Number.isInteger(version) && version >= 1 ? version : 1;
+}
+
+// A dated round (a Daily) scores under the version its date belongs to. An
+// undated round (practice) has no friends to compare with and scores under
+// the current version.
+export function sketchVersionForDate(dateKey) {
+  if (typeof dateKey !== 'string' || !dateKey) return SKETCH_SCORE_VERSION;
+  return dateKey >= SKETCH_V2_FIRST_DATE ? SKETCH_SCORE_VERSION : 1;
+}
+
+// A missing version reads as 1, here as everywhere. The one live caller,
+// scoreDrawing, always passes the version derived from the round's date.
+export function proximityScore(distanceKm, targetArea, version = 1) {
+  const v1 = version < 2;
+  const scale = Math.max(2 * equivalentRadius(targetArea), v1 ? 750 : 250);
   const gaussian = 2 ** -((distanceKm / scale) ** 2);
-  const daily = Math.exp(-((distanceKm / 3500) ** 1.13));
+  const daily = (v1 ? 1 : 0.5) * Math.exp(-((distanceKm / 3500) ** 1.13));
   return Math.max(gaussian, daily);
 }
 
@@ -358,11 +383,13 @@ export function scoreDrawing(draw, target, options = {}) {
   const size = sizeScore(drawAreaKm2, targetAreaKm2);
   const distanceKm = angularDistance(areaCentroid(drawLonLat), areaCentroid(targetLonLat)) * EARTH_RADIUS_KM;
   const shape = shapeScore(drawLonLat, targetLonLat, options);
-  const proximity = proximityScore(distanceKm, targetAreaKm2);
+  // options.date is the round's own Daily date key; it picks the version.
+  const scoreVersion = sketchVersionForDate(options.date);
+  const proximity = proximityScore(distanceKm, targetAreaKm2, scoreVersion);
   const total = totalDrawScore(size, shape.score, proximity);
   return {
     total, band: drawScoreBand(total), size, shape: shape.score, proximity,
-    shapeMetric: SHAPE_METRIC_VERSION,
+    shapeMetric: SHAPE_METRIC_VERSION, scoreVersion,
     displayed: { size: Math.round(size * 1000), shape: Math.round(shape.score * 1000), location: Math.round(proximity * 1000) },
     raw: {
       drawAreaKm2, targetAreaKm2, distanceKm,

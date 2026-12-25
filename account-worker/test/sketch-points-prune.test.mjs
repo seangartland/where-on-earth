@@ -45,17 +45,21 @@ test('prune strips past points, keeps rows, scores, bests, and completions', asy
   // Older rows store spaced JSON; the prune must still see their points.
   await env.DB.prepare("UPDATE daily_draw_sessions SET rounds = ? WHERE local_date = '2026-12-08'")
     .bind(JSON.stringify([ROUND], null, 1)).run();
-  await seed(env, '2026-12-10'); // UTC yesterday: still today far west
+  // Sean, 2026-12-25: drawings are kept two days, so UTC today minus 2 days
+  // (2026-12-09) is the first date whose drawings are kept.
+  await seed(env, '2026-12-09'); // UTC today minus 2: kept (local yesterday far east/west)
+  await seed(env, '2026-12-10'); // UTC yesterday: kept
   await seed(env, '2026-12-11');
   const result = await pruneDailyDrawSessions(env, now);
-  assert.deepEqual(result, { cutoff: '2026-12-10', captured: 1, stripped: 1 });
+  assert.deepEqual(result, { cutoff: '2026-12-09', captured: 1, stripped: 1 });
 
   const rows = (await env.DB.prepare('SELECT local_date, rounds, total FROM daily_draw_sessions ORDER BY local_date').all()).results;
-  assert.deepEqual(rows.map((row) => row.local_date), ['2026-12-08', '2026-12-10', '2026-12-11']);
+  assert.deepEqual(rows.map((row) => row.local_date), ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
   assert.deepEqual(JSON.parse(rows[0].rounds), [{ ...ROUND, points: [] }]);
   assert.equal(rows[0].total, 715);
   assert.deepEqual(JSON.parse(rows[1].rounds), [ROUND]);
   assert.deepEqual(JSON.parse(rows[2].rounds), [ROUND]);
+  assert.deepEqual(JSON.parse(rows[3].rounds), [ROUND]);
 
   const best = await env.DB.prepare("SELECT best_total, location_score FROM place_bests WHERE target_id = 'extent:iberia'").first();
   assert.deepEqual({ ...best }, { best_total: 715, location_score: 800 });
