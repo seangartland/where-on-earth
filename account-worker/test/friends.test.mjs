@@ -282,6 +282,8 @@ test('Daily Draw friends list includes only confirmed friends with a completed s
   await playDrawRounds(env, 'b', date, [[0, 100], [1, 101], [2, 102], [3, 103], [4, 104]]);
   // c plays a full session too, but is not a's friend.
   await playDrawRounds(env, 'c', date, [[0, 900], [1, 900], [2, 900], [3, 900], [4, 900]]);
+  // The viewer has played the date (one saved round is enough for the reveal strip).
+  await playDrawRounds(env, 'a', date, [[0, 50]]);
   const result = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
   assert.equal(result.status, 200);
   assert.equal(result.body.date, date);
@@ -333,6 +335,7 @@ test('Daily Draw friends list omits a friend with no session, and lists a mid-da
   await invite(env, 'a', 'c');
   // b never plays. c plays only 3 of 5 rounds (Thadd on the reveal: played round 1, not finished).
   await playDrawRounds(env, 'c', date, [[0, 100], [1, 100], [2, 100]]);
+  await playDrawRounds(env, 'a', date, [[0, 50]]);
   const result = await get(env, 'a', `/v1/daily/draw/friends?date=${date}`);
   assert.equal(result.status, 200);
   assert.equal(result.body.friends.length, 1);

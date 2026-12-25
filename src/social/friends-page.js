@@ -11,6 +11,8 @@ import { renderAvatar } from '../account/avatar.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { escapeHtml } from '../core/html.js';
 import { openFriendProfile } from './friend-profile.js';
+import { localDateKey } from '../core/format.js';
+import { loadFriendLineDays, paintFriendLines } from '../game/dateline-view.js';
 import { handleAssignedLine, invitePromptTitle } from '../account/handle.js';
 import {
   COPY, acceptedLine, acceptedNotes, cancelConfirm, canonicalTyped, cooldownUntil, declinedLine, formatProblem,
@@ -554,6 +556,19 @@ function mountFriendRows() {
     const friend = friends.find((entry) => entry.friendId === item.dataset.friendId);
     if (friend) mountFriendRow(item, friend, { onOpen: openFriendProfile });
   });
+  paintFriendLines(box, datelineDays);
+}
+
+// Each friend row's one small ink line (their score on the latest date of
+// today and yesterday that you both finished). Fetched after the rows paint, so
+// the page never waits on it; any failure just leaves the rows as they were.
+let datelineDays = null;
+async function loadDateline() {
+  const box = current.box;
+  try {
+    datelineDays = await loadFriendLineDays(localDateKey());
+    if (current.box === box) paintFriendLines(box, datelineDays);
+  } catch { /* the line is an extra */ }
 }
 
 function repaintList() {
@@ -664,6 +679,7 @@ async function renderLoaded() {
   acceptedNote = '';
   box.innerHTML = `${invite}${note}${friendsBodyHtml({ friends, me, topFriendIds: cachedTopFriendIds(), requests: state.requests, search })}`;
   mountFriendRows();
+  if (friends.length) loadDateline();
   bindInvite();
   bindAddFriends();
   bindRequests();

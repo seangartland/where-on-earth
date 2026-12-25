@@ -543,10 +543,35 @@ ORDER BY s.completed_at IS NULL, s.total DESC, s.completed_at, f.friend_id`;
 // has played this round must show there; the standings and the summary rank
 // only played:true (completed) friends, as before. Filtering on completed_at
 // here hid every friend who had not finished all five rounds.
+// The viewer's own session for the date. A friend's Sketch result for D is
+// returned only when the viewer has played D: at least one saved round for the
+// round-by-round reveal strip (the default), and a completed session for the
+// whole-day totals (`scope=day`). No session for D means no friends for D, so a
+// client cannot pull a date it has not played by asking for it.
+async function viewerDrawSession(env, id, date) {
+  return env.DB.prepare(`SELECT total, rounds, completed_at FROM daily_draw_sessions
+    WHERE account_id = ? AND local_date = ?`).bind(id, date).first();
+}
+
 async function getDailyDrawFriends(request, env, id) {
-  const date = new URL(request.url).searchParams.get('date');
+  const params = new URL(request.url).searchParams;
+  const date = params.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
+  const dayScope = params.get('scope') === 'day';
+  const own = await viewerDrawSession(env, id, date);
+  const allowed = dayScope ? Boolean(own?.completed_at) : hasSavedRounds(own?.rounds);
+  if (!allowed) return json(dayScope ? { date, finished: false, you: null, friends: [] } : { date, friends: [] });
   const rows = await env.DB.prepare(DRAW_FRIENDS_SQL).bind(date, id).all();
+  if (dayScope) {
+    return json({
+      date, finished: true, you: { total: own.total || 0, completedAt: own.completed_at },
+      friends: (rows.results || []).filter((row) => row.completed_at).map((row) => ({
+        friendId: row.friend_id, displayName: row.display_name,
+        ...(row.handle ? { handle: row.handle } : {}),
+        total: row.total || 0, completedAt: row.completed_at,
+      })),
+    });
+  }
   const friends = await Promise.all((rows.results || []).filter((row) => hasSavedRounds(row.rounds)).map(async (row) => {
     const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean));
     const seal = identitySeal(row.friend_id, row.avatar_json, row.outline_id, achievements);
@@ -896,9 +921,41 @@ async function updateLoadout(request, env, id) {
   return json({ loadout: { titleId, cardId, outlineId, avatar } });
 }
 
+// The day-level spoiler rule, enforced here and not only in the client: a
+// friend's result for date D is returned only when the requesting viewer has
+// a finished result for D themselves. `scope=day` asks for whole-day totals
+// (the results card's yesterday group and the Friends page line); without it
+// the route keeps its round-by-round reveal behaviour, which is already gated
+// per location on the viewer's own guess (PINS_SQL starts from the viewer's rows).
+const PIN_DAY_FRIENDS_SQL = `SELECT f.friend_id, p.display_name, p.handle, c.total_score, c.completed_at
+FROM friendships f
+JOIN profiles p ON p.account_id = f.friend_id AND p.share_pins = 1
+JOIN canonical_daily_completions c ON c.account_id = f.friend_id AND c.daily_date = ?
+WHERE f.account_id = ?
+  AND EXISTS (SELECT 1 FROM profiles own WHERE own.account_id = f.account_id AND own.share_pins = 1)
+ORDER BY c.total_score DESC, c.completed_at, f.friend_id`;
+
+async function pinDay(env, id, date) {
+  const mine = await env.DB.prepare(`SELECT total_score, completed_at FROM canonical_daily_completions
+    WHERE account_id = ? AND daily_date = ?`).bind(id, date).first();
+  if (!mine) return { date, finished: false, you: null, friends: [] };
+  const rows = await env.DB.prepare(PIN_DAY_FRIENDS_SQL).bind(date, id).all();
+  return {
+    date, finished: true,
+    you: { total: mine.total_score, completedAt: mine.completed_at },
+    friends: (rows.results || []).map((row) => ({
+      friendId: row.friend_id, displayName: row.display_name,
+      ...(row.handle ? { handle: row.handle } : {}),
+      total: row.total_score, completedAt: row.completed_at,
+    })),
+  };
+}
+
 async function getDailyFriends(request, env, id) {
-  const date = new URL(request.url).searchParams.get('date');
+  const params = new URL(request.url).searchParams;
+  const date = params.get('date');
   if (!validDate(date, Date.now())) return json({ code: 'INVALID_DAILY_DATE' }, 400);
+  if (params.get('scope') === 'day') return json({ day: await pinDay(env, id, date) });
   const locations = await pins(env, id, date);
   const locationIds = (await dailyManifest(env, date)).map((entry) => entry.location_id);
   const bests = await readPlaceBests(env, id, 'pin', locationIds);

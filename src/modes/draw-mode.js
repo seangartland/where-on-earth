@@ -17,6 +17,8 @@ import { streakText } from './daily-streak.js';
 import { sketchProgressionAwardFor } from './sketch-awards.js';
 import { placeBestLine } from '../game/place-best.js';
 import { showLevelUp } from '../account/level-up.js';
+import { datelineHeader } from '../game/dateline.js';
+import { loadYesterday } from '../game/dateline-view.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
@@ -214,9 +216,25 @@ function renderStandings() {
       : `<em>${escapeHtml(winner.name)}</em> wins the day`;
     ui.standingsMargin.textContent = rows[1] ? `by ${(winner.total - rows[1].total).toLocaleString()}` : '';
     mountDrawStandings({ host: ui.standingsList, rows, onPick: openGlobeAt, ownInk: drawInkColor() });
+    paintStandingsDates();
   }).catch(() => {
     ui.standingsList.innerHTML = loadingErrorHtml('standings');
   });
+}
+
+// The standings card titles today's group with its date and, under it, shows
+// the Yesterday group (scores only, no sketches to open) when this player
+// finished yesterday and a friend has a result for it. The worker enforces the
+// rule; a failed fetch just leaves the group out. One load per results screen.
+let yesterdayLoadedFor = null;
+function paintStandingsDates() {
+  const date = dailySession?.date;
+  if (!date) return;
+  const eyebrow = document.getElementById('draw-standings-eyebrow');
+  if (eyebrow) eyebrow.textContent = datelineHeader('Today', date);
+  if (yesterdayLoadedFor === date) return;
+  yesterdayLoadedFor = date;
+  loadYesterday(document.getElementById('draw-standings-yesterday'), 'sketch', date).catch(() => {});
 }
 
 // The gold button enters the globe view on round 1 with You showing (the

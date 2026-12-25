@@ -2153,6 +2153,23 @@ body.game-review #hud { opacity: 0; }
 .friends-today-link { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 10px 0 0; padding: 0 14px; border: 1px solid rgba(var(--rgb-gold),.4); border-radius: 999px; background: rgba(var(--rgb-gold),.14); color: var(--gold); font: inherit; font-size: var(--fs-body); font-weight: 800; line-height: 44px; text-align: center; cursor: pointer; touch-action: manipulation; }
 .friends-today-link:active { transform: scale(.98); }
 .friends-today-link[hidden] { display: none; }
+.friends-today-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friends-today-empty { margin: 0 0 2px; color: rgba(var(--rgb-muted),.74); font-size: var(--fs-small); line-height: 1.45; }
+.friends-today-empty[hidden] { display: none; }
+/* Friends across the dateline: yesterday sits under today inside the same card,
+   one step quieter (lighter ink, smaller type) and set off by a thin rule. */
+.friends-yesterday { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(var(--rgb-muted),.28); }
+.friends-yesterday[hidden] { display: none; }
+.friends-yesterday-head { margin-bottom: 3px; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-caption); font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.friends-yesterday-list { list-style: none; margin: 0; padding: 0; }
+.friends-yesterday-row { display: flex; align-items: baseline; gap: 7px; min-height: 24px; padding: 1px 0; color: rgba(var(--rgb-muted),.9); font-size: var(--fs-small); }
+.friends-yesterday-row.you { color: rgba(var(--rgb-muted),1); font-weight: 700; }
+.friends-yesterday-row .fy-rank { min-width: 20px; flex: none; color: rgba(var(--rgb-muted),.68); font-size: var(--fs-caption); font-weight: 700; text-align: right; }
+.friends-yesterday-row .fy-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friends-yesterday-row .fy-score { flex: none; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.draw-standings-card .friends-yesterday { margin-top: 12px; }
+/* The Passport Friends page: one small ink line per game under the friend's title. */
+.friend-page-row .traveler-identity .friend-dateline { overflow: hidden; color: rgba(246,237,216,.7); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .friend-pop { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 1; margin: 0; padding: 6px 12px; border: 1px solid rgba(var(--rgb-line),.28); background: rgba(5,12,29,.94); color: var(--ink-hi); font-size: var(--fs-small); font-weight: 700; width: max-content; max-width: calc(100% - 28px); box-sizing: border-box; border-radius: 18px; text-align: center; white-space: normal; overflow-wrap: anywhere; transform: translateX(-50%); pointer-events: none; }
 .friend-pop[hidden] { display: none; }
 @keyframes friends-in { from { opacity: 0; } to { opacity: 1; } }

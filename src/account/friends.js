@@ -167,6 +167,20 @@ export async function fetchFriendPins(date) {
   return dailyPins.get(date) || null;
 }
 
+// Whole-day friend results for one date and game, behind the worker's spoiler
+// rule (a friend's result for D comes back only once the viewer finished D;
+// otherwise the summary says finished:false and lists no one). Never touches
+// the round-by-round pins cache. Null when signed out or the request fails.
+export async function fetchDayResults(game, date) {
+  const path = game === 'sketch' ? '/v1/daily/draw/friends' : '/v1/daily/friends';
+  try {
+    const response = await request(`${path}?${new URLSearchParams({ date, scope: 'day' })}`);
+    return (game === 'sketch' ? response : response?.day) || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function backfillToday() {
   if (!sessionToken() || state.daily?.date !== localDateKey()) return [];
   const results = state.daily.results || [];

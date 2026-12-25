@@ -261,7 +261,13 @@ export async function saveDailyDrawSession(session) {
   }
 }
 
+// The worker returns a friend's Sketch for a date only once this player has a
+// saved round for it. onRound starts the round save a moment before the reveal
+// asks for friends, so the friends request waits for that save to settle.
+let roundSaveInFlight = Promise.resolve();
+
 export async function fetchDailyDrawFriends(date) {
+  await roundSaveInFlight;
   const [{ accountApi: api }, { readAccountSession: readSession }] = await Promise.all([import('../account/api.js'), import('../account/session.js')]);
   const token = readSession()?.sessionToken;
   if (!token) return [];
@@ -337,7 +343,9 @@ export async function openDailySketch({ date, targets }) {
       const slot = round - 1;
       const record = { slot, points: normalizeDrawing(drawing), ...drawRoundPoints(score) };
       session = { ...session, rounds: [...(session.rounds || []).filter((item) => item.slot !== slot), record] };
-      session = await saveDailyDrawSession(session);
+      const saving = saveDailyDrawSession(session);
+      roundSaveInFlight = saving.then(() => {}, () => {});
+      session = await saving;
       window.dispatchEvent(new CustomEvent('sketch-place-bests'));
     },
     onResults: async (results) => {

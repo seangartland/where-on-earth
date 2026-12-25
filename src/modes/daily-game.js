@@ -18,7 +18,8 @@ import { clamp, damp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { readJSON, writeJSON, safeSetItem } from '../core/storage.js';
 import { setThumb } from '../core/dom.js';
-import { formatKm, displayedKm, localDateKey, localYesterday, flagForLocation, PIN_SHARE_LINE } from '../core/format.js';
+import { formatKm, displayedKm, formatShortDailyDate, localDateKey, localYesterday, flagForLocation, PIN_SHARE_LINE } from '../core/format.js';
+import { datelineHeader } from '../game/dateline.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
 import { placeBestLine } from '../game/place-best.js';
 import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv } from '../game/review-shared.js';
@@ -354,6 +355,8 @@ async function syncFriendsToday(total) {
     head.hidden = true;
     list.hidden = true;
     link.hidden = true;
+    card.querySelector('.friends-today-empty').hidden = true;
+    card.querySelector('.friends-yesterday').hidden = true;
     card.hidden = false;
     return;
   }
@@ -361,7 +364,15 @@ async function syncFriendsToday(total) {
   head.hidden = false;
   list.hidden = false;
   link.hidden = false;
+  const emptyLine = card.querySelector('.friends-today-empty');
+  emptyLine.hidden = true;
+  card.querySelector('.friends-today-title').textContent = datelineHeader('Today', state.daily.date);
   try {
+    // Yesterday rides along behind the same spoiler rule, which the worker
+    // enforces: it comes back only if this player finished yesterday.
+    const yesterdayShown = import('../game/dateline-view.js')
+      .then(({ loadYesterday }) => loadYesterday(card.querySelector('.friends-yesterday'), 'pin', state.daily.date))
+      .then((out) => out.shown, () => false);
     const [{ fetchFriendPins, progression, friendProgression }, { friendTotals, rankLeaderboard }, { renderAvatar, avatarName }] = await Promise.all([
       import('../account/friends.js'),
       import('../game/friend-rows.js'),
@@ -375,9 +386,21 @@ async function syncFriendsToday(total) {
     }
     const rounds = (state.daily.ids || []).map((locationId, i) => ({ locationId, answer: state.selected[i] }));
     const totals = pins ? friendTotals(pins, rounds) : [];
-    if (!totals.length) { card.hidden = true; return; }
+    if (!totals.length) {
+      // Nobody else has played today. If yesterday has entries the card still
+      // shows, with a quiet line in today's place.
+      if (!(await yesterdayShown)) { card.hidden = true; return; }
+      card.querySelector('.friends-today-count').textContent = '';
+      list.replaceChildren();
+      list.hidden = true;
+      link.hidden = true;
+      emptyLine.textContent = `No friends on ${formatShortDailyDate(state.daily.date)} yet.`;
+      emptyLine.hidden = false;
+      card.hidden = false;
+      return;
+    }
+    await yesterdayShown;
     card.querySelector('.friends-today-count').textContent = totals.length === 1 ? '1 played' : `${totals.length} played`;
-    const list = card.querySelector('.friends-today-list');
     const identities = new Map();
     const ranked = rankLeaderboard(total, totals);
     await Promise.all(ranked.map(async (entry) => {
