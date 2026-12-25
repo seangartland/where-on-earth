@@ -9,6 +9,9 @@ import {
   packChoiceState, packProgressCount, canTearPack,
 } from '../meta/pack-store.js';
 
+import { unseenRequestCount } from '../account/friends.js';
+import { badgeHtml } from '../social/friend-search.js';
+
 let host = null;
 export const PACKS = [
   { type: 'capitals', name: 'World Capitals', art: 'assets/pack-world-capitals-static.webp', tearLine: 0.0886 },
@@ -829,6 +832,13 @@ export function initPack(main) {
   entry.addEventListener('click', openPack);
   els.primary.addEventListener('click', primaryAction);
   els.passport.addEventListener('click', () => host.openPassport(showPackSelect));
+  // The same unseen-requests number the Home card shows, on the Passport button here.
+  const packBadge = document.createElement('span');
+  packBadge.className = 'pp-badge-slot';
+  els.passport.append(packBadge);
+  const paintPackBadge = () => { packBadge.innerHTML = badgeHtml(unseenRequestCount(), 'fs-badge pack-passport-badge'); };
+  window.addEventListener('friend-requests-unseen', paintPackBadge);
+  paintPackBadge();
   screen.querySelector('.pack-back').addEventListener('click', (event) => {
     event.stopPropagation();
     if (els.select.hidden) showPackSelect();

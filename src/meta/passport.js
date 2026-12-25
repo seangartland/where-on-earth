@@ -16,7 +16,8 @@ import { playPackPlacement } from './pack-placement.js';
 import { focalObjectPosition } from '../core/focal.js';
 import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn } from '../account/session.js';
-import { cachedOwnProfile, progression } from '../account/friends.js';
+import { cachedOwnProfile, progression, refreshRequestsSummary, startRequestsBadge, unseenRequestCount } from '../account/friends.js';
+import { badgeHtml } from '../social/friend-search.js';
 import { bannerId } from '../account/banners.js';
 import { renderXpBar, rewardLabel } from '../account/progression-view.mjs';
 import { renderAvatar } from '../account/avatar.js';
@@ -917,6 +918,7 @@ export function openPackPlacement(type, cards, returnTo) {
 function closePassport(refocus = true) {
   closePassportFilters();
   passportScreen.hidden = true;
+  refreshRequestsSummary();
   const returnTo = passportReturn;
   passportReturn = null;
   if (returnTo) {
@@ -1531,7 +1533,7 @@ export function initPassportHome(main) {
   passportBox.innerHTML = `
   <div class="passport-cover" aria-hidden="true"><span class="passport-seal" data-passport="cover-seal"><svg class="passport-emblem" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5" stroke-width="1.2"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4 4.6 22 0 26M20 7c-4.6 4-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span></div>
   <div class="passport-level-block" data-passport="level-block"><span class="passport-level-head">LEVEL <span data-passport="level-num"></span></span><span class="passport-level-track"><i class="passport-level-fill" data-passport="level-fill"></i></span><p class="passport-level-xp" data-passport="level-xp"></p></div>
-  <span class="passport-wordmark" aria-hidden="true">Passport</span>`;
+  <span class="passport-wordmark" aria-hidden="true">Passport</span><span class="pp-badge-slot" data-passport="requests-badge"></span>`;
   // The fold (Sean, 2026-12-06): the name, level and XP block that used to
   // head the home screen moved down into the Passport itself (the identity
   // section at the top of the Passport screen); the home top is now just
@@ -1559,6 +1561,13 @@ export function initPassportHome(main) {
   refreshHomeProgression();
   window.addEventListener('progression-loadout-change', refreshHomeProgression);
   window.addEventListener('daily-progression-award', refreshHomeProgression);
+  // Unseen friend requests and acceptances ride on the card as a number, capped
+  // at 9+. Nothing paints until the worker has reported a count.
+  const homeBadge = passportBox.querySelector('[data-passport="requests-badge"]');
+  const paintHomeBadge = () => { if (homeBadge) homeBadge.innerHTML = badgeHtml(unseenRequestCount(), 'fs-badge pp-home-badge'); };
+  window.addEventListener('friend-requests-unseen', paintHomeBadge);
+  paintHomeBadge();
+  startRequestsBadge();
 }
 
 export function initPassport(main) {
@@ -1573,6 +1582,11 @@ export function initPassport(main) {
   // count in place, and a sign-in from the Friends page's auth gate repaints
   // the pages it gated.
   window.addEventListener('friends-list-change', () => { if (!passportScreen.hidden) refreshFriendsPage(); });
+  // The Friends edge carries the same unseen number as the Home card. Opening
+  // the Friends page clears it (the page marks the rows seen).
+  const paintEdgeBadge = () => { if (ppEls.edgeFriendsBadge) ppEls.edgeFriendsBadge.innerHTML = badgeHtml(unseenRequestCount(), 'fs-badge pp-edge-badge'); };
+  window.addEventListener('friend-requests-unseen', paintEdgeBadge);
+  paintEdgeBadge();
   window.addEventListener('account-session-change', () => {
     syncPassport();
     if (passportScreen.hidden) return;
@@ -1608,7 +1622,7 @@ export function initPassport(main) {
       <p class="pp-cover-prompt">Open a page</p>
       <nav class="pp-page-edges" aria-label="Passport pages">
         <button type="button" data-pp-open="postcards"><span>Postcards <b>›</b></span><small data-pp="edge-postcards"></small></button>
-        <button type="button" data-pp-open="friends"><span>Friends <b>›</b></span><small data-pp="edge-friends">-</small></button>
+        <button type="button" data-pp-open="friends"><span>Friends <b>›</b></span><small data-pp="edge-friends">-</small><span class="pp-badge-slot" data-pp="edge-friends-badge"></span></button>
         <button type="button" data-pp-open="record"><span>Record <b>›</b></span><small>7 stats</small></button>
         <button type="button" data-pp-open="achievements"><span>Achievements <b>›</b></span><small data-pp="edge-achievements">-</small></button>
       </nav>
@@ -1641,6 +1655,7 @@ export function initPassport(main) {
     achCount: passportScreen.querySelector('[data-pp="ach-count"]'),
     edgePostcards: passportScreen.querySelector('[data-pp="edge-postcards"]'),
     edgeFriends: passportScreen.querySelector('[data-pp="edge-friends"]'),
+    edgeFriendsBadge: passportScreen.querySelector('[data-pp="edge-friends-badge"]'),
     edgeAchievements: passportScreen.querySelector('[data-pp="edge-achievements"]'),
     pages: Object.fromEntries([...passportScreen.querySelectorAll('.pp-page')].map((page) => [page.dataset.ppPage, page])),
   };

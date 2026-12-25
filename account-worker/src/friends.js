@@ -3,11 +3,11 @@ import { scoreGuess } from './daily-score.js';
 import { DEFAULT_SEAL, identitySeal, levelForXp, normalizeBannerId, normalizeOutlineId, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
 import { acceptableDisplayName } from './handle-rules.js';
 import { claimHandle, ensureHandle, nextHandleChange } from './handles.js';
+import { FRIEND_LIMIT, handleRequestRoutes, readRequestsOpen, requestsPayload } from './friend-requests.js';
 import { changedSketchBestTargets, normalizeSketchRound, pinBestStatement, pruneCutoffDate, readPlaceBest, readPlaceBests, sketchBestStatement, stripSketchPoints } from './place-bests.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
-const FRIEND_LIMIT = 50;
 const TOP_FRIENDS_LIMIT = 5;
 const INVITE_LIMIT = 10;
 const INVITE_LIFETIME = 7 * DAY;
@@ -581,8 +581,14 @@ async function listFriends(request, env, id) {
   const inviteCount = await env.DB.prepare(`SELECT COUNT(*) AS count FROM friend_invites
     WHERE inviter_id = ? AND used_at IS NULL AND expires_at > ?`).bind(id, Date.now()).first();
   const listed = rows.results || [];
+  // Additive: absent until the friend_requests schema exists, so an old
+  // client ignores it and a new client shows nothing without it.
+  const requests = await requestsPayload(env, id);
+  const requestsOpen = requests ? await readRequestsOpen(env, id) : undefined;
   return json({
-    me: meShape(own, topFriendIds(own, new Set(listed.map((row) => row.friend_id)))),
+    me: { ...meShape(own, topFriendIds(own, new Set(listed.map((row) => row.friend_id)))),
+      ...(requestsOpen === undefined ? {} : { requestsOpen }) },
+    ...(requests ? { requests } : {}),
     friends: listed.map((row) => {
       const achievements = new Set((row.achievement_ids || '').split(',').filter(Boolean)); const level = levelForXp(Number(row.xp) || 0);
       return {
@@ -601,7 +607,10 @@ async function listFriends(request, env, id) {
 async function updateProfile(request, env, id) {
   const input = await body(request);
   if (!input || (!Object.hasOwn(input, 'displayName') && !Object.hasOwn(input, 'sharePins')
-    && !Object.hasOwn(input, 'topFriendIds'))) {
+    && !Object.hasOwn(input, 'topFriendIds') && !Object.hasOwn(input, 'requestsOpen'))) {
+    return json({ code: 'INVALID_BODY' }, 400);
+  }
+  if (Object.hasOwn(input, 'requestsOpen') && typeof input.requestsOpen !== 'boolean') {
     return json({ code: 'INVALID_BODY' }, 400);
   }
   const current = await profile(env, id);
@@ -631,10 +640,16 @@ async function updateProfile(request, env, id) {
   pinned = JSON.stringify(topFriendIds({ top_friends: pinned }, new Set((rows.results || []).map((row) => row.friend_id))));
   await env.DB.prepare(`UPDATE profiles SET display_name = ?, share_pins = ?, top_friends = ?, updated_at = ?
     WHERE account_id = ?`).bind(name, sharing, pinned, Date.now(), id).run();
+  if (Object.hasOwn(input, 'requestsOpen')) {
+    await env.DB.prepare('UPDATE profiles SET requests_open = ? WHERE account_id = ?')
+      .bind(input.requestsOpen ? 1 : 0, id).run();
+  }
   // A name arrives, a handle follows: silently, and never as a reason to fail.
   const assigned = name ? await assignHandle(env, id, name) : null;
   const fresh = await profile(env, id);
-  return json({ me: meShape({ ...fresh, display_name: name, share_pins: sharing, top_friends: pinned }),
+  const requestsOpen = await readRequestsOpen(env, id);
+  return json({ me: { ...meShape({ ...fresh, display_name: name, share_pins: sharing, top_friends: pinned }),
+    ...(requestsOpen === undefined ? {} : { requestsOpen }) },
     ...(assigned?.assigned ? { handleAssigned: true } : {}) });
 }
 
@@ -903,6 +918,8 @@ export async function handleFriends(request, env, auth) {
   if (pathname === '/v1/friends/invites/preview' && request.method === 'POST') return previewInvite(request, env, id);
   if (pathname === '/v1/friends/invites/accept' && request.method === 'POST') return acceptInvite(request, env, id);
   if (pathname === '/v1/friends/remove' && request.method === 'POST') return removeFriend(request, env, id);
+  const requestRoute = handleRequestRoutes(pathname, request.method, request, env, id);
+  if (requestRoute) return requestRoute;
   if (pathname === '/v1/daily/guesses' && request.method === 'POST') return submitGuess(request, env, id);
   if (pathname === '/v1/daily/friends' && request.method === 'GET') return getDailyFriends(request, env, id);
   if (pathname === '/v1/daily/draw/session' && request.method === 'POST') return writeDrawSession(request, env, id);

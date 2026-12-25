@@ -4,13 +4,19 @@
 // no identity of its own and opens the one shared friend-profile detail.
 import { ACCOUNTS_ENABLED } from '../core/config.js';
 import { isSignedIn, readAccountSession } from '../account/session.js';
-import { acceptInvite, cachedTopFriendIds, getPersonalInvite, listFriends, previewInvite, resetPersonalInvite, updateProfile } from '../account/friends.js';
+import { acceptFriendRequest, acceptInvite, cachedTopFriendIds, cancelFriendRequest, declineFriendRequest, getPersonalInvite, listFriends, lookupFriend, markRequestsSeen, previewInvite, resetPersonalInvite, sendFriendRequest, updateProfile } from '../account/friends.js';
 import { TOP_FRIENDS_LIMIT } from '../account/friend-pin.js';
 import { friendRowHtml, mountFriendRow } from '../account/identity.js';
+import { renderAvatar } from '../account/avatar.js';
 import { knownCount, loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
 import { escapeHtml } from '../core/html.js';
 import { openFriendProfile } from './friend-profile.js';
 import { handleAssignedLine, invitePromptTitle } from '../account/handle.js';
+import {
+  COPY, acceptedLine, acceptedNotes, cancelConfirm, canonicalTyped, cooldownUntil, declinedLine, formatProblem,
+  friendLimitLine, hasRequestFields, rateLimitedLine, requestsRowHtml, requestsSectionHtml, resultRowHtml, resultView,
+  searchHtml, sentSectionHtml, toggleHelp,
+} from './friend-search.js';
 
 let state = null;
 let loaded = false;
@@ -48,6 +54,7 @@ function status(message, error = false) {
   if (!box) return;
   const line = box.querySelector('.account-add-friend-modal:not([hidden]) .account-status')
     || box.querySelector('.account-invite-prompt .account-status')
+    || box.querySelector('.fs-status')
     || box.querySelector('.account-status');
   if (!line) return;
   line.textContent = message;
@@ -77,7 +84,7 @@ function invalidInviteHtml() {
 export function addFriendModalHtml(me) {
   const named = Boolean(me.displayName);
   const nameForm = named ? '' : `<form class="account-name-form"><label for="account-friend-name">Your name for friends</label><input id="account-friend-name" name="displayName" maxlength="20" placeholder="Add your name" required><p class="account-small-print">Your friends see this name. You can change it later in Customize.</p></form>`;
-  return `<div class="account-modal account-add-friend-modal" hidden><div class="account-modal-panel account-invite-sheet" role="dialog" aria-modal="true" aria-labelledby="add-friends-title"><button class="icon-close account-modal-close" aria-label="Close invite">×</button><h3 id="add-friends-title">Invite a friend</h3>${nameForm}${named ? `<p class="account-invite-as">Friends will see you as <strong>${escapeHtml(me.displayName)}</strong>.</p>` : ''}<button class="primary account-invite" type="button">${named ? 'Share invite link' : 'Save and share invite'}</button><div class="account-invite-link" hidden><input class="account-invite-link-input" type="text" readonly aria-label="Friend invite link"><button class="account-invite-copy" type="button">Copy</button></div><button class="text-button account-invite-reset" type="button" hidden>Reset link</button><p class="account-small-print">Earn 25 XP when a friend joins and finishes their first Daily, up to 5 friends.</p><p class="account-status" aria-live="polite"></p></div></div>`;
+  return `<div class="account-modal account-add-friend-modal" hidden><div class="account-modal-panel account-invite-sheet" role="dialog" aria-modal="true" aria-labelledby="add-friends-title"><button class="icon-close account-modal-close" aria-label="Close invite">×</button><h3 id="add-friends-title">Invite a friend</h3>${nameForm}${named ? `<p class="account-invite-as">Friends will see you as <strong>${escapeHtml(me.displayName)}</strong>.</p>` : ''}<button class="primary account-invite" type="button">${named ? 'Share invite link' : 'Save and share invite'}</button><div class="account-invite-link" hidden><input class="account-invite-link-input" type="text" readonly aria-label="Friend invite link"><button class="account-invite-copy" type="button">Copy</button></div><button class="text-button account-invite-reset" type="button" hidden>Reset link</button><p class="account-small-print">Earn 25 XP when a friend joins through your link and finishes their first Daily, up to 5 friends.</p><p class="account-status" aria-live="polite"></p></div></div>`;
 }
 
 // The invite link is reused while it is the same account's and the worker's
@@ -138,8 +145,15 @@ function listHtml(friends, topFriendIds) {
 
 // The whole Friends body under the pending-invite prompt. Exported so the
 // page's three layouts (empty, plain list, grouped list) are testable as text.
-export function friendsBodyHtml({ friends = [], me = {}, topFriendIds = [] } = {}) {
-  return `<section class="traveler-friends pp-friends"><div class="friends-list-zone">${listHtml(friends, topFriendIds)}</div>${friends.length ? shareRowHtml(me) : ''}${friends.length ? inviteBarHtml() : ''}${addFriendModalHtml(me)}</section>`;
+//
+// `requests` is the worker's additive requests object. Without it (an old
+// worker) the page is exactly what it was before search existed: no search
+// field, no request or Sent sections, no request toggle.
+export function friendsBodyHtml({ friends = [], me = {}, topFriendIds = [], requests, search = {}, now = Date.now() } = {}) {
+  if (!hasRequestFields({ requests })) {
+    return `<section class="traveler-friends pp-friends"><div class="friends-list-zone">${listHtml(friends, topFriendIds)}</div>${friends.length ? shareRowHtml(me) : ''}${friends.length ? inviteBarHtml() : ''}${addFriendModalHtml(me)}</section>`;
+  }
+  return `<section class="traveler-friends pp-friends">${requestsSectionHtml(requests.incoming || [], now)}${searchHtml({ hasFriends: friends.length > 0, searched: Boolean(search.searched), typed: search.typed || '' })}<div class="friends-list-zone">${listHtml(friends, topFriendIds)}</div>${sentSectionHtml(requests.outgoing || [], now)}${friends.length ? shareRowHtml(me) : ''}${requestsRowHtml(me)}${friends.length ? inviteBarHtml() : ''}${addFriendModalHtml(me)}</section>`;
 }
 
 function inviteMessage(url) {
@@ -274,6 +288,197 @@ function rememberAccepted(response) {
   acceptedNote = response?.handleAssigned ? handleAssignedLine(response.handle) : '';
 }
 
+// The search block's own state for this visit to the page. It survives the
+// re-renders that follow a send, accept or cancel, so the result stays up.
+const freshSearch = () => ({ typed: '', result: null, view: null, searched: false, sent: false, busy: false, line: '', error: false, afterName: '' });
+let search = freshSearch();
+// A line to show once after the next render (a re-render clears the status).
+let afterRender = { message: '', error: false };
+function statusAfterRender(message, error = false) { afterRender = { message, error }; }
+
+function mountSeals(root) {
+  root?.querySelectorAll('.fs-seal:not([data-mounted])').forEach((node) => {
+    node.dataset.mounted = '1';
+    node.append(renderAvatar({ v: 2, disc: node.dataset.disc, initials: node.dataset.initials }, 40, { compact: true, name: node.dataset.name }));
+  });
+}
+
+function paintResult() {
+  const box = current.box;
+  const slot = box?.querySelector('.fs-result');
+  if (!slot) return;
+  slot.innerHTML = search.view ? resultRowHtml(search.view) : '';
+  slot.classList.toggle('has-result', search.searched);
+  mountSeals(slot);
+  if (search.line) status(search.line, search.error);
+}
+
+function setSearchBusy(active) {
+  search.busy = active;
+  const button = current.box?.querySelector('.fs-find');
+  if (!button) return;
+  // Find keeps its width while a lookup runs; taps are ignored.
+  button.disabled = active;
+  button.classList.toggle('is-busy', active);
+  button.setAttribute('aria-busy', active ? 'true' : 'false');
+}
+
+function showView(result, typed, options) {
+  search.view = resultView(result, typed, options);
+  search.line = search.view.line;
+  search.error = false;
+  paintResult();
+}
+
+async function runSearch() {
+  if (search.busy) return;
+  const box = current.box;
+  const input = box?.querySelector('.fs-input');
+  const typed = canonicalTyped(input?.value);
+  search.typed = typed;
+  search.searched = true;
+  search.result = null; search.view = null; search.sent = false;
+  const problem = formatProblem(typed);
+  if (problem) {
+    search.line = problem; search.error = true;
+    paintResult();
+    if (!typed) input?.focus();
+    return;
+  }
+  if (!state?.me?.displayName) {
+    // A request has to carry a name, so the existing name form comes first.
+    search.afterName = typed;
+    box.querySelector('.account-add-friend')?.click();
+    return;
+  }
+  setSearchBusy(true);
+  try {
+    const data = await lookupFriend(typed);
+    search.result = data?.result || null;
+    showView(search.result, typed);
+  } catch (error) {
+    search.line = error.code === 'LOOKUP_LIMIT' ? rateLimitedLine(error.data?.retryAt) : COPY.failure;
+    search.error = true;
+    paintResult();
+  } finally { setSearchBusy(false); }
+}
+
+function outgoingFor(handle) {
+  return (state?.requests?.outgoing || []).find((entry) => entry.handle === handle) || null;
+}
+
+async function searchAction(id, button) {
+  const result = search.result;
+  if (!result || button.disabled) return;
+  if (id === 'profile') { openFriendProfile(result.friendId, button); return; }
+  if (id === 'add' || id === 'accept') {
+    button.disabled = true;
+    try {
+      const response = await sendFriendRequest(result.target);
+      if (response?.status === 'friends') {
+        search.result = { ...result, relation: 'friend', friendId: response.friend?.friendId, target: undefined };
+        search.view = resultView(search.result, search.typed);
+        search.line = acceptedLine(result.displayName);
+        statusAfterRender(search.line);
+        await refreshFriendsPage();
+        return;
+      }
+      search.sent = true;
+      showView(result, search.typed, { sent: true });
+      refreshFriendsPage();
+    } catch (error) {
+      button.disabled = false;
+      search.error = true;
+      if (error.code === 'TARGET_INVALID') search.line = COPY.expired;
+      else if (error.code === 'ALREADY_FRIENDS') { showView({ ...result, relation: 'friend' }, search.typed); return; }
+      else if (error.code === 'REQUEST_LIMIT') { showView({ ...result, relation: 'outgoing_cap' }, search.typed); return; }
+      else if (error.code === 'FRIEND_LIMIT') search.line = id === 'accept' ? friendLimitLine(result.displayName) : COPY.friendCap;
+      else if (error.code === 'REQUEST_COOLDOWN') { showView({ ...result, relation: 'cooldown', retryAt: error.data?.retryAt }, search.typed); return; }
+      else search.line = error.message || COPY.failure;
+      paintResult();
+    }
+    return;
+  }
+  if (id === 'cancel') {
+    const entry = outgoingFor(result.handle);
+    if (!entry) { search.line = COPY.gone; search.error = true; paintResult(); return; }
+    await cancelRequest(entry, button);
+  }
+}
+
+async function cancelRequest(entry, button) {
+  if (!window.confirm(cancelConfirm(entry.displayName, cooldownUntil(entry.sentAt)))) return;
+  if (button) button.disabled = true;
+  try {
+    await cancelFriendRequest(entry.requestId);
+    search.result = null; search.view = null; search.line = ''; search.searched = false;
+    statusAfterRender(COPY.cancelled);
+    await refreshFriendsPage();
+  } catch (error) {
+    if (button) button.disabled = false;
+    if (error.code === 'REQUEST_GONE') { statusAfterRender(COPY.gone, true); await refreshFriendsPage(); }
+    else status(error.message || 'Could not cancel this request.', true);
+  }
+}
+
+async function answerRequest(row, accept) {
+  const requestId = row.dataset.requestId;
+  const name = row.dataset.name || 'They';
+  row.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+  try {
+    if (accept) await acceptFriendRequest(requestId); else await declineFriendRequest(requestId);
+    statusAfterRender(accept ? acceptedLine(name) : declinedLine(name));
+    await refreshFriendsPage();
+  } catch (error) {
+    row.querySelectorAll('button').forEach((button) => { button.disabled = false; });
+    if (error.code === 'REQUEST_GONE') { statusAfterRender(COPY.gone, true); await refreshFriendsPage(); }
+    else if (error.code === 'FRIEND_LIMIT') status(friendLimitLine(name), true);
+    else status(error.message || (accept ? 'Could not accept this request.' : COPY.declineFailed), true);
+  }
+}
+
+function bindRequests() {
+  const box = current.box;
+  if (!box || !hasRequestFields(state)) return;
+  mountSeals(box);
+  box.querySelector('.fs-form')?.addEventListener('submit', (event) => { event.preventDefault(); runSearch(); });
+  box.querySelector('.fs-input')?.addEventListener('input', () => {
+    // Editing the field clears a stale result (the slot keeps its height).
+    if (!search.view && !search.line) return;
+    search.view = null; search.line = ''; search.result = null;
+    paintResult();
+    status('');
+  });
+  box.querySelector('.fs-result')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-fs-action]');
+    if (button) searchAction(button.dataset.fsAction, button);
+  });
+  box.querySelectorAll('.friend-requests .fs-request').forEach((row) => {
+    row.querySelector('.fs-accept')?.addEventListener('click', () => answerRequest(row, true));
+    row.querySelector('.fs-decline')?.addEventListener('click', () => answerRequest(row, false));
+  });
+  box.querySelectorAll('.friend-sent .fs-request').forEach((row) => {
+    row.querySelector('.fs-cancel')?.addEventListener('click', (event) => {
+      const entry = (state.requests.outgoing || []).find((item) => item.requestId === row.dataset.requestId);
+      if (entry) cancelRequest(entry, event.currentTarget);
+    });
+  });
+  box.querySelector('.account-requests-input')?.addEventListener('change', async (event) => {
+    const input = event.currentTarget;
+    try {
+      const result = await updateProfile({ requestsOpen: input.checked });
+      state.me = result.me;
+      const help = box.querySelector('.fs-help');
+      if (help) help.textContent = toggleHelp(state.me);
+      status(COPY.toggleSaved);
+    } catch {
+      input.checked = !input.checked;
+      status(COPY.toggleFailed, true);
+    }
+  });
+  paintResult();
+}
+
 async function reload() {
   state = await listFriends();
   if (!state || !Array.isArray(state.friends)) throw new Error('no friends data');
@@ -379,6 +584,17 @@ function bindAddFriends() {
     event.preventDefault();
     if (!await saveName()) return;
     paintInviteSheet();
+    if (search.afterName) {
+      // The name was the only thing in the way of a search: close the sheet and run it.
+      const typed = search.afterName;
+      search.afterName = '';
+      close();
+      await reload().catch(() => {});
+      const input = current.box?.querySelector('.fs-input');
+      if (input) input.value = typed;
+      runSearch();
+      return;
+    }
     try { await ensureInviteLink(); } catch { /* the status line carries the error */ }
   });
   box.querySelector('.account-invite')?.addEventListener('click', async (event) => {
@@ -443,12 +659,18 @@ async function renderLoaded() {
       invite = error.code === 'INVITE_INVALID' ? invalidInviteHtml() : invitePromptHtml('a friend', me);
     }
   }
-  const note = acceptedNote ? `<p class="account-handle-note" role="status">${escapeHtml(acceptedNote)}</p>` : '';
+  const notes = [acceptedNote, ...(hasRequestFields(state) ? acceptedNotes(state.requests.accepted || []) : [])].filter(Boolean);
+  const note = notes.map((line) => `<p class="account-handle-note" role="status">${escapeHtml(line)}</p>`).join('');
   acceptedNote = '';
-  box.innerHTML = `${invite}${note}${friendsBodyHtml({ friends, me, topFriendIds: cachedTopFriendIds() })}`;
+  box.innerHTML = `${invite}${note}${friendsBodyHtml({ friends, me, topFriendIds: cachedTopFriendIds(), requests: state.requests, search })}`;
   mountFriendRows();
   bindInvite();
   bindAddFriends();
+  bindRequests();
+  if (afterRender.message) { status(afterRender.message, afterRender.error); afterRender = { message: '', error: false }; }
+  // Opening the page is what clears the badge; the rows themselves stay until
+  // they are acted on or expire.
+  if (hasRequestFields(state) && state.requests.unseen > 0) markRequestsSeen();
   if (!box.dataset.friendPinBound) {
     box.dataset.friendPinBound = '1';
     box.addEventListener('friend-pin-change', repaintList);
@@ -458,6 +680,7 @@ async function renderLoaded() {
 
 export async function renderFriendsPage(box, { edge = null } = {}) {
   current = { box, edge };
+  search = freshSearch();
   if (!ACCOUNTS_ENABLED || !isSignedIn()) {
     loaded = false;
     state = null;

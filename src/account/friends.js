@@ -167,8 +167,78 @@ export async function backfillToday() {
 export function listFriends() {
   return request('/v1/friends').then((data) => {
     if (data?.me) rememberTopFriends(data.me.topFriendIds);
+    if (data?.requests && Number.isFinite(data.requests.unseen)) setUnseenRequests(data.requests.unseen);
     return data;
   });
+}
+
+// The unseen-requests badge count (incoming requests plus acceptances not yet
+// seen). One cached number feeds the Passport Friends edge and the Home
+// Passport button; every change is announced so each paints itself.
+let unseenRequests = 0;
+let summaryAt = 0;
+let summaryLoad = null;
+const SUMMARY_THROTTLE_MS = 60 * 1000;
+
+export function unseenRequestCount() { return unseenRequests; }
+
+export function setUnseenRequests(count) {
+  const next = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  if (next === unseenRequests) return;
+  unseenRequests = next;
+  window.dispatchEvent(new CustomEvent('friend-requests-unseen', { detail: { count: next } }));
+}
+
+// Once a minute at most, and never signed out. A worker that predates the
+// route answers 404, which reads as zero, so any deploy order is safe.
+export async function refreshRequestsSummary({ force = false } = {}) {
+  if (!sessionToken()) { setUnseenRequests(0); return 0; }
+  if (summaryLoad) return summaryLoad;
+  if (!force && Date.now() - summaryAt < SUMMARY_THROTTLE_MS) return unseenRequests;
+  summaryAt = Date.now();
+  summaryLoad = request('/v1/friends/requests/summary')
+    .then((data) => { setUnseenRequests(Number(data?.unseen) || 0); return unseenRequests; })
+    .catch(() => { setUnseenRequests(0); return 0; })
+    .finally(() => { summaryLoad = null; });
+  return summaryLoad;
+}
+
+let badgeWired = false;
+// App start, back to visible, and (called by the Passport) on close.
+export function startRequestsBadge() {
+  if (badgeWired || typeof document === 'undefined') return;
+  badgeWired = true;
+  refreshRequestsSummary();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshRequestsSummary();
+  });
+}
+
+export function lookupFriend(handle) {
+  return request('/v1/friends/lookup', { method: 'POST', body: { handle } });
+}
+
+export function sendFriendRequest(target) {
+  return request('/v1/friends/requests', { method: 'POST', body: { target } });
+}
+
+export function acceptFriendRequest(requestId) {
+  return request('/v1/friends/requests/accept', { method: 'POST', body: { requestId } });
+}
+
+export function declineFriendRequest(requestId) {
+  return request('/v1/friends/requests/decline', { method: 'POST', body: { requestId } });
+}
+
+export function cancelFriendRequest(requestId) {
+  return request('/v1/friends/requests/cancel', { method: 'POST', body: { requestId } });
+}
+
+// Opening the Friends page clears the badge: the client zeroes it at once and
+// does not wait for the stamp to land.
+export function markRequestsSeen() {
+  setUnseenRequests(0);
+  return request('/v1/friends/requests/seen', { method: 'POST', body: {} }).catch(() => null);
 }
 
 function accountKey() {

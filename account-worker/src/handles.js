@@ -152,16 +152,26 @@ export async function ensureHandle(env, accountId, displayName, now = Date.now()
   throw new Error('could not assign a handle');
 }
 
-// The server-side exact-match lookup the later search build will use. It
-// canonicalizes the query the same way as a claim, matches the folded key on
-// the claim table's active rows, and returns null for anything invalid,
-// unknown, reserved or held (the same answer, so nothing is revealed). No UI
-// calls it yet.
-export async function lookupByHandle(env, input) {
+// The key a lookup binds. Malformed, reserved or barred input binds the
+// sentinel '-', which can never be a stored key (keys are [a-z0-9] only), so
+// those inputs still run the same indexed query and take the same time as a
+// miss on a real-looking key. Nothing returns before the database is touched.
+export const LOOKUP_SENTINEL_KEY = '-';
+export function lookupKey(input) {
   const handle = canonicalizeHandle(input);
-  if (!validateHandle(handle).ok) return null;
+  if (!validateHandle(handle).ok) return LOOKUP_SENTINEL_KEY;
   const key = handleKey(handle);
-  if (handleKeyBlocked(key)) return null;
+  return handleKeyBlocked(key) ? LOOKUP_SENTINEL_KEY : key;
+}
+
+// The server-side exact-match lookup. It canonicalizes the query the same way
+// as a claim, matches the folded key on the claim table's active rows, and
+// returns null for anything invalid, unknown, reserved or held (the same
+// answer, so nothing is revealed). Every input runs exactly one statement of
+// the same shape (see lookupKey), so response timing does not separate
+// "malformed" from "real but hidden".
+export async function lookupByHandle(env, input) {
+  const key = lookupKey(input);
   const row = await env.DB.prepare(`SELECT p.account_id, p.display_name, p.handle
     FROM handle_claims c JOIN profiles p ON p.account_id = c.account_id AND p.handle_key = c.handle_key
     WHERE c.handle_key = ? AND c.kind = 'active'`).bind(key).first();
