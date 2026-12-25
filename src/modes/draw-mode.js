@@ -249,13 +249,18 @@ function paintStandingsDates() {
 // The Yesterday group's tap: yesterday's standings and round review, through
 // the same review screens as today's. The back pill returns to today's
 // standings (launchDailySketch reopens a finished day as a review). Resolves
-// false when yesterday cannot be opened, so the group can say so.
+// false when yesterday cannot be opened, so the group can say so. The opener
+// itself is registered by daily-split (setYesterdaySketchImpl): the session
+// modules import draw-mode, so draw-mode importing them back would form a
+// cycle the deploy-time version settler cannot version.
+let yesterdaySketchImpl = null;
+export function setYesterdaySketchImpl(fn) { yesterdaySketchImpl = fn; }
+
 async function openYesterdaySketch() {
   const date = dailySession?.date;
-  if (!date) return false;
+  if (!date || !yesterdaySketchImpl) return false;
   try {
-    const [{ openPastDailySketch }, { launchDailySketch }, targets] = await Promise.all([import('./daily-draw.js'), import('./daily-split.js'), getDrawPool()]);
-    return await openPastDailySketch({ date: yesterdayKey(date), targets, onLeave: launchDailySketch });
+    return await yesterdaySketchImpl({ date: yesterdayKey(date), targets: await getDrawPool() });
   } catch { return false; }
 }
 
