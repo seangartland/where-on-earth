@@ -1,7 +1,7 @@
 import { localDateKey } from '../core/format.js';
 import { readJSON } from '../core/storage.js';
 import { GAME_KEY, STREAK_KEY } from '../core/config.js';
-import { drawSessionTotal, openDailySketch, openPastDailySketch, readLocalDailyDrawSession } from './daily-draw.js';
+import { drawSessionTotal, openDailySketch, openPastDailySketch, prefetchPastSketch, readLocalDailyDrawSession } from './daily-draw.js';
 
 export function pinState() {
   const daily = readJSON(GAME_KEY);
@@ -62,7 +62,7 @@ export async function launchDailySketch() {
   syncSketchControl();
   try {
     const { getDrawPool, setYesterdaySketchImpl } = await import('./draw-mode.js');
-    setYesterdaySketchImpl(({ date, targets }) => openPastDailySketch({ date, targets, onLeave: launchDailySketch }));
+    setYesterdaySketchImpl(({ date, targets }) => openPastDailySketch({ date, targets, onLeave: launchDailySketch }), prefetchPastSketch);
     await openDailySketch({ date: localDateKey(), targets: await getDrawPool() });
   } catch (error) {
     sketchNote = `Could not open Sketch: ${error?.code || error?.message || 'unknown error'}. Tap to retry.`;

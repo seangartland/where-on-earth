@@ -1,7 +1,7 @@
 import { state } from '../core/state.js';
-import { escapeHtml } from '../core/html.js';
-import { loadingErrorHtml, loadingSkeletonHtml } from '../core/loading-skeleton.mjs';
-import { cachedTopFriendIds, loadTopFriends, progression } from '../account/friends.js';
+import { cachedOwnProfile, cachedTopFriendIds, loadTopFriends, progression } from '../account/friends.js';
+import { isSignedIn } from '../account/session.js';
+import { paintXpSlot } from '../account/xp-slot.js';
 import { beginDrawInteraction, beginDrawResults, endDrawInteraction, renderStoredDrawPath, renderStoredDrawPaths, syncPenCursor } from '../game/draw-interaction.js';
 import { scoreDrawing, displayRoundComponents } from '../game/draw-scoring.js';
 import { cancelDrawRevealSequence, createAntipodalRevealSequence, startDrawRevealSequence } from '../game/draw-reveal-sequence.js';
@@ -11,14 +11,16 @@ import { assetCapToGlobeCap, drawRevealPlan, solveDrawingsRevealPlan, solveGlobe
 import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 import { drawInkColor, ownDrawSealInitials } from '../game/draw-ink.js';
+import { drawingThumbSvg } from '../game/draw-thumb.js';
+import { rankText } from '../game/friend-rows.js';
 import { shareResult } from '../game/share.js';
-import { drawStandingsRows, mountDrawFriendChips, mountDrawStandings, roundDrawingLayers } from './daily-draw-friends.js';
+import { BOARD_CAP, cachedDayFriends, drawStandingsRows, ghostBoardRows, mountDrawBoardHead, mountDrawFriendChips, mountDrawStandings, prefetchFriendRounds, rememberDayFriends, roundDrawingLayers } from './daily-draw-friends.js';
 import { streakText } from './daily-streak.js';
 import { sketchProgressionAwardFor } from './sketch-awards.js';
 import { placeBestLine } from '../game/place-best.js';
 import { showLevelUp } from '../account/level-up.js';
-import { datelineHeader } from '../game/dateline.js';
-import { loadYesterday, yesterdayKey } from '../game/dateline-view.js';
+import { eyebrowDate } from '../game/dateline.js';
+import { loadYesterdayLine, yesterdayKey } from '../game/dateline-view.js';
 
 const BEST_KEY = 'where-on-earth-draw-best-v1';
 const ATTEMPTS_KEY = 'where-on-earth-draw-attempts-v1';
@@ -47,11 +49,16 @@ let pendingPick = null;
 
 function orderedResults() { return [...results].sort((a, b) => Number(a.slot) - Number(b.slot)); }
 
-async function showSketchLevelUp(award) {
-  const profile = await progression();
-  if (profile && award?.levelAfter > award?.levelBefore && dailySession && !ui.results.hidden) {
-    showLevelUp({ award, profile, mode: 'sketch', date: dailySession.date, host: ui.results, returnFocus: ui.resultXp });
-  }
+// The level-up overlay waits for the screen to settle (K8, as Pin's
+// queueLevelUp): this long after the results paint, never during a reflow,
+// and only if this is still the same visit to the results screen.
+function queueSketchLevelUp(epoch, award, profile, returnFocus) {
+  if (!(profile && award?.levelAfter > award?.levelBefore)) return;
+  const open = () => {
+    if (epoch !== standingsEpoch || !dailySession || ui.results.hidden) return;
+    showLevelUp({ award, profile, mode: 'sketch', date: dailySession.date, host: ui.results, returnFocus });
+  };
+  setTimeout(open, Math.max(0, settledAt - performance.now()));
 }
 
 function saveAttempt(target, stroke, score) {
@@ -191,83 +198,228 @@ function renderResultRows(entries) {
   ui.resultList.innerHTML = entries.map((entry, index) => resultRow(entry, index)).join('');
 }
 
-// Every player who completed today, ranked, from the one completed-friend
-// summary both screens read. `targetIds` is the day's five targets in slot
-// order, the columns of every row. Loading is a skeleton, never a false zero;
-// a failed fetch shows the error line, not an empty standings.
-function renderStandings() {
-  const targetIds = orderedResults().map((entry, slot) => entry.target?.id ?? session[slot]?.id ?? `slot:${slot}`);
-  const own = {
+// The Sketch results sheet (Mockup B). It is the Pin Ledger shell: hero,
+// meta, XP toggle, Friends board, one-line Yesterday, sticky dock. Late
+// content grows downward and the dock never moves after first paint. Every
+// player who completed today is ranked from the one completed-friend summary
+// the standings and the globe view share. `targetIds` is the day's five
+// targets in slot order, the columns of every row.
+const FRIEND_COUNT_KEY = 'woe-sketch-friend-count';
+const SETTLE_MS = 600;
+let standingsEpoch = 0;
+let settledAt = 0;
+let boardExpanded = false;
+// Today's session, held while Yesterday's review is up, so "‹ Today" restores
+// it instantly instead of reopening the day cold (K7).
+let todaySnapshot = null;
+
+function readFriendCount() {
+  try { return Math.max(0, Math.min(8, Number.parseInt(localStorage.getItem(FRIEND_COUNT_KEY), 10) || 0)); } catch { return 0; }
+}
+
+function rememberFriendCount(count) {
+  try { localStorage.setItem(FRIEND_COUNT_KEY, String(count)); } catch { /* unavailable */ }
+}
+
+function dayTargetIds() {
+  return orderedResults().map((entry, slot) => entry.target?.id ?? session[slot]?.id ?? `slot:${slot}`);
+}
+
+function ownStandingsEntry() {
+  return {
     displayName: 'You', seal: { initials: ownDrawSealInitials() || 'Y' },
     total: results.reduce((sum, result) => sum + result.score.total, 0),
     rounds: orderedResults().map((entry) => ({ slot: Number(entry.slot), targetId: entry.target?.id, total: entry.score.total })),
   };
-  ui.standingsWinner.textContent = '';
-  ui.standingsMargin.textContent = '';
-  if (!dayFriendsPromise) {
-    ui.standingsList.innerHTML = loadingSkeletonHtml('standings', 'rows');
-    return;
-  }
-  dayFriendsPromise.then((friends) => {
-    const rows = drawStandingsRows({ own, friends: friends || [], targets: targetIds });
-    const winner = rows[0];
-    ui.standingsWinner.innerHTML = winner.you
-      ? '<em>You</em> won the day'
-      : `<em>${escapeHtml(winner.name)}</em> wins the day`;
-    ui.standingsMargin.textContent = rows[1] ? `by ${(winner.total - rows[1].total).toLocaleString()}` : '';
-    mountDrawStandings({ host: ui.standingsList, rows, onPick: openGlobeAt, ownInk: drawInkColor() });
-    paintStandingsDates();
-  }).catch(() => {
-    ui.standingsList.innerHTML = loadingErrorHtml('standings');
+}
+
+// Your five sketches as the column heads: your drawing in your ink over the
+// faint true outline, one above each round column.
+function mountBoardHead() {
+  const ink = drawInkColor();
+  mountDrawBoardHead({
+    host: ui.standingsCols,
+    columns: orderedResults().map((entry) => ({
+      slot: Number(entry.slot), name: entry.target?.name || '', svg: drawingThumbSvg(entry.target, entry.points, ink, 28),
+    })),
+    onPick: ({ slot }) => openGlobe({ slot }),
   });
 }
 
-// The standings card titles today's group with its date and, under it, shows
-// the Yesterday group (scores only, no sketches to open) when this player
-// finished yesterday and a friend has a result for it. The worker enforces the
-// rule; a failed fetch just leaves the group out. One load per results screen.
-let yesterdayLoadedFor = null;
-function paintStandingsDates() {
+// Paints the board rows (and the notes around them) from a friends payload.
+// `failed` is the failure state: your own row stays, with a retry note.
+function paintBoard(friends, { animateNew = false, failed = false } = {}) {
+  const targetIds = dayTargetIds();
   const date = dailySession?.date;
-  if (!date) return;
-  const eyebrow = document.getElementById('draw-standings-eyebrow');
-  const host = document.getElementById('draw-standings-yesterday');
-  if (dailySession.dateWord) {
-    // A prior day's review: titled with its own date, and no Yesterday group
-    // of its own (only yesterday is on offer, and this is it).
-    if (eyebrow) eyebrow.textContent = datelineHeader(dailySession.dateWord, date);
-    if (host) host.hidden = true;
-    yesterdayLoadedFor = null;
-    return;
+  const rows = drawStandingsRows({ own: ownStandingsEntry(), friends: friends || [], targets: targetIds });
+  const you = rows.find((row) => row.you);
+  const others = rows.length - 1;
+  const signedIn = isSignedIn();
+  ui.standingsRank.textContent = others > 0 ? rankText(you?.rank, rows.length) : '';
+  ui.standingsCount.textContent = others > 0 ? `${others} played${dailySession?.dateWord ? '' : ' today'}` : '';
+  const hadRows = ui.standingsList.children.length;
+  mountDrawStandings({
+    host: ui.standingsList, rows, ownInk: drawInkColor(), cap: BOARD_CAP, expanded: boardExpanded,
+    onPick: openGlobeAt, onExpand: () => { boardExpanded = true; paintBoard(friends, { failed }); },
+  });
+  if (animateNew && hadRows && ui.standingsList.children.length > hadRows) {
+    [...ui.standingsList.children].slice(hadRows).forEach((li) => li.classList.add('is-new'));
   }
-  if (eyebrow) eyebrow.textContent = datelineHeader('Today', date);
-  if (yesterdayLoadedFor === date) return;
-  yesterdayLoadedFor = date;
-  loadYesterday(host, 'sketch', date, openYesterdaySketch).catch(() => {});
+  ui.standingsCols.hidden = false;
+  // KS1: nobody else to compare with. Your own row stays above a quiet note,
+  // never a one-row victory.
+  ui.standingsSignedOut.hidden = true;
+  ui.standingsEmpty.hidden = true;
+  ui.standingsEmpty.replaceChildren();
+  if (!signedIn) {
+    ui.standingsSignedOut.textContent = "Friends can't see this score until you sign in: queued scores send automatically once you do.";
+    ui.standingsSignedOut.hidden = false;
+  } else if (failed) {
+    ui.standingsEmpty.textContent = 'Could not load friends. Close this and open it again to retry.';
+    ui.standingsEmpty.hidden = false;
+  } else if (!others) {
+    ui.standingsEmpty.textContent = dailySession?.dateWord ? 'No friends played that day.' : 'No friends have finished Sketch yet.';
+    if (!dailySession?.dateWord) {
+      const invite = Object.assign(document.createElement('button'), { type: 'button', className: 'text-button draw-friends-invite', textContent: 'Invite friends' });
+      invite.addEventListener('click', () => dailySession?.onInvite?.());
+      ui.standingsEmpty.append(' ', invite);
+    }
+    ui.standingsEmpty.hidden = false;
+  }
+  ui.standingsCaption.hidden = !others;
+  if (!failed && friends && date) {
+    rememberFriendCount(others);
+    // The standings have painted: warm every friend round for all five slots,
+    // so each round view opens with the drawings present (K10, K11).
+    prefetchFriendRounds({ date, friends, targets: targetIds }).catch(() => {});
+  }
 }
 
-// The Yesterday group's tap: yesterday's standings and round review, through
-// the same review screens as today's. The back pill returns to today's
-// standings (launchDailySketch reopens a finished day as a review). Resolves
-// false when yesterday cannot be opened, so the group can say so. The opener
-// itself is registered by daily-split (setYesterdaySketchImpl): the session
-// modules import draw-mode, so draw-mode importing them back would form a
-// cycle the deploy-time version settler cannot version.
+function paintGhostBoard() {
+  const count = readFriendCount();
+  ui.standingsRank.textContent = '';
+  ui.standingsCount.textContent = '';
+  ui.standingsCaption.hidden = true;
+  ui.standingsEmpty.hidden = true;
+  ui.standingsSignedOut.hidden = true;
+  ui.standingsList.replaceChildren(...ghostBoardRows(Math.min(count + 1, BOARD_CAP)));
+}
+
+// One load per results screen: the cache paints first and synchronously, the
+// fetch only revalidates (K1, K2). With no cache the ghost rows are already on
+// screen before the first await. A failed fetch keeps whatever painted, and
+// shows the retry note only when nothing did.
+function renderStandings() {
+  const epoch = standingsEpoch;
+  const date = dailySession?.date;
+  mountBoardHead();
+  const cached = cachedDayFriends(date);
+  if (cached) paintBoard(cached);
+  else paintGhostBoard();
+  const fresh = cached && dailySession?.refreshFriends ? dailySession.refreshFriends() : dailySession?.friendDaySummaries?.();
+  dayFriendsPromise = Promise.resolve(fresh);
+  dayFriendsPromise.then((friends) => {
+    if (epoch !== standingsEpoch || !dailySession || ui.standings.hidden) return;
+    rememberDayFriends(date, friends || []);
+    paintBoard(friends || [], { animateNew: Boolean(cached) });
+  }).catch(() => {
+    if (epoch !== standingsEpoch || ui.standings.hidden) return;
+    if (!cached) paintBoard(null, { failed: true });
+  });
+}
+
+// The sheet's own first paint: everything that needs no network.
+function paintStandingsSheet(total) {
+  const date = dailySession?.date;
+  const past = Boolean(dailySession?.dateWord);
+  ui.standingsEyebrow.textContent = `Sketch · ${eyebrowDate(date)}`;
+  ui.standingsTotal.textContent = total.toLocaleString();
+  ui.standingsStreak.textContent = past ? '' : streakText();
+  ui.standingsRank.textContent = '';
+  // "‹ Today" lives in the fixed header row beside the close ×.
+  ui.standingsBack.hidden = !(past && (todaySnapshot || dailySession?.onLeave));
+  ui.shareStatus.textContent = '';
+  ui.share.textContent = 'Share result';
+  boardExpanded = false;
+}
+
+// The XP slot: 40 px from first paint. It paints from the cached profile and
+// the persisted award, then fills in place when the fresh profile lands.
+function syncStandingsXp(epoch) {
+  const line = ui.standingsXp;
+  const date = dailySession?.date;
+  if (!dailySession || dailySession.dateWord || !isSignedIn()) { line.hidden = true; return; }
+  line.hidden = false;
+  paintXpSlot(line, cachedOwnProfile(), sketchProgressionAwardFor(date), ui.standingsCard);
+  progression().then((profile) => {
+    if (epoch !== standingsEpoch) return;
+    if (!profile) { if (!cachedOwnProfile()) line.hidden = true; return; }
+    const award = sketchProgressionAwardFor(date);
+    const toggle = paintXpSlot(line, profile, award, ui.standingsCard);
+    queueSketchLevelUp(epoch, award, profile, toggle);
+  }).catch(() => { if (epoch === standingsEpoch && !cachedOwnProfile()) line.hidden = true; });
+}
+
+// Yesterday, one line in a slot reserved at 44 px. Its fetch starts with the
+// results paint, next to the friends fetch and not behind it (K3). Once it has
+// painted, yesterday exists, so its session and friends are warmed for the tap.
+function syncYesterdayLine(epoch) {
+  const host = ui.standingsYesterday;
+  const date = dailySession?.date;
+  if (!date || dailySession.dateWord || !isSignedIn()) { host.dataset.state = 'none'; return; }
+  host.dataset.state = 'loading';
+  loadYesterdayLine(host, date, openYesterdaySketch, { keepOnMiss: true, game: 'sketch' }).then((out) => {
+    if (epoch !== standingsEpoch || !out.shown) return;
+    yesterdayPrefetchImpl?.(yesterdayKey(date));
+  }).catch(() => {});
+}
+
+// The Yesterday line's tap: yesterday's standings and round review, through
+// the same review screens as today's. Today's session is held first, so
+// "‹ Today" restores it in place (K7). Resolves false when yesterday cannot
+// be opened, so the line can say so. The opener itself is registered by
+// daily-split (setYesterdaySketchImpl): the session modules import draw-mode,
+// so draw-mode importing them back would form a cycle the deploy-time version
+// settler cannot version.
 let yesterdaySketchImpl = null;
-export function setYesterdaySketchImpl(fn) { yesterdaySketchImpl = fn; }
+let yesterdayPrefetchImpl = null;
+export function setYesterdaySketchImpl(fn, prefetch = null) { yesterdaySketchImpl = fn; yesterdayPrefetchImpl = prefetch; }
 
 async function openYesterdaySketch() {
   const date = dailySession?.date;
   if (!date || !yesterdaySketchImpl) return false;
+  const snapshot = dailySession.dateWord ? todaySnapshot : { dailySession, session, results, round };
   try {
-    return await yesterdaySketchImpl({ date: yesterdayKey(date), targets: await getDrawPool() });
-  } catch { return false; }
+    todaySnapshot = snapshot;
+    const opened = await yesterdaySketchImpl({ date: yesterdayKey(date), targets: await getDrawPool() });
+    if (!opened && dailySession === snapshot?.dailySession) todaySnapshot = null;
+    return opened;
+  } catch {
+    if (dailySession === snapshot?.dailySession) todaySnapshot = null;
+    return false;
+  }
 }
 
-// The gold button enters the globe view on round 1 with You showing (the
-// mockup). A numeral enters it at that round with that player selected.
+// "‹ Today": restore the held session and repaint it from the cache. The
+// friends revalidate behind it. With nothing held (a review opened some other
+// way) the review's own onLeave runs.
+function leaveYesterday() {
+  const held = todaySnapshot;
+  if (held) {
+    todaySnapshot = null;
+    dailySession = held.dailySession; session = held.session; results = held.results; round = held.round;
+    showResults();
+    return;
+  }
+  dailySession?.onLeave?.();
+}
+
+// The dock's secondary button enters the globe view on round 1 with You showing
+// (the mockup). A column head enters it at that round, everyone's drawings; a
+// score enters it at that round with that player selected.
 function openGlobe({ slot = 0, friendId = null } = {}) {
   ui.standings.hidden = true;
+  ui.head.hidden = false;
   ui.globeView.hidden = false;
   pendingPick = friendId ? { slot: Number(slot), friendId } : null;
   showResultRound(Number(slot));
@@ -279,6 +431,7 @@ function openGlobeAt({ slot, friendId }) {
 
 // Back to the standings: the globe view is a step inside the results, not a
 // place of its own, so the same back affordance the flow uses returns here.
+// The board repaints from the cache in the same frame, then revalidates.
 function showStandings() {
   resultsSlot = null;
   pendingPick = null;
@@ -287,6 +440,7 @@ function showStandings() {
   roundFriendsWidget = null;
   ui.resultRoundFriends.replaceChildren();
   ui.globeView.hidden = true;
+  ui.head.hidden = true;
   ui.standings.hidden = false;
   renderStandings();
 }
@@ -310,11 +464,13 @@ function mountRoundFriends(entry, resultsCard = false) {
   // The request is one-shot: a later remount of this round starts on You.
   const initialFriendId = pendingPick && pendingPick.slot === slot ? pendingPick.friendId : null;
   pendingPick = null;
-  Promise.all([
-    Promise.resolve(dailySession.friendRoundSummaries?.(slot)),
-    loadTopFriends(),
-  ]).then(([friends]) => {
+  // The chips mount from the round summaries alone (K9). /v1/friends only
+  // orders the drawing layers, so it never gates the strip: when it lands, the
+  // layers repaint in the new order and no box or camera moves.
+  const topFriends = Promise.resolve(loadTopFriends()).catch(() => null);
+  Promise.resolve(dailySession.friendRoundSummaries?.(slot)).then((friends) => {
     if (generation !== roundFriendsGeneration || !isShowingRound(slot)) return; // the player moved on before friends arrived
+    if (Array.isArray(friends)) rememberDayFriends(dailySession.date, friends);
     roundFriendsWidget?.destroy();
     roundFriendsWidget = mountDrawFriendChips({
       host: resultsCard ? ui.resultRoundFriends : ui.revealFriends,
@@ -334,6 +490,8 @@ function mountRoundFriends(entry, resultsCard = false) {
     });
     // A numeral tap asked for this player: run the same pick a chip tap does.
     if (initialFriendId) roundFriendsWidget.pickFriend?.(initialFriendId);
+    const widget = roundFriendsWidget;
+    Promise.resolve(topFriends).then(() => { if (widget === roundFriendsWidget) widget.repaint?.(); }).catch(() => {});
   }).catch(() => {});
 }
 
@@ -453,11 +611,11 @@ function reveal(target, stroke) {
   });
 }
 
-// The Daily's results open on the standings (Option 1, Sean 2026-12-14):
-// every completed player ranked by total, the winner gilded, each row's five
-// round numerals tappable into the globe view. The globe view
-// (MOCKUP-RESULTS.html) is one tap away behind the gold button, with a back
-// affordance to the standings. Reached at the end of a day and when a
+// The Daily's results open on the standings sheet (Mockup B, Sean
+// 2026-12-25): every completed player ranked by total on a flat board, each
+// score tappable into the globe view. The globe view (MOCKUP-RESULTS.html) is
+// one tap away behind the dock's secondary button or any column head, with a
+// back affordance to the standings. Reached at the end of a day and when a
 // completed day is reopened. Practice (no daily session) keeps the globe
 // screen and the All rounds sheet it has always had.
 function showResults() {
@@ -472,7 +630,9 @@ function showResults() {
   const award = dailySession && sketchProgressionAwardFor(dailySession.date);
   ui.resultXp.hidden = !award;
   if (award) ui.resultXp.textContent = `+${award.total} XP`;
-  if (award?.levelAfter > award?.levelBefore) showSketchLevelUp(award);
+  const epoch = ++standingsEpoch;
+  settledAt = performance.now() + SETTLE_MS;
+  ui.results.querySelector('.level-up-overlay')?.remove();
   const daily = Boolean(dailySession);
   ui.share.hidden = !(daily && dailySession.shareText);
   ui.again.hidden = daily;
@@ -492,6 +652,7 @@ function showResults() {
     // Practice keeps its screen as it was: the globe card first, with the
     // All rounds sheet and Play again; the standings lead is the Daily's.
     ui.standings.hidden = true;
+    ui.head.hidden = false;
     ui.globeView.hidden = false;
     ui.globeBack.hidden = true;
     ui.allRounds.hidden = false;
@@ -499,17 +660,20 @@ function showResults() {
     showResultRound(Number(results.at(-1)?.slot ?? 0));
     return;
   }
-  // One completed-friend fetch feeds the standings and the globe view.
-  // A failed summary fetch keeps its rejection: the standings show the error
-  // line, never a fake "no friends" empty state.
-  dayFriendsPromise = Promise.resolve(dailySession.friendDaySummaries?.());
-  // Open on the standings: the first screen after finishing or reopening.
+  // Open on the standings sheet: the first screen after finishing or
+  // reopening. Everything above the fold paints now, from what is held; the
+  // friends, Yesterday and XP fetches start together and fill their reserved
+  // slots in place. A failed summary fetch never reads as "no friends".
   ui.globeView.hidden = true;
+  ui.head.hidden = true;
   ui.standings.hidden = false;
   ui.globeBack.hidden = false;
   ui.allRounds.hidden = true;
-  ui.standingsBack.hidden = !dailySession.onLeave; // a prior day's review only
+  paintStandingsSheet(total);
   renderStandings();
+  syncYesterdayLine(epoch);
+  syncStandingsXp(epoch);
+  tickSketchCountdown();
 }
 
 function isShowingRound(slot) {
@@ -622,6 +786,16 @@ function loadDrawPool(source) {
   return load;
 }
 
+// "Next game in" at the foot of the sheet, in the page flow under the board
+// (never in the dock), as on Pin.
+function tickSketchCountdown() {
+  if (!ui?.nextGameTime || ui.standings.hidden || ui.results.hidden) return;
+  const now = new Date();
+  const seconds = Math.max(0, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
+  const pad = (n) => String(n).padStart(2, '0');
+  ui.nextGameTime.textContent = `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+}
+
 export function initDrawMode(main) {
   host = main;
   ui = {
@@ -632,7 +806,15 @@ export function initDrawMode(main) {
     revealFriends: document.getElementById('draw-reveal-friends'),
     resultRounds: document.getElementById('draw-result-rounds'), resultName: document.getElementById('draw-result-name'),
     resultComponents: document.getElementById('draw-result-components'), resultBestLine: document.getElementById('draw-result-best-line'), resultRoundFriends: document.getElementById('draw-result-round-friends'), resultCard: document.querySelector('.draw-result-card'),
-    standings: document.getElementById('draw-standings'), standingsWinner: document.getElementById('draw-standings-winner'), standingsMargin: document.getElementById('draw-standings-margin'),
+    head: document.querySelector('.draw-results-head'),
+    standings: document.getElementById('draw-standings'), standingsCard: document.querySelector('#draw-standings .results-card'),
+    standingsEyebrow: document.getElementById('draw-standings-eyebrow'), standingsTotal: document.getElementById('draw-standings-total'),
+    standingsStreak: document.getElementById('draw-standings-streak'), standingsRank: document.getElementById('draw-standings-rank'),
+    standingsXp: document.getElementById('draw-standings-xp'), standingsCount: document.getElementById('draw-standings-count'),
+    standingsCols: document.getElementById('draw-standings-cols'), standingsSignedOut: document.getElementById('draw-standings-signedout'),
+    standingsEmpty: document.getElementById('draw-standings-empty'), standingsCaption: document.getElementById('draw-standings-caption'),
+    standingsYesterday: document.getElementById('draw-standings-yesterday'), shareStatus: document.getElementById('draw-share-status'),
+    nextGameTime: document.getElementById('draw-next-game-time'),
     standingsList: document.getElementById('draw-standings-list'), sketches: document.getElementById('draw-standings-sketches'),
     globeView: document.getElementById('draw-globe-view'), globeBack: document.getElementById('draw-globe-back'), standingsBack: document.getElementById('draw-standings-back'),
     allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'), resultList: document.getElementById('draw-result-list'),
@@ -645,7 +827,7 @@ export function initDrawMode(main) {
   ui.sketches.addEventListener('click', () => openGlobe({ slot: 0 }));
   ui.globeBack.addEventListener('click', showStandings);
   // Back from a prior day's review to where the player was (today's standings).
-  ui.standingsBack.addEventListener('click', () => { const leave = dailySession?.onLeave; if (leave) leave(); });
+  ui.standingsBack.addEventListener('click', leaveYesterday);
   ui.resultRounds.addEventListener('click', (event) => {
     const pill = event.target.closest('[data-slot]');
     if (!pill || Number(pill.dataset.slot) === resultsSlot) return;
@@ -661,21 +843,31 @@ export function initDrawMode(main) {
   ui.again.addEventListener('click', () => {
     if (!dailySession) startDrawMode();
   });
-  ui.share.addEventListener('click', () => {
-    if (dailySession?.shareText) shareResult(dailySession.shareText(results), ui.share);
+  // Share feedback goes to the status line inside Sketch's own dock (KS2),
+  // and the button's "Copied" label settles back on its own.
+  ui.share.addEventListener('click', async () => {
+    if (!dailySession?.shareText) return;
+    const label = ui.share.textContent;
+    await shareResult(dailySession.shareText(results), ui.share, ui.shareStatus);
+    if (ui.share.textContent !== label) setTimeout(() => { ui.share.textContent = label; ui.shareStatus.textContent = ''; }, 2400);
   });
   ui.explainerStart.addEventListener('click', beginDrawSession);
   ui.explainerClose.addEventListener('click', dismissDrawExplainer);
   ui.explainerScrim.addEventListener('click', dismissDrawExplainer);
   window.addEventListener('sketch-progression-award', () => {
     // Completion advanced the streak just before this event.
-    if (dailySession && !ui.results.hidden) ui.resultBest.textContent = streakText();
+    if (dailySession && !ui.results.hidden && !dailySession.dateWord) {
+      ui.resultBest.textContent = streakText();
+      ui.standingsStreak.textContent = streakText();
+    }
     const award = dailySession && sketchProgressionAwardFor(dailySession.date);
     if (!award || ui.results.hidden) return;
     ui.resultXp.hidden = false;
     ui.resultXp.textContent = `+${award.total} XP`;
-    if (award.levelAfter > award.levelBefore) showSketchLevelUp(award);
+    // The XP toggle fills in place and the level-up waits for the settle (K8).
+    syncStandingsXp(standingsEpoch);
   });
+  setInterval(tickSketchCountdown, 1000);
   window.addEventListener('sketch-place-bests', refreshVisibleBest);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !ui.explainer.hidden) {

@@ -327,6 +327,7 @@ export async function fetchPastDrawSession(date) {
 export function pastSketchHooks({ date, session, bests, selected, onLeave, friends = () => fetchDailyDrawFriends(date) }) {
   let friendsPromise = null;
   const loadFriends = () => friendsPromise ||= friends();
+  const refreshFriends = () => { friendsPromise = null; return loadFriends(); };
   return {
     results: [...(session.rounds || [])].sort((a, b) => Number(a.slot) - Number(b.slot))
       .map((round) => ({ target: selected[round.slot], score: round.score || round, slot: round.slot, points: round.points || [] })),
@@ -339,6 +340,7 @@ export function pastSketchHooks({ date, session, bests, selected, onLeave, frien
     onBests: null,
     friendRoundSummaries: async () => loadFriends(),
     friendDaySummaries: async () => loadFriends(),
+    refreshFriends,
     loadFriendSession: async (friend) => ({
       total: drawSessionTotal(friend),
       rounds: [...(friend.rounds || [])].sort((a, b) => a.slot - b.slot),
@@ -347,11 +349,30 @@ export function pastSketchHooks({ date, session, bests, selected, onLeave, frien
   };
 }
 
+// Yesterday's session and friends, started when the Yesterday line paints: the
+// line has just proven yesterday exists, so the tap opens warm (loading report
+// 3.4 item 3). Held per date and consumed once by openPastDailySketch; the
+// friends also land in the standings cache for a synchronous paint.
+const pastPrefetch = new Map();
+
+export function prefetchPastSketch(date) {
+  if (!date || pastPrefetch.has(date)) return;
+  const friends = fetchDailyDrawFriends(date).then(async (list) => {
+    const { rememberDayFriends } = await import('./daily-draw-friends.js');
+    rememberDayFriends(date, list);
+    return list;
+  });
+  friends.catch(() => {});
+  pastPrefetch.set(date, { session: fetchPastDrawSession(date), friends });
+}
+
 // Opens a finished prior day's standings and round review (the Yesterday
 // group on the Sketch standings). Returns true once the review is up; throws
 // when the day is not a complete stored session, so the caller can say so.
 export async function openPastDailySketch({ date, targets, onLeave }) {
-  const stored = await fetchPastDrawSession(date);
+  const warm = pastPrefetch.get(date);
+  pastPrefetch.delete(date);
+  const stored = (warm && await warm.session.catch(() => null)) || await fetchPastDrawSession(date);
   const ids = stored?.session?.targetIds || stored?.session?.targets;
   const complete = Boolean(stored?.session?.completedAt || stored?.session?.completed_at || stored?.session?.complete);
   if (!stored || !complete || (stored.session.rounds || []).length < DAILY_DRAW_ROUNDS || !Array.isArray(ids) || ids.length !== DAILY_DRAW_ROUNDS) {
@@ -361,7 +382,7 @@ export async function openPastDailySketch({ date, targets, onLeave }) {
   const selected = ids.map((id) => byId.get(id));
   if (!selected.every(Boolean)) throw new Error('Sketch target is unavailable for this date');
   const { startDailyDrawSession } = await import('./draw-mode.js');
-  return startDailyDrawSession(selected, pastSketchHooks({ date, session: stored.session, bests: stored.bests, selected, onLeave }));
+  return startDailyDrawSession(selected, pastSketchHooks({ date, session: stored.session, bests: stored.bests, selected, onLeave, ...(warm ? { friends: () => warm.friends.catch(() => fetchDailyDrawFriends(date)) } : {}) }));
 }
 
 // Called by the Daily Sketch launcher after its Draw pool has loaded. Existing target ids
@@ -406,6 +427,7 @@ export async function openDailySketch({ date, targets }) {
   const selected = ids.map((id) => byId.get(id));
   let friendsPromise = null;
   const loadFriends = () => friendsPromise ||= fetchDailyDrawFriends(date);
+  const refreshFriends = () => { friendsPromise = null; return loadFriends(); };
   // The line is your seal colour: a device that has never loaded your
   // profile fetches it once (signed out, progression() is a no-op).
   import('../game/draw-ink.js').then(({ hasDrawInkMirror }) => hasDrawInkMirror() || import('../account/friends.js').then(({ progression }) => progression())).catch(() => {});
@@ -441,6 +463,7 @@ export async function openDailySketch({ date, targets }) {
     onBests: null,
     friendRoundSummaries: async () => loadFriends(),
     friendDaySummaries: async () => loadFriends(),
+    refreshFriends,
     loadFriendSession: async (friend) => ({
       total: drawSessionTotal(friend),
       rounds: [...(friend.rounds || [])].sort((a, b) => a.slot - b.slot),

@@ -132,6 +132,79 @@ export async function fetchDrawFriendRound(date, friendId, slot, targetId = null
   return accountApi(`/v1/daily/draw/friend-round?${query}`, { token });
 }
 
+// --- Caches (loading report 3.2 item 3 and 3.3 item 2) ----------------------
+// The completed-friend summary for a date: memory first, then sessionStorage,
+// so a reopen or a reload paints the board synchronously and the fetch only
+// revalidates (K2, K3). The payload is the same one fetchDailyDrawFriends(date)
+// returns.
+export const DAY_FRIENDS_KEY = 'woe-sketch-friends-v1';
+const dayFriends = new Map();
+
+export function cachedDayFriends(date) {
+  if (!date) return null;
+  if (dayFriends.has(date)) return dayFriends.get(date);
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(`${DAY_FRIENDS_KEY}:${date}`) || 'null');
+    if (Array.isArray(stored)) { dayFriends.set(date, stored); return stored; }
+  } catch { /* unavailable or corrupt: treated as a miss */ }
+  return null;
+}
+
+export function rememberDayFriends(date, friends) {
+  if (!date || !Array.isArray(friends)) return;
+  dayFriends.set(date, friends);
+  try { sessionStorage.setItem(`${DAY_FRIENDS_KEY}:${date}`, JSON.stringify(friends)); } catch { /* best effort */ }
+}
+
+// Friend rounds by (date, friendId, slot), across mounts. A finished day's
+// drawings never change, so a revisit, a numeral pick and the prefetch all
+// share one request (K10, K11). Failures are never cached.
+const friendRoundDone = new Map();
+const friendRoundPending = new Map();
+const roundKey = (date, friendId, slot) => `${date}|${friendId}|${Number(slot)}`;
+
+export function cachedFriendRound(date, friendId, slot) {
+  return friendRoundDone.get(roundKey(date, friendId, slot)) || null;
+}
+
+export function clearFriendRoundCache() { friendRoundDone.clear(); friendRoundPending.clear(); }
+
+// One fetch per key at a time; a resolved response is kept. `fetchRound` is
+// injectable for tests.
+export function loadFriendRound(date, friendId, slot, targetId = null, fetchRound = fetchDrawFriendRound, cache = null) {
+  const done = cache?.done || friendRoundDone;
+  const pending = cache?.pending || friendRoundPending;
+  const key = roundKey(date, friendId, slot);
+  if (done.has(key)) return Promise.resolve(done.get(key));
+  if (pending.has(key)) return pending.get(key);
+  const request = Promise.resolve(fetchRound(date, friendId, slot, targetId))
+    .then((response) => { if (response) done.set(key, response); return response; })
+    .finally(() => pending.delete(key));
+  pending.set(key, request);
+  return request;
+}
+
+// Start every friend round for the day's five slots (client side only). Run
+// when the standings paint, so every round view opens with the drawings
+// already in memory and the camera frames once.
+const prefetched = new Set();
+export function prefetchFriendRounds({ date, friends = [], targets = [], fetchRound = fetchDrawFriendRound, cache = null } = {}) {
+  const started = [];
+  targets.forEach((targetId, slot) => {
+    for (const friend of friends) {
+      if (friend.played === false || !friend.friendId) continue;
+      const round = roundForTarget(friend, slot, targetId);
+      if (!round) continue;
+      const roundSlot = Number(round.slot);
+      const key = roundKey(date, friend.friendId, roundSlot);
+      if (!cache && prefetched.has(key)) continue;
+      if (!cache) prefetched.add(key);
+      started.push(loadFriendRound(date, friend.friendId, roundSlot, targetId, fetchRound, cache).catch(() => { prefetched.delete(key); return null; }));
+    }
+  });
+  return Promise.all(started);
+}
+
 function initial(friend) {
   return (friend?.seal?.initials || friend?.displayName || friend?.name || '?').trim().slice(0, 1).toUpperCase() || '?';
 }
@@ -226,6 +299,10 @@ export function roundDrawingLayers(people, selectedFriendId = null, ownInitials 
   return assignRevealLineStyles(layers);
 }
 
+// The camera waits this long at most for a round's drawings, then frames once;
+// later drawings join without a reframe (K10).
+export const FRAME_WAIT_MS = 400;
+
 // Mount underneath Lane 3's globe/card. `ownRound` is the local round record;
 // `friends` is its completed-friend summary. No request happens at mount.
 // The live reveal mounts it plain (own chip first). The results screen
@@ -237,7 +314,7 @@ export function roundDrawingLayers(people, selectedFriendId = null, ownInitials 
 // arrivals without moving the camera (the reveal has just framed truth and
 // your drawing); chip taps still reframe. destroy() cancels: nothing fetched
 // for this round paints after it.
-export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderAll, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, sheetHost = null, targetName = '', reframeOnLoad = true }) {
+export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRound, friends = [], renderDrawing, renderAll, renderScores, onInvite, fetchRound = fetchDrawFriendRound, ranked = false, ownInk = null, sheetHost = null, targetName = '', reframeOnLoad = true, roundCache = null, frameWaitMs = FRAME_WAIT_MS }) {
   const selection = createDrawFriendSelection();
   const strip = document.createElement('section');
   strip.className = 'draw-friends';
@@ -248,6 +325,15 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   let sheet = null;
   let destroyed = false;
   const loaded = new Map(); // friendId -> fetched round response, this round only
+  // The shared cache serves the default fetcher; a test's own fetcher is
+  // uncached unless it passes `roundCache` ({ done, pending } Maps).
+  const cache = roundCache || (fetchRound === fetchDrawFriendRound ? {} : null);
+  const getRound = (row) => (cache
+    ? loadFriendRound(date, row.friendId, row.roundSlot ?? slot, targetId, fetchRound, roundCache)
+    : fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId));
+  const cachedRound = (row) => (cache
+    ? (roundCache ? roundCache.done.get(roundKey(date, row.friendId, row.roundSlot ?? slot)) : cachedFriendRound(date, row.friendId, row.roundSlot ?? slot)) || null
+    : null);
   const inkOf = (row, payload = row) => {
     if (row.you) return ranked ? ownInk : null;
     return friendDrawInkColor(payload?.seal ? payload : row);
@@ -265,7 +351,7 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
     loadingId = row.friendId;
     render();
     try {
-      const response = loaded.get(row.friendId) || await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId);
+      const response = loaded.get(row.friendId) || cachedRound(row) || await getRound(row);
       if (destroyed || selection.selectedFriendId !== row.friendId) return;
       if (!friendRoundMatchesTarget(response, targetId)) {
         // A different target at this slot: not comparable, so the
@@ -297,20 +383,48 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
   // `reframe` false repaints the layers without moving the camera.
   const paintAll = (reframe = true) => renderAll?.(people(), selection.selectedFriendId, reframe);
 
-  // Every friend who drew this round's target, fetched once. The camera
-  // moves only when the all-view (You selected) gains drawings, and only if
-  // this mount reframes on load; with a friend selected the late arrivals
-  // just appear, quiet.
-  const loadAll = async () => {
+  // Every friend who drew this round's target, fetched once (and served from
+  // the cross-mount cache when the prefetch or an earlier visit has it). The
+  // camera frames once: this waits at most `frameWaitMs` for the drawings,
+  // paints what has arrived (reframing only if this mount reframes on load,
+  // You are selected and nothing is loading), and every later arrival joins
+  // without moving the camera.
+  let framed = false;
+  let frameTimer = null;
+  const absorb = (row, response) => {
+    if (!response || !friendRoundMatchesTarget(response, targetId) || loaded.has(row.friendId)) return false;
+    loaded.set(row.friendId, response);
+    return true;
+  };
+  const loadAll = () => {
     if (!renderAll || !rows.length) return;
-    const settled = await Promise.all(rows.map(async (row) => [row, await fetchRound(date, row.friendId, row.roundSlot ?? slot, targetId).catch(() => null)]));
-    if (destroyed) return;
+    let waiting = rows.length;
     let added = 0;
-    for (const [row, response] of settled) {
-      if (!response || !friendRoundMatchesTarget(response, targetId) || loaded.has(row.friendId)) continue;
-      loaded.set(row.friendId, response); added++;
+    const frame = () => {
+      if (framed || destroyed) return;
+      framed = true;
+      if (added) paintAll(reframeOnLoad && !selection.selectedFriendId && loadingId === null);
+    };
+    frameTimer = setTimeout(frame, frameWaitMs);
+    const finish = () => { clearTimeout(frameTimer); frame(); };
+    for (const row of rows.slice()) {
+      const hit = cachedRound(row);
+      if (hit && absorb(row, hit)) { added++; waiting--; }
     }
-    if (added) paintAll(reframeOnLoad && !selection.selectedFriendId && loadingId === null);
+    if (!waiting) { finish(); return; }
+    for (const row of rows.slice()) {
+      if (loaded.has(row.friendId)) continue;
+      getRound(row).catch(() => null).then((response) => {
+        if (destroyed) return;
+        const gained = absorb(row, response);
+        waiting--;
+        if (gained) {
+          added++;
+          if (framed) paintAll(false);
+        }
+        if (!waiting) finish();
+      });
+    }
   };
   const isOn = (row) => (row.you ? !selection.selectedFriendId : selection.selectedFriendId === row.friendId);
   const chipFor = (row) => button(row, isOn(row), () => (row.you ? pickOwn() : pick(row)), !row.you && loadingId === row.friendId, inkOf(row));
@@ -405,49 +519,126 @@ export function mountDrawFriendChips({ host, date, slot, targetId = null, ownRou
     const row = rows.find((item) => item.friendId === friendId);
     return row ? pick(row) : null;
   };
-  return { element: strip, selection, pickFriend, destroy: () => { destroyed = true; closeSheet(); strip.remove(); } };
+  // `repaint` re-lays the drawings without moving the camera (the top-friends
+  // order landing late changes layer order only).
+  const repaint = () => { if (!destroyed && renderAll) paintAll(false); };
+  return { element: strip, selection, pickFriend, repaint, destroy: () => { destroyed = true; clearTimeout(frameTimer); closeSheet(); strip.remove(); } };
 }
 
-// The standings card (Option 1 from the mockup): one row per ranked player,
-// the winner's row gilded, each carrying its five round numerals in round
-// order. Rows are not buttons (Sean, 2026-12-14): only the numerals navigate,
-// through `onPick({ slot, friendId })` (friendId null for You), and the gold
-// button outside this list opens the sketches. A round the player did not
-// play (no comparable round) is a disabled dash, never a tappable zero.
-export function mountDrawStandings({ host, rows = [], onPick = () => {}, ownInk = null }) {
-  host.replaceChildren(...rows.map((row) => {
-    const item = Object.assign(document.createElement('li'), { className: `draw-standings-row${row.rank === 1 ? ' is-winner' : ''}` });
-    const top = Object.assign(document.createElement('div'), { className: 'draw-standings-top' });
-    const name = Object.assign(document.createElement('span'), { className: 'draw-standings-name', textContent: row.name });
-    if (row.rank === 1) name.append(Object.assign(document.createElement('small'), { textContent: 'Winner' }));
-    // The seal disc is the player's colour, as on the chips: their own disc
-    // for a friend, the player's own ink for You.
-    const ink = row.you ? ownInk : friendDrawInkColor(row);
-    // Up to two initials, as the mockup's seals show (SG for You).
-    const seal = Object.assign(document.createElement('span'), { className: 'draw-friend-seal draw-standings-seal', textContent: (row.seal?.initials || row.name || '?').trim().slice(0, 2).toUpperCase() || '?' });
-    if (ink) seal.setAttribute('style', `--ink:${ink};--seal-text:${contrastTextColor(ink)}`);
-    top.append(
-      Object.assign(document.createElement('span'), { className: 'draw-standings-rank', textContent: String(row.rank) }),
-      seal,
-      name,
-      Object.assign(document.createElement('span'), { className: 'draw-standings-total', textContent: number(row.total).toLocaleString() }),
-    );
-    const rounds = Object.assign(document.createElement('div'), { className: 'draw-standings-rounds' });
-    (row.rounds || []).forEach((score, slot) => {
-      const known = score !== null;
-      const cell = Object.assign(document.createElement('button'), {
-        type: 'button',
-        className: `draw-standings-round${row.best?.[slot] ? ' is-best' : ''}`,
-        textContent: known ? number(score).toLocaleString() : '–',
-        disabled: !known,
-      });
-      cell.setAttribute('aria-label', known ? `Round ${slot + 1}, ${number(score).toLocaleString()}, open sketches` : `Round ${slot + 1}, not played`);
-      cell.addEventListener('click', () => { if (known) onPick({ slot, friendId: row.you ? null : row.friendId }); });
-      rounds.append(cell);
+// The board (Mockup B, Sean 2026-12-25): flat one-line rows in a grid, one per
+// ranked player: rank, a flat seal-colour initial disc, name, five round
+// scores as plain numbers, total. The columns are headed by your own five
+// sketches (mountDrawBoardHead). A row is not a button: only a score navigates,
+// through `onPick({ slot, friendId })` (friendId null for You). Only the
+// round's best score is gold and bold. A round the player did not play (no
+// comparable round) is a muted dash, never a tappable zero. The win line, the
+// margin, the WINNER tag and the gilded winner card are gone: rank and order
+// say who won.
+export const BOARD_CAP = 5;
+
+// More than BOARD_CAP players: the top three, a gap, then your row with the
+// rows either side of it, so your own place is always on the first screen.
+// Returns the visible rows with `{ gap: true }` markers where rows are skipped.
+export function boardWindow(rows, cap = BOARD_CAP) {
+  if (rows.length <= cap) return rows.slice();
+  const you = Math.max(0, rows.findIndex((row) => row.you));
+  const keep = new Set([0, 1, 2, you - 1, you, you + 1].filter((index) => index >= 0 && index < rows.length));
+  const out = [];
+  let last = -1;
+  [...keep].sort((a, b) => a - b).forEach((index) => {
+    if (index - last > 1) out.push({ gap: true });
+    out.push(rows[index]);
+    last = index;
+  });
+  if (last < rows.length - 1) out.push({ gap: true });
+  return out;
+}
+
+function boardRowMarkup(item, row, { ink, onPick }) {
+  const seal = Object.assign(document.createElement('span'), { className: 'ft-av draw-standings-seal', textContent: initial(row) });
+  // The seal disc is the player's colour, as on the chips: their own disc for a
+  // friend, the player's own ink for You.
+  if (ink) seal.setAttribute('style', `--ink:${ink};--seal-text:${contrastTextColor(ink)}`);
+  item.append(
+    Object.assign(document.createElement('span'), { className: 'ft-rank', textContent: String(row.rank) }),
+    seal,
+    Object.assign(document.createElement('span'), { className: 'draw-board-name', textContent: row.name }),
+  );
+  (row.rounds || []).forEach((score, slot) => {
+    const known = score !== null && score !== undefined;
+    const cell = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: `draw-board-cell${row.best?.[slot] ? ' is-best' : ''}`,
+      textContent: known ? number(score).toLocaleString() : '–',
+      disabled: !known,
     });
-    item.append(top, rounds);
-    return item;
+    cell.setAttribute('aria-label', known ? `${row.name}, round ${slot + 1}, ${number(score).toLocaleString()}, open sketch` : `${row.name}, round ${slot + 1}, not played`);
+    cell.addEventListener('click', () => { if (known) onPick({ slot, friendId: row.you ? null : row.friendId }); });
+    item.append(cell);
+  });
+  item.append(Object.assign(document.createElement('span'), { className: 'ft-score', textContent: number(row.total).toLocaleString() }));
+  return item;
+}
+
+export function mountDrawStandings({ host, rows = [], onPick = () => {}, ownInk = null, cap = BOARD_CAP, expanded = false, onExpand = null }) {
+  const shown = expanded ? rows : boardWindow(rows, cap);
+  host.replaceChildren(...shown.map((row) => {
+    if (row.gap) {
+      const gap = Object.assign(document.createElement('li'), { className: 'draw-board-gap' });
+      gap.setAttribute('aria-hidden', 'true');
+      gap.append(Object.assign(document.createElement('span'), { textContent: '…' }));
+      return gap;
+    }
+    const item = Object.assign(document.createElement('li'), { className: `draw-standings-row draw-board-row${row.you ? ' you' : ''}` });
+    return boardRowMarkup(item, row, { ink: row.you ? ownInk : friendDrawInkColor(row), onPick });
   }));
+  const truncated = !expanded && shown.length < rows.length;
+  if (truncated) {
+    const more = Object.assign(document.createElement('li'), { className: 'draw-board-more' });
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'text-button', textContent: `See all ${rows.length} ›` });
+    button.addEventListener('click', () => onExpand?.());
+    more.append(button);
+    host.append(more);
+  }
+  return { element: host, truncated };
+}
+
+// The same row markup with no data: the ghost rows painted before the friends
+// arrive (K1). Same grid, same height, so the real rows replace them in place.
+export function ghostBoardRows(count) {
+  return Array.from({ length: Math.max(0, count) }, () => {
+    const item = Object.assign(document.createElement('li'), { className: 'draw-standings-row draw-board-row is-ghost' });
+    item.setAttribute('aria-hidden', 'true');
+    item.append(
+      Object.assign(document.createElement('span'), { className: 'ft-rank' }),
+      Object.assign(document.createElement('span'), { className: 'ft-av draw-standings-seal' }),
+      Object.assign(document.createElement('span'), { className: 'draw-board-name' }),
+      ...Array.from({ length: 5 }, () => Object.assign(document.createElement('span'), { className: 'draw-board-cell' })),
+      Object.assign(document.createElement('span'), { className: 'ft-score' }),
+    );
+    return item;
+  });
+}
+
+// Your five sketches are the column heads: one thumbnail above each round
+// column (your drawing in your ink over the faint true outline) and a "Total"
+// label over the totals column. `columns` is [{ slot, name, svg }] in slot
+// order. A head opens that round with everyone's drawings.
+export function mountDrawBoardHead({ host, columns = [], onPick = () => {} }) {
+  const nodes = [
+    Object.assign(document.createElement('span'), { className: 'draw-board-head-pad' }),
+    Object.assign(document.createElement('span'), { className: 'draw-board-head-pad' }),
+    Object.assign(document.createElement('span'), { className: 'draw-board-head-pad' }),
+    ...columns.map((column) => {
+      const head = Object.assign(document.createElement('button'), { type: 'button', className: 'draw-board-head' });
+      head.innerHTML = column.svg || '';
+      head.setAttribute('aria-label', `Round ${column.slot + 1}${column.name ? `, ${column.name}` : ''}: everyone's sketches`);
+      head.addEventListener('click', () => onPick({ slot: column.slot }));
+      return head;
+    }),
+    Object.assign(document.createElement('span'), { className: 'draw-board-total-label', textContent: 'Total' }),
+  ];
+  host.replaceChildren(...nodes);
   return { element: host };
 }
 

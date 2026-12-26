@@ -412,7 +412,7 @@ test('the results screen markup follows the mockup: header with X, round pills, 
   assert.doesNotMatch(screen, /draw-result-who/);
   assert.match(screen, /<button class="icon-close home-nav finished-home-nav" type="button">×<\/button><\/header>/);
   assert.match(screen, /<nav id="draw-result-rounds" class="draw-result-rounds" aria-label="Rounds"><\/nav>/);
-  assert.match(screen, /<button id="draw-share" class="draw-standings-ghost" type="button" hidden>Share result<\/button>/);
+  assert.match(screen, /<button id="draw-share" class="primary" type="button" hidden>Share result<\/button>/);
   assert.match(screen, /<button id="draw-all-rounds" class="review-pill" type="button">All rounds<\/button>/);
   assert.match(screen, /<button class="icon-close draw-sheet-close" type="button" aria-label="Close all rounds" data-sheet-close>×<\/button>/);
   assert.match(screen, /<div id="draw-result-friends"><\/div>\s*<ol id="draw-result-list"/);
@@ -687,20 +687,28 @@ test('the solo case renders: no completed friend, the standings show You alone',
   assert.deepEqual([rows[0].rank, rows[0].name, rows[0].you], [1, 'You', true]);
   const { host } = mountStandingsDom(rows);
   assert.equal(host.children.length, 1);
-  assert.match(host.children[0].className, /is-winner/);
+  // KS1: no one-row victory. Your row is a plain highlighted row; the note
+  // beneath it lives in the sheet (see the board tests).
+  assert.equal(host.children[0].className, 'draw-standings-row draw-board-row you');
+  assert.doesNotMatch(host.children[0].className, /is-winner/);
 });
 
 test('the winner row wears the mockup gold treatment and its seal the player colour', () => {
+  // Mockup B: no gilded winner card, no WINNER tag. Every row is the same flat
+  // line; only the seal keeps the player colour (a flat disc), per KS3.
   const rows = drawStandingsRows({ own: OWN_STANDINGS, friends: [STAND_THADD, STAND_GABE], targets: TARGETS });
   const { host } = mountStandingsDom(rows);
-  const [winner, you] = host.children;
-  assert.match(winner.className, /^draw-standings-row is-winner$/);
-  assert.doesNotMatch(you.className, /is-winner/);
-  assert.equal(find(winner, (node) => node.className === 'draw-standings-rank').textContent, '1');
-  assert.equal(find(winner, (node) => node.className === 'draw-standings-name').children[0].textContent, 'Winner');
-  assert.equal(find(winner, (node) => node.className === 'draw-standings-total').textContent, '3,678');
-  const winnerSeal = find(winner, (node) => node.className?.includes('draw-standings-seal'));
-  assert.match(winnerSeal.attributes.style, /^--ink:#D9302A;--seal-text:/, "Thadd's seal disc");
+  const [first, you] = host.children;
+  assert.equal(first.className, 'draw-standings-row draw-board-row');
+  assert.equal(you.className, 'draw-standings-row draw-board-row you');
+  assert.doesNotMatch(first.className, /is-winner/);
+  assert.equal(find(first, (node) => node.className === 'ft-rank').textContent, '1');
+  assert.equal(find(first, (node) => node.className === 'draw-board-name').textContent, 'Thadd');
+  assert.equal(find(first, (node) => node.className === 'draw-board-name').children.length, 0, 'no WINNER tag inside the name');
+  assert.equal(find(first, (node) => node.className === 'ft-score').textContent, '3,678');
+  const firstSeal = find(first, (node) => node.className?.includes('draw-standings-seal'));
+  assert.match(firstSeal.attributes.style, /^--ink:#D9302A;--seal-text:/, "Thadd's seal disc");
+  assert.equal(firstSeal.textContent, 'T', 'one initial on the flat disc');
   const youSeal = find(you, (node) => node.className?.includes('draw-standings-seal'));
   assert.match(youSeal.attributes.style, /^--ink:#FF4D8D;--seal-text:/, 'your own ink');
 });
@@ -709,21 +717,21 @@ test('a row is not a button: only its five numerals navigate, at that round with
   const rows = drawStandingsRows({ own: OWN_STANDINGS, friends: [STAND_THADD], targets: TARGETS });
   const { host, taps } = mountStandingsDom(rows);
   assert.equal(host.children.length, 2);
+  const cellsOf = (item) => item.children.filter((node) => node.className?.startsWith('draw-board-cell'));
   for (const item of host.children) {
     assert.equal(item.listeners.click, undefined, 'tapping the row does nothing');
-    const cells = find(item, (node) => node.className === 'draw-standings-rounds').children;
+    const cells = cellsOf(item);
     assert.equal(cells.length, 5, 'five round numerals per row');
     assert.ok(cells.every((cell) => typeof cell.listeners.click === 'function'));
   }
-  const thaddCells = find(host.children[0], (node) => node.className === 'draw-standings-rounds').children;
-  thaddCells[2].listeners.click();
+  cellsOf(host.children[0])[2].listeners.click();
   assert.deepEqual(taps, [{ slot: 2, friendId: 'thadd' }]);
-  find(host.children[1], (node) => node.className === 'draw-standings-rounds').children[0].listeners.click();
+  cellsOf(host.children[1])[0].listeners.click();
   assert.deepEqual(taps.at(-1), { slot: 0, friendId: null }, 'You enters as null friendId');
   // A round with no comparable score is a disabled dash, not a tappable zero.
   const short = { ...STAND_THADD, total: 590, rounds: [{ slot: 0, targetId: TARGETS[0], total: 590 }] };
   const solo = mountStandingsDom(drawStandingsRows({ own: null, friends: [short], targets: TARGETS }));
-  const cells = find(solo.host.children[0], (node) => node.className === 'draw-standings-rounds').children;
+  const cells = cellsOf(solo.host.children[0]);
   assert.deepEqual(cells.map((cell) => cell.textContent), ['590', '–', '–', '–', '–']);
   assert.deepEqual(cells.map((cell) => Boolean(cell.disabled)), [false, true, true, true, true]);
   cells[1].listeners.click();
@@ -750,39 +758,49 @@ test('pickFriend runs the same pick a chip tap does: selection, scores and a ref
 
 test('the daily results open on the standings; the gold button enters the globe view and back returns', () => {
   const init = body(modeSource, 'export function initDrawMode(');
+  // The dock's secondary button (no longer gold) opens round 1, You showing.
   assert.match(init, /ui\.sketches\.addEventListener\('click', \(\) => openGlobe\(\{ slot: 0 \}\)\)/);
   assert.match(init, /ui\.globeBack\.addEventListener\('click', showStandings\)/);
   const show = body(modeSource, 'function showResults(');
-  assert.match(show, /ui\.globeView\.hidden = true;\s*ui\.standings\.hidden = false;/);
+  assert.match(show, /ui\.globeView\.hidden = true;\s*ui\.head\.hidden = true;\s*ui\.standings\.hidden = false;/);
   assert.match(show, /renderStandings\(\)/);
-  // A numeral tap becomes a pending pick, applied once the round's chips mount.
+  // A score tap becomes a pending pick, applied once the round's chips mount.
   assert.match(body(modeSource, 'function openGlobe('), /pendingPick = friendId \? \{ slot: Number\(slot\), friendId \} : null;/);
   assert.match(body(modeSource, 'function mountRoundFriends('), /if \(initialFriendId\) roundFriendsWidget\.pickFriend\?\.\(initialFriendId\);/);
+  // A column head opens that round with everyone's drawings (no pending pick).
+  assert.match(body(modeSource, 'function mountBoardHead('), /onPick: \(\{ slot \}\) => openGlobe\(\{ slot \}\)/);
   // Back is a step inside the results, never a new screen: it re-shows the
   // standings and lets any in-flight round paint go.
   const back = body(modeSource, 'function showStandings(');
   assert.match(back, /roundFriendsGeneration\+\+;/);
-  assert.match(back, /ui\.globeView\.hidden = true;\s*ui\.standings\.hidden = false;/);
+  assert.match(back, /ui\.globeView\.hidden = true;\s*ui\.head\.hidden = true;\s*ui\.standings\.hidden = false;/);
 });
 
 test('the daily flow has no All rounds path: the standings replace it; Practice keeps its sheet', () => {
   const standings = pageSource.slice(pageSource.indexOf('<section id="draw-standings"'), pageSource.indexOf('<div id="draw-globe-view"'));
   assert.doesNotMatch(standings, /draw-all-rounds|All rounds/);
-  assert.match(standings, /<button id="draw-share" class="draw-standings-ghost" type="button" hidden>Share result<\/button>/, 'share stays on the standings');
+  assert.match(standings, /<button id="draw-share" class="primary" type="button" hidden>Share result<\/button>/, 'share is the dock primary on the standings');
   const show = body(modeSource, 'function showResults(');
   assert.match(show, /ui\.allRounds\.hidden = true;/);
   assert.match(show, /\/\/ Practice keeps[\s\S]*ui\.allRounds\.hidden = false;/);
 });
 
 test('the standings paint a skeleton while loading, never false zeros, and an error line on failure', () => {
+  // K1: the skeleton is the real board rows as ghosts, painted before the
+  // friends promise is awaited; a failure is a note beside your own row.
   const standings = body(modeSource, 'function renderStandings(');
-  assert.match(standings, /loadingSkeletonHtml\('standings', 'rows'\)/);
-  assert.match(standings, /loadingErrorHtml\('standings'\)/);
+  assert.match(standings, /paintGhostBoard\(\)/);
+  assert.ok(standings.indexOf('paintGhostBoard()') < standings.indexOf('dayFriendsPromise.then('), 'ghost rows before the await');
+  assert.doesNotMatch(standings, /loadingSkeletonHtml/);
+  assert.match(body(modeSource, 'function paintBoard('), /Could not load friends\. Close this and open it again to retry\./);
   assert.doesNotMatch(standings, /textContent: '0'|>0</);
 });
 
 test('the standings and the globe view read one friend summary: same data, one fetch', () => {
-  assert.match(body(modeSource, 'function showResults('), /dayFriendsPromise = Promise\.resolve\(dailySession\.friendDaySummaries\?\.\(\)\)/);
+  // The first fetch is the Daily session's memoised loader; only a cached
+  // paint asks it to revalidate (refreshFriends), so there is never a second
+  // request for a screen that had nothing cached.
+  assert.match(body(modeSource, 'function renderStandings('), /const fresh = cached && dailySession\?\.refreshFriends \? dailySession\.refreshFriends\(\) : dailySession\?\.friendDaySummaries\?\.\(\);\s*dayFriendsPromise = Promise\.resolve\(fresh\)/);
   assert.match(body(modeSource, 'function mountRoundFriends('), /dailySession\.friendRoundSummaries\?\.\(slot\)/);
   // Both hooks are the same cached loader in the Daily session: one request.
   assert.match(dailySource, /friendRoundSummaries: async \(\) => loadFriends\(\),\s*friendDaySummaries: async \(\) => loadFriends\(\)/);

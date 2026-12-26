@@ -42,6 +42,10 @@ test('a level without an unlock has no ticket element', () => {
 
 test('Sketch checks the same level transition before opening the shared stamp', () => {
   const source = readFileSync(new URL('../src/modes/draw-mode.js', import.meta.url), 'utf8');
-  assert.match(source, /award\.levelAfter > award\.levelBefore\) showSketchLevelUp\(award\)/);
+  // K8: the overlay is queued until the sheet settles, as Pin's queueLevelUp.
+  assert.match(source, /function queueSketchLevelUp\(epoch, award, profile, returnFocus\)/);
+  assert.match(source, /profile && award\?\.levelAfter > award\?\.levelBefore/);
+  assert.match(source, /setTimeout\(open, Math\.max\(0, settledAt - performance\.now\(\)\)\)/);
   assert.match(source, /mode: 'sketch'/);
+  assert.doesNotMatch(source, /showSketchLevelUp/);
 });

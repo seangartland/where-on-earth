@@ -279,20 +279,28 @@
   </section>
   <section id="draw-results" class="screen draw-results-screen" hidden>
     <header class="draw-results-head result-line glass"><p class="result-score"><span id="draw-result-label">Sketch</span> · <b id="draw-result-score">0</b></p><div class="draw-results-meta"><p id="draw-result-best" class="streak"></p><p id="draw-result-xp" class="traveler-xp" hidden></p></div><button class="icon-close home-nav finished-home-nav" type="button">×</button></header>
-    <section id="draw-standings" class="draw-standings-card glass" aria-live="polite" hidden>
-      <button id="draw-standings-back" class="review-pill draw-standings-back" type="button" hidden>‹ Back to today</button>
-      <p id="draw-standings-eyebrow" class="draw-standings-eyebrow">Today</p>
-      <div class="draw-standings-winline"><h2 id="draw-standings-winner"></h2><span id="draw-standings-margin" class="draw-standings-margin"></span></div>
-      <p class="draw-standings-cols" aria-hidden="true"><span>Round · tap any score for sketches</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></p>
-      <ol id="draw-standings-list" class="draw-standings-list"></ol>
-      <p class="draw-standings-hint">Highlighted = best score that round</p>
-      <div id="draw-standings-yesterday" class="friends-yesterday" hidden>
-        <div class="friends-yesterday-head"></div>
-        <ol class="friends-yesterday-list"></ol>
-      </div>
-      <div class="draw-standings-actions">
-        <button id="draw-standings-sketches" class="primary primary--gold" type="button">See everyone's sketches</button>
-        <button id="draw-share" class="draw-standings-ghost" type="button" hidden>Share result</button>
+    <section id="draw-standings" class="screen results-screen draw-standings-screen" aria-label="Sketch results" hidden>
+      <div class="results-card glass">
+        <button class="icon-close home-nav finished-home-nav" type="button" aria-label="Back to home">×</button>
+        <button id="draw-standings-back" class="draw-standings-today" type="button" aria-label="Back to today" hidden>‹ Today</button>
+        <header class="results-hero"><p class="result-score"><span id="draw-standings-eyebrow">Sketch</span><b id="draw-standings-total">0</b></p></header>
+        <p class="results-meta"><span id="draw-standings-streak" class="streak"></span><span id="draw-standings-rank" class="result-rank"></span></p>
+        <div id="draw-standings-xp" class="traveler-xp xp-award" hidden aria-live="polite"></div>
+        <section class="friends-today results-section draw-friends-today" id="draw-standings-friends" aria-label="Friends">
+          <p id="draw-standings-signedout" class="friends-today-signedout" hidden></p>
+          <h2 class="friends-today-head"><span class="friends-today-title">Friends</span><small id="draw-standings-count" class="friends-today-count"></small></h2>
+          <div id="draw-standings-cols" class="draw-board-cols"></div>
+          <ol id="draw-standings-list" class="draw-board"></ol>
+          <p id="draw-standings-empty" class="friends-today-empty" hidden></p>
+          <p id="draw-standings-caption" class="draw-board-caption" hidden>Tap a sketch or score to compare · gold is the round's best</p>
+        </section>
+        <button id="draw-standings-yesterday" type="button" class="results-yday" data-state="none" aria-label="Open yesterday's sketches"><span class="results-yday-label">Yesterday</span><b class="results-yday-text"></b><span class="results-yday-chevron" aria-hidden="true">›</span></button>
+        <p class="next-game draw-next-game"><span class="next-game-label">Next game in</span> <b id="draw-next-game-time" class="next-game-time" role="timer">--:--:--</b></p>
+        <div class="results-actions results-dock">
+          <button id="draw-share" class="primary" type="button" hidden>Share result</button>
+          <p id="draw-share-status" role="status"></p>
+          <button id="draw-standings-sketches" class="review-pill" type="button">See everyone's sketches</button>
+        </div>
       </div>
     </section>
     <div id="draw-globe-view" class="draw-globe-view">

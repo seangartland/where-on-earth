@@ -195,11 +195,11 @@ test('the Pin and Sketch Yesterday groups are wired to their reviews', () => {
   assert.match(game, /loadYesterdayLine\(host, state\.daily\.date, openYesterdayReview/);
   assert.match(game, /loadPastPinDay\(yesterdayKey\(state\.daily\.date\)\)/);
   const draw = read('../src/modes/draw-mode.js');
-  assert.match(draw, /loadYesterday\(host, 'sketch', date, openYesterdaySketch\)/);
+  assert.match(draw, /loadYesterdayLine\(host, date, openYesterdaySketch, \{ keepOnMiss: true, game: 'sketch' \}\)/);
   assert.match(draw, /yesterdaySketchImpl\(\{ date: yesterdayKey\(date\), targets: await getDrawPool\(\) \}\)/);
   const split = read('../src/modes/daily-split.js');
-  assert.match(split, /setYesterdaySketchImpl\(\(\{ date, targets \}\) => openPastDailySketch\(\{ date, targets, onLeave: launchDailySketch \}\)\)/);
-  assert.match(draw, /ui\.standingsBack\.hidden = !dailySession\.onLeave/);
+  assert.match(split, /setYesterdaySketchImpl\(\(\{ date, targets \}\) => openPastDailySketch\(\{ date, targets, onLeave: launchDailySketch \}\), prefetchPastSketch\)/);
+  assert.match(draw, /ui\.standingsBack\.hidden = !\(past && \(todaySnapshot \|\| dailySession\?\.onLeave\)\)/);
   const html = read('../index.html');
   assert.match(html, /id="draw-standings-back"[^>]*hidden/);
 });

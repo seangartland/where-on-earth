@@ -148,15 +148,17 @@ test('paintFriendLines adds one line per game only where both finished, and repl
   delete globalThis.document;
 });
 
-test('the Pin results carry a one-line Yesterday button after Friends; Sketch standings keep their group', () => {
+test('the Pin results carry a one-line Yesterday button after Friends; the Sketch sheet carries the same one-line button', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const pinCard = html.slice(html.indexOf('id="friends-today"'), html.indexOf('class="results-actions'));
   assert.match(pinCard, /aria-label="Friends"/);
   assert.match(pinCard, /<button id="results-yesterday" type="button" class="results-yday" data-state="none" aria-label="Open yesterday's rounds">/);
   assert.ok(pinCard.indexOf('results-yday') > pinCard.indexOf('friends-today-list'), 'yesterday sits below today');
   assert.doesNotMatch(pinCard, /friends-yesterday-list|friends-yesterday-head/, 'no Yesterday table on the Pin screen');
-  const sketch = html.slice(html.indexOf('id="draw-standings"'), html.indexOf('draw-standings-actions'));
-  assert.match(sketch, /id="draw-standings-yesterday" class="friends-yesterday" hidden/);
+  const sketch = html.slice(html.indexOf('id="draw-standings"'), html.indexOf('id="draw-globe-view"'));
+  assert.match(sketch, /<button id="draw-standings-yesterday" type="button" class="results-yday" data-state="none" aria-label="Open yesterday's sketches">/);
+  assert.ok(sketch.indexOf('results-yday') > sketch.indexOf('draw-standings-list'), 'yesterday sits below today');
+  assert.doesNotMatch(sketch, /friends-yesterday-list|friends-yesterday-head/, 'no Yesterday table on the Sketch sheet');
 });
 
 test('no em dashes or timezone wording in the new client files', () => {

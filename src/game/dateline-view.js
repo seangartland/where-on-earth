@@ -144,13 +144,14 @@ export function paintYesterdayLine(host, day, onOpen = null) {
   return true;
 }
 
-// Fetches yesterday for Pin and paints the line. Started in parallel with the
-// friends fill; a failed fetch leaves the slot to settle to "none".
-export async function loadYesterdayLine(host, todayKey, onOpen = null, { keepOnMiss = false } = {}) {
+// Fetches yesterday for one game ('pin' by default, 'sketch' for the Sketch
+// results sheet) and paints the line. Started in parallel with the friends
+// fill; a failed fetch leaves the slot to settle to "none".
+export async function loadYesterdayLine(host, todayKey, onOpen = null, { keepOnMiss = false, game = 'pin' } = {}) {
   const dateKey = yesterdayKey(todayKey);
   try {
     const { fetchDayResults } = await import('../account/friends.js');
-    const day = await fetchDayResults('pin', dateKey);
+    const day = await fetchDayResults(game, dateKey);
     // A refetch that comes back empty leaves a painted line as it was.
     if (keepOnMiss && !day && host?.dataset.state === 'ready') return { shown: true, day };
     return { shown: paintYesterdayLine(host, day, onOpen), day };
