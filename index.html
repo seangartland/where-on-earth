@@ -207,29 +207,25 @@
     <section id="results-screen" class="screen results-screen" hidden>
       <div class="results-card glass">
         <button id="results-home" class="icon-close home-nav finished-home-nav" type="button" aria-label="Back to home">×</button>
-        <div class="result-line results-headline"><p class="result-score"><span>Pin</span> · <b id="total-score">0</b></p><p id="result-streak" class="streak"></p></div>
-        <div id="traveler-xp" class="traveler-xp" hidden aria-live="polite"></div>
-        <section class="friends-today" id="friends-today" hidden aria-label="Friends">
+        <header class="results-hero"><p class="result-score"><span id="result-eyebrow">Pin</span><b id="total-score">0</b></p></header>
+        <p class="results-meta"><span id="result-streak" class="streak"></span><span id="result-rank" class="result-rank"></span></p>
+        <div id="traveler-xp" class="traveler-xp xp-award" hidden aria-live="polite"></div>
+        <section class="friends-today results-section" id="friends-today" hidden aria-label="Friends">
           <p class="friends-today-signedout" hidden></p>
-          <div class="friends-today-head"><span class="friends-today-title">Today</span><span class="friends-today-count"></span></div>
+          <h2 class="friends-today-head"><span class="friends-today-title">Friends</span><small class="friends-today-count"></small></h2>
           <p class="friends-today-empty" hidden></p>
           <ol class="friends-today-list"></ol>
-          <button type="button" class="friends-today-link">See all pins</button>
-          <div class="friends-yesterday" hidden>
-            <div class="friends-yesterday-head"></div>
-            <ol class="friends-yesterday-list"></ol>
-          </div>
         </section>
-        <div class="results-actions">
-          <button id="results-postcards" class="review-pill" type="button">Postcards</button>
-          <button id="results-review" class="review-pill" type="button">Review rounds</button>
-          <button id="share-button" class="primary" type="button">Share result</button>
-        </div>
-        <p id="share-status" role="status"></p>
-        <section class="round-breakdown" aria-labelledby="round-breakdown-title">
-          <h2 id="round-breakdown-title">Round-by-round</h2>
+        <button id="results-yesterday" type="button" class="results-yday" data-state="none" aria-label="Open yesterday's rounds"><span class="results-yday-label">Yesterday</span><b class="results-yday-text"></b><span class="results-yday-chevron" aria-hidden="true">›</span></button>
+        <section class="round-breakdown results-section" aria-labelledby="round-breakdown-title">
+          <h2 id="round-breakdown-title">Your rounds <small id="results-km-total"></small></h2>
           <ol id="results-breakdown"></ol>
         </section>
+        <div class="results-actions results-dock">
+          <button id="share-button" class="primary" type="button">Share result</button>
+          <p id="share-status" role="status"></p>
+          <button id="results-review" class="review-pill" type="button">Review rounds on the globe</button>
+        </div>
       </div>
     </section>
 

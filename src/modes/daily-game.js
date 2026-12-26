@@ -13,13 +13,16 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { blankDaily, fetchCanonicalPinIds, settlePinDay } from './pin-canonical.js';
 import { ACCOUNTS_ENABLED, DEG, GAME_KEY, EARN_NAMES, RECAP_FRIEND_PINS_KEY } from '../core/config.js';
-import { cachedFriendPins } from '../account/friends.js';
+import { cachedFriendPins, cachedOwnProfile, progression, progressionAwardFor } from '../account/friends.js';
+import { friendTotals, rankLeaderboard, rankText } from '../game/friend-rows.js';
+import { renderXpBar } from '../account/progression-view.mjs';
+import { loadYesterdayLine } from '../game/dateline-view.js';
 import { clamp, damp } from '../core/math.js';
 import { state } from '../core/state.js';
 import { readJSON, writeJSON, safeSetItem } from '../core/storage.js';
 import { setThumb } from '../core/dom.js';
 import { formatKm, displayedKm, formatShortDailyDate, localDateKey, localYesterday, flagForLocation, PIN_SHARE_LINE } from '../core/format.js';
-import { datelineHeader } from '../game/dateline.js';
+import { datelineHeader, eyebrowDate } from '../game/dateline.js';
 import { buildPostcardCard } from '../meta/postcard-card.js';
 import { placeBestLine } from '../game/place-best.js';
 import { reviewEls, setReviewEls, getFriendLayer, reviewFacing, screenOf, _rv, reviewDay, setReviewDay, isPastReview } from '../game/review-shared.js';
@@ -37,13 +40,14 @@ import { isSignedIn } from '../account/session.js';
 import { bannerId } from '../account/banners.js';
 import { launchDailySketch, refreshDailySplit } from './daily-split.js';
 import { finishStreakForDate, streakText } from './daily-streak.js';
-import { TRUTH_COLOR } from '../account/seal-palette.js';
+import { TRUTH_COLOR, SEAL_DISC_COLORS, contrastTextColor } from '../account/seal-palette.js';
 import { drawInkColor } from '../game/draw-ink.js';
 
 let applyCardTier, passportEntryFor, bindPostcard, recordHistory, syncPassport, clearReveal, Pin;
 let makeOwnBadgeTexture, ownBadgeKind, ANSWER_COLOR, latLngToVec3, routeAxis, routeRadius, globe, camera, frameRevealPoints, frameAnswerCenteredRevealPoints;
 let safeStrip;
 let nextGame;
+let nextGameLabel;
 let nextGameTime;
 let nextGameSub;
 let countdownDay;
@@ -250,6 +254,38 @@ function filePostcardsAway(outcomes) {
   });
 }
 
+// A postcard outcome chip on a round row ("New postcard", "Upgraded"; a
+// first visit reads "Visited" so every outcome kind keeps a way back to the
+// summary). It replaces the Postcards pill: a tap reopens the postcard
+// summary, which returns here.
+const POSTCARD_CHIPS = { new: 'New postcard', upgrade: 'Upgraded', visited: 'Visited' };
+
+export function openPostcardSummaryFromResults() {
+  // Keep the established postcard-summary screen available after completion,
+  // including on a day without a new card.
+  showPostcardSummary(postcardSummaryOutcomes(), showResults, 'Back to results', 'Today’s postcard summary.');
+}
+
+function postcardChip(result) {
+  const kind = result.postcard?.kind;
+  const label = POSTCARD_CHIPS[kind];
+  if (!label) return null;
+  const chip = Object.assign(document.createElement('button'), { type: 'button', className: `results-card-chip is-${kind}`, textContent: label });
+  chip.setAttribute('aria-label', `${label}: open the postcard summary`);
+  chip.addEventListener('click', openPostcardSummaryFromResults);
+  return chip;
+}
+
+// Bumped by every showResults; the async fills below check it so a late
+// answer for an earlier visit to this screen never paints into the new one.
+let resultsEpoch = 0;
+// The level-up overlay waits for the screen to settle: this long after the
+// results paint (and after the fresh profile is in), never during a reflow.
+const RESULTS_SETTLE_MS = 600;
+let resultsSettledAt = 0;
+let yesterdayPending = Promise.resolve(false);
+const FRIEND_COUNT_KEY = 'woe-results-friend-count';
+
 export function showResults() {
   clearReveal();
   hideScreens();
@@ -261,10 +297,15 @@ export function showResults() {
   saveDaily();
   const streak = finishStreak();
   recordHistory();
+  const epoch = ++resultsEpoch;
+  resultsSettledAt = performance.now() + RESULTS_SETTLE_MS;
+  gameEls.results.querySelector('.level-up-overlay')?.remove();
   const total = state.daily.results.reduce((sum, result) => sum + result.score, 0);
   gameEls.total.textContent = total.toLocaleString();
+  gameEls.resultEyebrow.textContent = `Pin · ${eyebrowDate(state.daily.date)}`;
   gameEls.resultStreak.textContent = `${streak} day streak`;
-  syncTravelerXp();
+  gameEls.resultRank.textContent = '';
+  gameEls.resultsKmTotal.textContent = `${formatKm(state.daily.results.reduce((sum, result) => sum + (Number(result.distance) || 0), 0))} off in total`;
   gameEls.resultsBreakdown.replaceChildren(...state.daily.results.map((result, i) => {
     const round = document.createElement('li');
     const number = document.createElement('b');
@@ -283,6 +324,8 @@ export function showResults() {
     place.className = 'place';
     const hasCountry = country && city.toLocaleLowerCase().includes(country.toLocaleLowerCase());
     place.textContent = `${city}${country && !hasCountry ? `, ${country}` : ''} ${flag}`;
+    const chip = postcardChip(result);
+    if (chip) place.append(chip);
     metrics.className = 'result-metrics';
     points.className = 'points';
     points.textContent = roundScore.toLocaleString();
@@ -294,155 +337,260 @@ export function showResults() {
   }));
   tickCountdown();
   syncSignedOutNudge();
-  syncFriendsToday(total);
+  // Everything below paints from what is already held (cached profile, award,
+  // friend pins) and revalidates behind it. The three fetches run in parallel.
+  syncYesterday(epoch);
+  syncTravelerXp(epoch);
+  syncFriendsToday(total, epoch);
 }
 
-async function syncTravelerXp() {
-  const line = document.getElementById('traveler-xp');
-  gameEls.results.querySelector('.level-up-overlay')?.remove();
-  if (!line || !ACCOUNTS_ENABLED || !isSignedIn()) { if (line) line.hidden = true; return; }
-  try {
-    const { progression, progressionAwardFor } = await import('../account/friends.js');
-    const profile = await progression();
-    if (!profile) return;
-    const award = progressionAwardFor(state.daily?.date);
-    if (award) {
-      const { renderXpBar } = await import('../account/progression-view.mjs');
-      const rows = [['Daily completed', award.base], ['Score bonus', award.score], ['Postcards earned', award.postcards], ['Bullseyes', award.bullseyes]].filter(([label, amount], index) => index === 0 || amount);
-      line.className = 'traveler-xp xp-award';
-      line.innerHTML = `<button type="button" class="xp-award-toggle" aria-expanded="false" aria-label="Show XP award details"><strong>+${award.total} XP</strong>${renderXpBar(profile, { awarded: award, compact: true })}<span class="xp-award-next">${profile.xpToNext} to Level ${profile.level + 1}</span><span class="xp-award-chevron" aria-hidden="true">⌄</span></button><div class="xp-award-breakdown" hidden>${rows.map(([label, amount]) => `<span>${label}<b>+${amount}</b></span>`).join('')}</div>`;
-      const toggle = line.querySelector('.xp-award-toggle');
-      const breakdown = line.querySelector('.xp-award-breakdown');
-      toggle.addEventListener('click', () => {
-        const expanded = toggle.getAttribute('aria-expanded') !== 'true';
-        toggle.setAttribute('aria-expanded', String(expanded));
-        toggle.setAttribute('aria-label', `${expanded ? 'Hide' : 'Show'} XP award details`);
-        toggle.classList.toggle('is-expanded', expanded);
-        breakdown.hidden = !expanded;
-      });
-      if (award.levelAfter > award.levelBefore) {
-        const { showLevelUp } = await import('../account/level-up.js');
-        showLevelUp({ award, profile, mode: 'pin', date: state.daily?.date, host: gameEls.results, returnFocus: toggle });
-      }
-    } else {
-      line.className = 'traveler-xp';
-      line.textContent = `Traveler ${profile.level} · ${profile.xpToNext} XP to next level`;
-      window.addEventListener('daily-progression-award', () => syncTravelerXp(), { once: true });
-    }
+// The XP slot. It is in the page at its final size from the first paint: the
+// same toggle shape whether or not the profile or the award is known yet, so
+// the answer changes its text and never its box.
+function xpSlotMarkup(profile, award) {
+  const rows = award ? [['Daily completed', award.base], ['Score bonus', award.score], ['Postcards earned', award.postcards], ['Bullseyes', award.bullseyes]].filter(([, amount], index) => index === 0 || amount) : [];
+  const bar = profile
+    ? renderXpBar(profile, { awarded: award, compact: true, seal: false })
+    : '<div class="xp-bar xp-bar-compact"><div class="xp-bar-copy"><div class="xp-bar-track"><i class="xp-bar-fill" style="width:0%"></i></div></div></div>';
+  const next = profile ? `Level ${profile.level} · ${profile.xpToNext} to Level ${profile.level + 1}` : '';
+  return `<button type="button" class="xp-award-toggle${profile ? '' : ' is-ghost'}" data-award="${award ? 1 : 0}" aria-expanded="false" aria-label="${award ? 'Show XP award details' : 'XP award'}"${award ? '' : ' aria-disabled="true"'}><strong>${award ? `+${award.total} XP` : ''}</strong>${bar}<span class="xp-award-next">${next}</span><span class="xp-award-chevron" aria-hidden="true">⌄</span></button><div class="xp-award-breakdown" hidden>${rows.map(([label, amount]) => `<span>${label}<b>+${amount}</b></span>`).join('')}</div>`;
+}
+
+function paintXpSlot(line, profile, award) {
+  const wasExpanded = line.querySelector('.xp-award-toggle')?.getAttribute('aria-expanded') === 'true';
+  line.className = 'traveler-xp xp-award';
+  line.innerHTML = xpSlotMarkup(profile, award);
+  if (!line.dataset.wired) {
+    line.dataset.wired = '1';
+    line.addEventListener('click', (event) => {
+      const toggle = event.target.closest?.('.xp-award-toggle');
+      if (!toggle || toggle.dataset.award !== '1') return;
+      const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.setAttribute('aria-label', `${expanded ? 'Hide' : 'Show'} XP award details`);
+      toggle.classList.toggle('is-expanded', expanded);
+      line.querySelector('.xp-award-breakdown').hidden = !expanded;
+    });
+  }
+  if (wasExpanded && award) {
+    const toggle = line.querySelector('.xp-award-toggle');
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-label', 'Hide XP award details');
+    toggle.classList.add('is-expanded');
+    line.querySelector('.xp-award-breakdown').hidden = false;
+  }
+  if (profile) {
     const card = gameEls.results.querySelector('.results-card');
-    if (card) card.dataset.callingCard = bannerId(profile.loadout.cardId);
-    line.hidden = false;
-  } catch { line.hidden = true; }
+    if (card) card.dataset.callingCard = bannerId(profile.loadout?.cardId);
+  }
+  return line.querySelector('.xp-award-toggle');
 }
 
-// The Friends today card on the results screen: a true leaderboard of
-// today's totals (rankLeaderboard ranks the player by score alongside
-// friends, with rank numbers) so a player can find how friends did
-// without opening the round-by-round review. Hidden unless signed in with
-// at least one friend who played today.
-async function syncFriendsToday(total) {
+// Opens the level-up overlay once the screen has settled, and only if this is
+// still the same visit to the results screen.
+function queueLevelUp(epoch, award, profile, returnFocus) {
+  if (!(award?.levelAfter > award?.levelBefore)) return;
+  const open = async () => {
+    if (epoch !== resultsEpoch || state.gameMode !== 'results') return;
+    const { showLevelUp } = await import('../account/level-up.js');
+    if (epoch !== resultsEpoch || state.gameMode !== 'results') return;
+    showLevelUp({ award, profile, mode: 'pin', date: state.daily?.date, host: gameEls.results, returnFocus });
+  };
+  setTimeout(open, Math.max(0, resultsSettledAt - performance.now()));
+}
+
+async function syncTravelerXp(epoch = resultsEpoch) {
+  const line = document.getElementById('traveler-xp');
+  if (!line) return;
+  if (!ACCOUNTS_ENABLED || !isSignedIn()) { line.hidden = true; return; }
+  const date = state.daily?.date;
+  // First paint: the cached profile (loaded at boot) and the award the
+  // submission already returned. Missing pieces leave the same box, emptier.
+  line.hidden = false;
+  paintXpSlot(line, cachedOwnProfile(), progressionAwardFor(date));
+  try {
+    const profile = await progression();
+    if (epoch !== resultsEpoch) return;
+    if (!profile) { if (!cachedOwnProfile()) line.hidden = true; return; }
+    const award = progressionAwardFor(date);
+    const toggle = paintXpSlot(line, profile, award);
+    if (award) queueLevelUp(epoch, award, profile, toggle);
+    else window.addEventListener('daily-progression-award', () => { if (epoch === resultsEpoch) syncTravelerXp(epoch); }, { once: true });
+  } catch { if (epoch === resultsEpoch && !cachedOwnProfile()) line.hidden = true; }
+}
+
+// Yesterday, collapsed to one line. The fetch starts with the results paint,
+// in parallel with the friends fill, and lands in a slot reserved by CSS.
+// `refresh` (a return to the tab) keeps a painted line in place.
+function syncYesterday(epoch, { refresh = false } = {}) {
+  const host = gameEls.resultsYesterday;
+  if (!host) return yesterdayPending;
+  if (!ACCOUNTS_ENABLED || !isSignedIn()) {
+    host.dataset.state = 'none';
+    yesterdayPending = Promise.resolve(false);
+    return yesterdayPending;
+  }
+  if (!refresh || host.dataset.state !== 'ready') host.dataset.state = 'loading';
+  yesterdayPending = loadYesterdayLine(host, state.daily.date, openYesterdayReview, { keepOnMiss: true }).then((out) => out.shown, () => false);
+  return yesterdayPending;
+}
+
+function readFriendCount() {
+  try { return Math.max(0, Math.min(8, Number.parseInt(localStorage.getItem(FRIEND_COUNT_KEY), 10) || 0)); } catch { return 0; }
+}
+
+function rememberFriendCount(count) {
+  try { localStorage.setItem(FRIEND_COUNT_KEY, String(count)); } catch { /* unavailable */ }
+}
+
+// One leaderboard row: rank, flat initial disc (no level ring), name, gap to
+// you, total. Titles and levels are not drawn here. The identity is a button
+// that opens the friend's profile (it fetches its own data on tap).
+function friendRowKey(entry) { return entry.you ? 'you' : entry.friendId; }
+
+function friendTotalRow(entry, total) {
+  const li = document.createElement('li');
+  li.className = `friend-total-row${entry.you ? ' you' : ''}`;
+  li.dataset.key = friendRowKey(entry);
+  const rk = Object.assign(document.createElement('span'), { className: 'ft-rank' });
+  const identityButton = Object.assign(document.createElement('button'), { type: 'button', className: 'ft-identity', 'aria-label': `Open ${entry.name}'s profile` });
+  const av = Object.assign(document.createElement('span'), { className: 'ft-av', textContent: entry.initial });
+  const discColor = entry.you ? null : SEAL_DISC_COLORS[entry.seal?.disc];
+  if (discColor) { av.style.background = discColor; av.style.color = contrastTextColor(discColor, '#ffffff', '#231a05'); }
+  const nm = Object.assign(document.createElement('span'), { className: 'ft-name' });
+  identityButton.append(av, nm);
+  if (!entry.you) identityButton.addEventListener('click', async () => { const { openFriendProfile } = await import('../social/friend-profile.js'); openFriendProfile(entry.friendId, identityButton); });
+  else { identityButton.disabled = true; identityButton.removeAttribute('aria-label'); }
+  const dl = Object.assign(document.createElement('span'), { className: 'ft-delta' });
+  const sc = Object.assign(document.createElement('span'), { className: 'ft-score' });
+  li.append(rk, identityButton, dl, sc);
+  fillFriendTotalRow(li, entry, total);
+  return li;
+}
+
+// Numbers only: a row that is already there is updated, never rebuilt.
+function fillFriendTotalRow(li, entry, total) {
+  li.querySelector('.ft-rank').textContent = `${entry.rank}.`;
+  li.querySelector('.ft-name').textContent = entry.you ? 'You' : entry.name;
+  const gap = entry.total - total;
+  li.querySelector('.ft-delta').textContent = entry.you ? '' : `${gap > 0 ? '+' : ''}${gap.toLocaleString()}`;
+  li.querySelector('.ft-score').textContent = entry.total.toLocaleString();
+}
+
+function paintFriendBoard(list, ranked, total, { animateNew = false } = {}) {
+  const keys = ranked.map(friendRowKey);
+  const current = [...list.children].map((li) => li.dataset.key || '');
+  if (keys.length === current.length && keys.every((key, i) => key === current[i])) {
+    ranked.forEach((entry, i) => fillFriendTotalRow(list.children[i], entry, total));
+    return;
+  }
+  const had = new Set(current);
+  list.replaceChildren(...ranked.map((entry) => {
+    const li = friendTotalRow(entry, total);
+    if (animateNew && !had.has(friendRowKey(entry))) li.classList.add('is-new');
+    return li;
+  }));
+}
+
+// Ghost rows for a first visit with nothing cached: the real row markup, no
+// text, as many as the last visit had, so the box is about the right size.
+function paintGhostRows(list) {
+  const count = readFriendCount();
+  if (!count) return false;
+  list.replaceChildren(...Array.from({ length: count + 1 }, () => {
+    const li = document.createElement('li');
+    li.className = 'friend-total-row is-ghost';
+    li.setAttribute('aria-hidden', 'true');
+    li.innerHTML = '<span class="ft-rank"></span><span class="ft-identity"><span class="ft-av"></span><span class="ft-name"></span></span><span class="ft-delta"></span><span class="ft-score"></span>';
+    return li;
+  }));
+  return true;
+}
+
+// The Friends section on the results screen: a true leaderboard of today's
+// totals (rankLeaderboard ranks the player by score alongside friends) so a
+// player can find how friends did without opening the round-by-round review.
+// Rows paint synchronously from the guess-response cache (cachedFriendPins);
+// fetchFriendPins only revalidates, and updates numbers in place. Hidden
+// unless signed in with at least one friend who played today.
+async function syncFriendsToday(total, epoch = resultsEpoch) {
   const card = gameEls.results.querySelector('.friends-today');
   if (!card) return;
-  // The dedicated completion action keeps the personal round review
-  // reachable even when this card has friend results to show.
   const note = card.querySelector('.friends-today-signedout');
   const head = card.querySelector('.friends-today-head');
   const list = card.querySelector('.friends-today-list');
-  const link = card.querySelector('.friends-today-link');
+  const emptyLine = card.querySelector('.friends-today-empty');
   if (!ACCOUNTS_ENABLED || !isSignedIn()) {
     note.textContent = "Friends can't see this score until you sign in: queued scores send automatically once you do.";
     note.hidden = false;
     head.hidden = true;
     list.hidden = true;
-    link.hidden = true;
-    card.querySelector('.friends-today-empty').hidden = true;
-    card.querySelector('.friends-yesterday').hidden = true;
+    emptyLine.hidden = true;
     card.hidden = false;
     return;
   }
   note.hidden = true;
-  head.hidden = false;
-  list.hidden = false;
-  link.hidden = false;
-  const emptyLine = card.querySelector('.friends-today-empty');
   emptyLine.hidden = true;
-  card.querySelector('.friends-today-title').textContent = datelineHeader('Today', state.daily.date);
-  try {
-    // Yesterday rides along behind the same spoiler rule, which the worker
-    // enforces: it comes back only if this player finished yesterday.
-    const yesterdayShown = import('../game/dateline-view.js')
-      .then(({ loadYesterday }) => loadYesterday(card.querySelector('.friends-yesterday'), 'pin', state.daily.date, openYesterdayReview))
-      .then((out) => out.shown, () => false);
-    const [{ fetchFriendPins, progression, friendProgression }, { friendTotals, rankLeaderboard }, { renderAvatar, avatarName }] = await Promise.all([
-      import('../account/friends.js'),
-      import('../game/friend-rows.js'),
-      import('../account/avatar.js'),
-    ]);
-    let pins = await fetchFriendPins(state.daily.date);
-    if (!pins) {
-      // One quiet retry before concluding there is no friend data.
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      pins = await fetchFriendPins(state.daily.date);
-    }
-    const rounds = (state.daily.ids || []).map((locationId, i) => ({ locationId, answer: state.selected[i] }));
+  const date = state.daily.date;
+  const rounds = (state.daily.ids || []).map((locationId, i) => ({ locationId, answer: state.selected[i] }));
+  const countEl = card.querySelector('.friends-today-count');
+  const paint = (pins, { animateNew = false } = {}) => {
     const totals = pins ? friendTotals(pins, rounds) : [];
-    if (!totals.length) {
-      // Nobody else has played today. If yesterday has entries the card still
-      // shows, with a quiet line in today's place.
-      if (!(await yesterdayShown)) { card.hidden = true; return; }
-      card.querySelector('.friends-today-count').textContent = '';
-      list.replaceChildren();
-      list.hidden = true;
-      link.hidden = true;
-      emptyLine.textContent = `No friends on ${formatShortDailyDate(state.daily.date)} yet.`;
-      emptyLine.hidden = false;
-      card.hidden = false;
+    if (!totals.length) return false;
+    const ranked = rankLeaderboard(total, totals);
+    const you = ranked.find((entry) => entry.you);
+    head.hidden = false;
+    list.hidden = false;
+    emptyLine.hidden = true;
+    countEl.textContent = `${totals.length} played today`;
+    gameEls.resultRank.textContent = rankText(you.rank, ranked.length);
+    paintFriendBoard(list, ranked, total, { animateNew });
+    card.hidden = false;
+    return true;
+  };
+  // 1. Synchronous: the cache already holds every round's friends.
+  let painted = false;
+  try { painted = paint(cachedFriendPins(date)); } catch { /* a bad cache entry: the revalidate below repaints */ }
+  if (!painted && readFriendCount()) {
+    head.hidden = false;
+    list.hidden = false;
+    countEl.textContent = '';
+    paintGhostRows(list);
+    card.hidden = false;
+  }
+  // 2. Revalidate behind it. A failed fetch falls back to the same cache.
+  try {
+    const { fetchFriendPins } = await import('../account/friends.js');
+    const pins = await fetchFriendPins(date);
+    if (epoch !== resultsEpoch) return;
+    if (paint(pins, { animateNew: painted })) {
+      rememberFriendCount(friendTotals(pins, rounds).length);
       return;
     }
-    await yesterdayShown;
-    card.querySelector('.friends-today-count').textContent = totals.length === 1 ? '1 played' : `${totals.length} played`;
-    const identities = new Map();
-    const ranked = rankLeaderboard(total, totals);
-    await Promise.all(ranked.map(async (entry) => {
-      try { identities.set(entry.you ? 'you' : entry.friendId, entry.you ? await progression() : await friendProgression(entry.friendId)); } catch { /* identity is decorative; score remains usable */ }
-    }));
-    const row = (entry) => {
-      const li = document.createElement('li');
-      li.className = `friend-total-row${entry.you ? ' you' : ''}`;
-      const identity = identities.get(entry.you ? 'you' : entry.friendId);
-      const rk = Object.assign(document.createElement('span'), { className: 'ft-rank', textContent: `${entry.rank}.` });
-      const identityButton = Object.assign(document.createElement('button'), { type: 'button', className: 'ft-identity', 'aria-label': `Open ${entry.name}'s profile` });
-      const av = identity ? renderAvatar(identity.loadout.avatar, 28, { compact: true, name: identity.displayName || entry.name, level: identity.level }) : Object.assign(document.createElement('span'), { className: 'ft-av', textContent: entry.initial });
-      const copy = Object.assign(document.createElement('span'), { className: 'ft-identity-copy' });
-      const nm = Object.assign(document.createElement('span'), { className: 'ft-name', textContent: identity?.displayName || entry.name });
-      const title = Object.assign(document.createElement('span'), { className: 'ft-title', textContent: identity ? avatarName(identity.loadout.titleId) : '' });
-      const level = Object.assign(document.createElement('span'), { className: 'ft-level', textContent: identity ? `Lv ${identity.level}` : '' });
-      copy.append(nm, title); identityButton.append(av, copy, level);
-      if (!entry.you) identityButton.addEventListener('click', async () => { const { openFriendProfile } = await import('../social/friend-profile.js'); openFriendProfile(entry.friendId, identityButton); });
-      else identityButton.disabled = true;
-      const dl = Object.assign(document.createElement('span'), { className: 'ft-delta', textContent: entry.you ? '' : `${entry.total - total > 0 ? '+' : ''}${(entry.total - total).toLocaleString()}` });
-      const sc = Object.assign(document.createElement('span'), { className: 'ft-score', textContent: entry.total.toLocaleString() });
-      li.append(rk, identityButton, dl, sc);
-      return li;
-    };
-    list.replaceChildren(...ranked.map(row));
-    if (!card.dataset.wired) {
-      card.dataset.wired = '1';
-      card.querySelector('.friends-today-link')?.addEventListener('click', () => enterReview());
-    }
+    // Nobody else has played today. If yesterday has an entry the section
+    // shows with a quiet line in today's place; otherwise it stays away.
+    rememberFriendCount(0);
+    gameEls.resultRank.textContent = '';
+    if (!(await yesterdayPending)) { if (epoch === resultsEpoch) card.hidden = true; return; }
+    if (epoch !== resultsEpoch) return;
+    countEl.textContent = '';
+    list.replaceChildren();
+    list.hidden = true;
+    emptyLine.textContent = `No friends on ${formatShortDailyDate(date)} yet.`;
+    emptyLine.hidden = false;
+    head.hidden = false;
     card.hidden = false;
-    // If the player's rank sits below the fold, open the list scrolled so
-    // their row is centered with a neighbor above and below; a rank inside
-    // the fold leaves the scroll alone.
-    const youRow = list.querySelector('.friend-total-row.you');
-    if (youRow && list.scrollHeight > list.clientHeight) {
-      const lr = list.getBoundingClientRect();
-      const rr = youRow.getBoundingClientRect();
-      if (rr.bottom > lr.bottom || rr.top < lr.top) {
-        list.scrollTop += (rr.top - lr.top) - (list.clientHeight - youRow.offsetHeight) / 2;
-      }
-    }
-  } catch { card.hidden = true; }
+  } catch { if (epoch === resultsEpoch && !painted) card.hidden = true; }
+}
+
+// A return to the tab on the results screen: friends may have played or
+// accepted since. Repaint from the cache, then revalidate; numbers change in
+// place and a painted Yesterday line is left alone if its refetch fails.
+function refreshResultsInPlace() {
+  if (state.gameMode !== 'results' || gameEls.results.hidden || !state.daily?.results) return;
+  const total = state.daily.results.reduce((sum, result) => sum + result.score, 0);
+  syncYesterday(resultsEpoch, { refresh: true });
+  syncFriendsToday(total, resultsEpoch);
 }
 
 function syncSignedOutNudge() {
@@ -467,7 +615,9 @@ function syncSignedOutNudge() {
     nudge.remove();
   });
   nudge.append(addFriends, dismiss);
-  gameEls.results.querySelector('.results-actions').after(nudge);
+  // Part of the first paint (showResults runs this synchronously), above the
+  // dock and below the rounds; never between the player and the action bar.
+  gameEls.results.querySelector('.round-breakdown').after(nudge);
 }
 
 function nudgeDismissals(key) {
@@ -568,9 +718,10 @@ export function tickCountdown() {
   const ready = state.daily.date !== today;
   const time = ready ? 'New game ready' : formatCountdown(msToMidnight());
   nextGame.classList.toggle('ready', ready);
-  nextGame.firstElementChild.hidden = ready;
+  nextGameLabel.hidden = ready;
   nextGameTime.textContent = ready ? 'Play today’s game →' : time;
-  nextGameSub.textContent = ready ? 'Five new places are waiting' : 'Five new places at midnight';
+  nextGameSub.textContent = ready ? 'Five new places are waiting' : '';
+  nextGameSub.hidden = !ready;
   if (reviewCountdown) {
     reviewCountdown.classList.toggle('ready', ready);
     reviewCountdown.textContent = ready ? 'Play today →' : `Next ${time}`;
@@ -851,22 +1002,17 @@ export function initDailyGame(main) {
     frameAnswerCenteredRevealPoints, safeStrip } = main);
   gameEls.play.addEventListener('click', startGame);
   gameEls.share.addEventListener('click', () => shareResult(shareText()));
-  gameEls.resultsPostcards.addEventListener('click', () => {
-    // Keep the established postcard-summary screen available after completion,
-    // including on a day without a new card.
-    showPostcardSummary(postcardSummaryOutcomes(), showResults, 'Back to results', 'Today’s postcard summary.');
-  });
   gameEls.resultsReview.addEventListener('click', () => enterReview());
 }
 
-// The next-game panel and its one-second tick.
+// The next-game line and its one-second tick. It is the last row of the
+// results action bar: plain text, no panel.
 export function initDailyCountdown() {
-  nextGame = document.createElement('div');
+  nextGame = document.createElement('p');
   nextGame.className = 'next-game';
-  nextGame.innerHTML = '<p class="eyebrow">Next game in</p><span class="next-game-time" role="timer">--:--:--</span><p class="next-game-sub">Five new places at midnight</p>';
-  // The panel closes the results card, under the round breakdown. (It used
-  // to anchor on #share-status, which now sits above the breakdown.)
-  (gameEls.results.querySelector('.round-breakdown') || gameEls.status).after(nextGame);
+  nextGame.innerHTML = '<span class="next-game-label">Next game in</span> <b class="next-game-time" role="timer">--:--:--</b><small class="next-game-sub" hidden></small>';
+  (gameEls.results.querySelector('.results-dock') || gameEls.status).append(nextGame);
+  nextGameLabel = nextGame.querySelector('.next-game-label');
   nextGameTime = nextGame.querySelector('.next-game-time');
   nextGameSub = nextGame.querySelector('.next-game-sub');
   countdownDay = localDateKey();
@@ -874,22 +1020,13 @@ export function initDailyCountdown() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     tickCountdown();
-    // Back in the foreground on the results screen: a friend may have played
-    // or accepted since we last fetched, so refetch and repaint the card.
-    if (state.gameMode === 'results' && !gameEls.results.hidden && state.daily?.results) {
-      syncFriendsToday(state.daily.results.reduce((sum, result) => sum + result.score, 0));
-    }
+    refreshResultsInPlace();
   });
   nextGame.addEventListener('click', () => { if (nextGame.classList.contains('ready')) openNewDaily(); });
 }
 
 // The results header, the review screen, its pins and routes, and listeners.
 export function initReview() {
-
-  const resultsGlobe = document.createElement('button');
-  resultsGlobe.className = 'text-button results-globe';
-  resultsGlobe.textContent = 'See your rounds on the globe';
-  (gameEls.share.closest('.results-actions') || gameEls.share).before(resultsGlobe);
 
   const reviewScreen = document.createElement('section');
   reviewScreen.className = 'screen review-screen';
@@ -957,7 +1094,6 @@ export function initReview() {
     return { guess, answer, line, points: [] };
   });
   window.addEventListener('resize', () => reviewRounds.forEach((r) => r.line.material.resolution.set(state.viewW, state.viewH)));
-  resultsGlobe.addEventListener('click', () => enterReview());
   if (gameEls.postcardSummaryContinue) {
     gameEls.postcardSummaryContinue.addEventListener('click', () => postcardSummaryNext());
   }

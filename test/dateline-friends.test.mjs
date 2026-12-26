@@ -148,12 +148,13 @@ test('paintFriendLines adds one line per game only where both finished, and repl
   delete globalThis.document;
 });
 
-test('the Pin card and Sketch standings carry a hidden Yesterday host inside the same card', () => {
+test('the Pin results carry a one-line Yesterday button after Friends; Sketch standings keep their group', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const pinCard = html.slice(html.indexOf('id="friends-today"'), html.indexOf('class="results-actions"'));
+  const pinCard = html.slice(html.indexOf('id="friends-today"'), html.indexOf('class="results-actions'));
   assert.match(pinCard, /aria-label="Friends"/);
-  assert.match(pinCard, /class="friends-yesterday" hidden/);
-  assert.ok(pinCard.indexOf('friends-yesterday') > pinCard.indexOf('friends-today-link'), 'yesterday sits below today');
+  assert.match(pinCard, /<button id="results-yesterday" type="button" class="results-yday" data-state="none" aria-label="Open yesterday's rounds">/);
+  assert.ok(pinCard.indexOf('results-yday') > pinCard.indexOf('friends-today-list'), 'yesterday sits below today');
+  assert.doesNotMatch(pinCard, /friends-yesterday-list|friends-yesterday-head/, 'no Yesterday table on the Pin screen');
   const sketch = html.slice(html.indexOf('id="draw-standings"'), html.indexOf('draw-standings-actions'));
   assert.match(sketch, /id="draw-standings-yesterday" class="friends-yesterday" hidden/);
 });

@@ -15,12 +15,12 @@ test('Pin reveal has an explicit advance control with settling feedback', () => 
   assert.match(round, /gameEls\.revealAdvance\.addEventListener\('click'/);
 });
 
-test('Pin completion exposes postcard, review, and share controls directly', () => {
-  assert.match(html, /id="results-postcards"[^>]*>Postcards/);
-  assert.match(html, /id="results-review"[^>]*>Review rounds/);
+test('Pin completion exposes one merged review control and share, and postcards via the round chips', () => {
+  assert.doesNotMatch(html, /id="results-postcards"/, 'the Postcards pill is gone');
+  assert.match(html, /id="results-review"[^>]*>Review rounds on the globe/);
   assert.match(html, /id="share-button"[^>]*>Share result/);
-  assert.match(daily, /resultsPostcards\.addEventListener\('click'/);
-  assert.match(daily, /resultsReview\.addEventListener\('click', \(\) => enterReview\(\)\)/);
+  assert.doesNotMatch(daily, /friends-today-link|results-globe/, 'the duplicate review controls are merged');
+  assert.match(daily, /gameEls\.resultsReview\.addEventListener\('click', \(\) => enterReview\(\)\)/);
   assert.match(daily, /showPostcardSummary\(postcardSummaryOutcomes\(\), showResults, 'Back to results'/);
 });
 
@@ -32,22 +32,18 @@ test('completion controls wire in the minimal-DOM harness', () => {
   });
   const play = button();
   const share = button();
-  const postcards = button();
   const review = button();
-  const gameEls = { play, share, resultsPostcards: postcards, resultsReview: review };
+  const gameEls = { play, share, resultsReview: review };
   const start = daily.indexOf('export function initDailyGame(main) {');
-  const end = daily.indexOf('\n}\n\n// The next-game panel', start) + 2;
+  const end = daily.indexOf('\n}\n\n// The next-game line', start) + 2;
   const source = daily.slice(start, end).replace('export function', 'function');
   const calls = [];
-  const init = new Function('gameEls', 'startGame', 'shareResult', 'shareText', 'showPostcardSummary', 'postcardSummaryOutcomes', 'showResults', 'enterReview', `${source}; return initDailyGame;`)(
+  const init = new Function('gameEls', 'startGame', 'shareResult', 'shareText', 'enterReview', `${source}; return initDailyGame;`)(
     gameEls,
-    () => calls.push('start'), () => calls.push('share'), () => 'shared text',
-    (...args) => calls.push(['postcards', ...args]), () => ['earned'], () => calls.push('results'), () => calls.push('review'),
+    () => calls.push('start'), () => calls.push('share'), () => 'shared text', () => calls.push('review'),
   );
   init({});
   share.listeners.click();
-  postcards.listeners.click();
   review.listeners.click();
-  assert.deepEqual(calls.slice(0, 2), ['share', ['postcards', ['earned'], calls[1][2], 'Back to results', 'Today’s postcard summary.']]);
-  assert.equal(calls.at(-1), 'review');
+  assert.deepEqual(calls, ['share', 'review']);
 });

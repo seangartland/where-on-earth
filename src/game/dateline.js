@@ -9,6 +9,7 @@
 //   { date, finished, you: { total } | null, friends: [{ friendId, displayName, total }] }
 // ---------------------------------------------------------------------------
 import { formatShortDailyDate } from '../core/format.js';
+import { ordinal } from './friend-rows.js';
 
 // "Today - Thu, Dec 25": the relative word first, then the date in the
 // viewer's own locale format. Plain hyphen, no timezone wording.
@@ -50,4 +51,24 @@ export function friendDatelineLine(friendId, days) {
     return { dateKey, total, text: `${formatShortDailyDate(dateKey)} - ${total.toLocaleString()}` };
   }
   return null;
+}
+
+// The collapsed Yesterday line on the Pin results screen: "you 3rd · Meg won
+// with 4,390" (or "you won with 4,390" when the viewer topped the day), or
+// null when the group would not show. Built on yesterdayGroup, so the same
+// spoiler rule applies.
+export function yesterdayLine(day) {
+  const rows = yesterdayGroup(day);
+  if (!rows) return null;
+  const winner = rows[0];
+  const you = rows.find((row) => row.you);
+  const score = winner.total.toLocaleString();
+  return winner.you ? `you won with ${score}` : `you ${ordinal(you.rank)} \u00b7 ${winner.name} won with ${score}`;
+}
+
+// "Fri 25 Dec": the results eyebrow's date, weekday first, English short names.
+export function eyebrowDate(dateKey) {
+  const parts = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(new Date(`${dateKey}T12:00:00`));
+  const pick = (type) => parts.find((part) => part.type === type)?.value || '';
+  return `${pick('weekday')} ${pick('day')} ${pick('month')}`;
 }

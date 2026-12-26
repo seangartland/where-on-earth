@@ -54,8 +54,11 @@ test('a server error returns the cached payload, and other dates stay null', asy
 const game = readFileSync(new URL('../src/modes/daily-game.js', import.meta.url), 'utf8');
 const friends = readFileSync(new URL('../src/modes/daily-friends.js', import.meta.url), 'utf8');
 
-test('syncFriendsToday retries the fetch once after about 1.5 s before hiding the card', () => {
-  assert.match(game, /let pins = await fetchFriendPins\(state\.daily\.date\);\n\s+if \(!pins\) \{[\s\S]*?setTimeout\(resolve, 1500\)[\s\S]*?pins = await fetchFriendPins\(state\.daily\.date\);/);
+test('syncFriendsToday paints the cache first and only revalidates: no blind 1.5 s retry', () => {
+  const fn = game.match(/async function syncFriendsToday\(total, epoch = resultsEpoch\) \{[\s\S]*?\n}\n/)?.[0] || '';
+  assert.ok(fn);
+  assert.ok(fn.indexOf('paint(cachedFriendPins(date))') > -1 && fn.indexOf('paint(cachedFriendPins(date))') < fn.indexOf('await fetchFriendPins(date)'), 'the cache paints before the fetch is awaited');
+  assert.doesNotMatch(fn, /setTimeout\(resolve, 1500\)/);
 });
 
 test('the restoring reveal adopts late data whenever the view is current', () => {
@@ -70,6 +73,7 @@ test('the live daily-friend-pins handler keeps its SLOW_MS guard', () => {
 });
 
 test('returning to the foreground refetches on the results card and the recap', () => {
-  assert.match(game, /addEventListener\('visibilitychange'[\s\S]*?state\.gameMode === 'results'[\s\S]*?syncFriendsToday\(/);
+  assert.match(game, /addEventListener\('visibilitychange'[\s\S]*?refreshResultsInPlace\(\)/);
+  assert.match(game, /function refreshResultsInPlace\(\) \{[\s\S]*?state\.gameMode !== 'results'[\s\S]*?syncFriendsToday\(/);
   assert.match(friends, /addEventListener\('visibilitychange'[\s\S]*?v\.mode !== 'recap'[\s\S]*?fetchFriendPins\(date\)[\s\S]*?adopt\(v\)\) render\(v\)/);
 });

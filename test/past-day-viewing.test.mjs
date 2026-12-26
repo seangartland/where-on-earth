@@ -192,7 +192,7 @@ test('every way out of a review drops a prior day, and today keeps its own flow'
 
 test('the Pin and Sketch Yesterday groups are wired to their reviews', () => {
   const game = read('../src/modes/daily-game.js');
-  assert.match(game, /loadYesterday\(card\.querySelector\('\.friends-yesterday'\), 'pin', state\.daily\.date, openYesterdayReview\)/);
+  assert.match(game, /loadYesterdayLine\(host, state\.daily\.date, openYesterdayReview/);
   assert.match(game, /loadPastPinDay\(yesterdayKey\(state\.daily\.date\)\)/);
   const draw = read('../src/modes/draw-mode.js');
   assert.match(draw, /loadYesterday\(host, 'sketch', date, openYesterdaySketch\)/);

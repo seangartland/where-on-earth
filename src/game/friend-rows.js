@@ -45,7 +45,7 @@ export function friendTotals(pins, rounds) {
   for (const round of rounds || []) {
     const friends = pins?.locations?.[round.locationId]?.friends || [];
     for (const row of friendRows(friends, round.answer)) {
-      const entry = byFriend.get(row.friendId) || { friendId: row.friendId, name: row.name, initial: row.initial, total: 0, rounds: 0 };
+      const entry = byFriend.get(row.friendId) || { friendId: row.friendId, name: row.name, initial: row.initial, seal: row.seal, total: 0, rounds: 0 };
       entry.total += row.score;
       entry.rounds += 1;
       byFriend.set(row.friendId, entry);
@@ -61,7 +61,7 @@ export function friendTotals(pins, rounds) {
 export function rankLeaderboard(youTotal, totals) {
   const entries = [
     { you: true, name: 'You', initial: friendInitial('You'), total: youTotal },
-    ...(totals || []).map((f) => ({ you: false, friendId: f.friendId, name: f.name, initial: f.initial, total: f.total })),
+    ...(totals || []).map((f) => ({ you: false, friendId: f.friendId, name: f.name, initial: f.initial, seal: f.seal, total: f.total })),
   ].sort((a, b) => b.total - a.total);
   let rank = 0;
   let prev = null;
@@ -69,6 +69,20 @@ export function rankLeaderboard(youTotal, totals) {
     if (entry.total !== prev) { rank = i + 1; prev = entry.total; }
     return { ...entry, rank };
   });
+}
+
+// "1st", "2nd", "3rd", "4th", "11th", "21st".
+export function ordinal(n) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'}`;
+}
+
+// The results meta line's rank: "4th of 4", or "last of 4" when the player is
+// last outright. Empty when nobody else played (a rank of one is no rank).
+export function rankText(rank, count) {
+  if (!(count > 1) || !(rank >= 1)) return '';
+  return rank === count ? `last of ${count}` : `${ordinal(rank)} of ${count}`;
 }
 
 export function chipText(row) {

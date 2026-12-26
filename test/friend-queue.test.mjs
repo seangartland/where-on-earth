@@ -140,12 +140,13 @@ test('flush drops an entry the worker rejects as outside the submittable window 
 
 test('the Daily results screen shows the signed-out note in the friends card\'s place, and hides it when signed in', () => {
   const source = fs.readFileSync(new URL('../src/modes/daily-game.js', import.meta.url), 'utf8');
-  const fn = source.match(/async function syncFriendsToday\(total\) \{[\s\S]*?\n}\n/)?.[0] || '';
+  const fn = source.match(/async function syncFriendsToday\(total, epoch = resultsEpoch\) \{[\s\S]*?\n}\n/)?.[0] || '';
   assert.ok(fn, 'syncFriendsToday should be found');
   const signedOutBranch = fn.match(/if \(!ACCOUNTS_ENABLED \|\| !isSignedIn\(\)\) \{[\s\S]*?\n {4}\}/)?.[0] || '';
   assert.match(signedOutBranch, /note\.hidden = false/);
   assert.match(signedOutBranch, /card\.hidden = false/);
   assert.match(signedOutBranch, /head\.hidden = true/);
   assert.match(signedOutBranch, /list\.hidden = true/);
-  assert.match(fn, /note\.hidden = true;\n {2}head\.hidden = false;/);
+  assert.match(fn, /note\.hidden = true;\n {2}emptyLine\.hidden = true;/);
+  assert.match(fn, /head\.hidden = false;/);
 });

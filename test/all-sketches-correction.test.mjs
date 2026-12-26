@@ -431,7 +431,8 @@ test('every surface that renders a friend reads the migrated seal', () => {
 
 test('results declutter: slim shared headline on Sketch and Pin, no tap-to-compare label, no similarity on the card', () => {
   assert.match(page, /<header class="draw-results-head result-line glass"><p class="result-score"><span id="draw-result-label">Sketch<\/span> · <b id="draw-result-score">0<\/b><\/p>/);
-  assert.match(page, /<div class="result-line results-headline"><p class="result-score"><span>Pin<\/span> · <b id="total-score">0<\/b><\/p><p id="result-streak" class="streak"><\/p><\/div>/);
+  assert.match(page, /<header class="results-hero"><p class="result-score"><span id="result-eyebrow">Pin<\/span><b id="total-score">0<\/b><\/p><\/header>/);
+  assert.match(page, /<p class="results-meta"><span id="result-streak" class="streak"><\/span><span id="result-rank" class="result-rank"><\/span><\/p>/);
   assert.doesNotMatch(source('../src/modes/daily-game.js'), /results-title|TODAY'S RESULT/);
   const friendsSource = source('../src/modes/daily-draw-friends.js');
   assert.match(friendsSource, /if \(ranked\) strip\.append\(chips\); else strip\.append\(title, chips\);/);

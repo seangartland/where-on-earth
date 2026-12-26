@@ -3,7 +3,7 @@
 // results card and the Sketch standings so both games treat yesterday the same
 // way. Scores only: no avatars, no pin chips, no camera flights, no taps.
 import { localYesterday } from '../core/format.js';
-import { datelineHeader, friendDatelineLine, yesterdayGroup } from './dateline.js';
+import { datelineHeader, friendDatelineLine, yesterdayGroup, yesterdayLine } from './dateline.js';
 
 export function yesterdayKey(todayKey) {
   return localYesterday(new Date(`${todayKey}T12:00:00`));
@@ -109,4 +109,54 @@ export async function loadYesterday(host, game, todayKey, onOpen = null) {
   const { fetchDayResults } = await import('../account/friends.js');
   const day = await fetchDayResults(game, dateKey);
   return { shown: paintYesterday(host, dateKey, day, onOpen), day };
+}
+
+// The Pin results screen's collapsed Yesterday: one line, and the whole line
+// is the button. `host` is that button (`.results-yday`) holding a muted
+// "Yesterday", the summary in `.results-yday-text`, and a chevron. The slot is
+// reserved by CSS while the fetch is out (data-state="loading"); with nothing
+// to show it settles to "none" and collapses. `onOpen` resolves false when the
+// review could not be opened; a quiet note then follows the line.
+export function paintYesterdayLine(host, day, onOpen = null) {
+  if (!host) return false;
+  const text = yesterdayLine(day);
+  host.dataset.state = text ? 'ready' : 'none';
+  if (!text) return false;
+  host.querySelector('.results-yday-text').textContent = text;
+  host.openYesterday = onOpen;
+  if (host.dataset.openWired) return true;
+  host.dataset.openWired = '1';
+  host.addEventListener('click', async (event) => {
+    if (host.dataset.busy === '1') return;
+    event.stopPropagation(); // the results card behind it opens today's review on a tap outside
+    host.dataset.busy = '1';
+    host.setAttribute('aria-busy', 'true');
+    host.nextElementSibling?.classList?.contains('friends-yesterday-note') && host.nextElementSibling.remove();
+    let opened = false;
+    try { opened = (await host.openYesterday?.()) !== false; } catch { opened = false; }
+    host.removeAttribute('aria-busy');
+    delete host.dataset.busy;
+    if (opened) return;
+    const note = Object.assign(document.createElement('p'), { className: 'friends-yesterday-note', textContent: "Couldn't open yesterday. Try again." });
+    note.setAttribute('role', 'status');
+    host.after(note);
+  });
+  return true;
+}
+
+// Fetches yesterday for Pin and paints the line. Started in parallel with the
+// friends fill; a failed fetch leaves the slot to settle to "none".
+export async function loadYesterdayLine(host, todayKey, onOpen = null, { keepOnMiss = false } = {}) {
+  const dateKey = yesterdayKey(todayKey);
+  try {
+    const { fetchDayResults } = await import('../account/friends.js');
+    const day = await fetchDayResults('pin', dateKey);
+    // A refetch that comes back empty leaves a painted line as it was.
+    if (keepOnMiss && !day && host?.dataset.state === 'ready') return { shown: true, day };
+    return { shown: paintYesterdayLine(host, day, onOpen), day };
+  } catch {
+    if (keepOnMiss && host?.dataset.state === 'ready') return { shown: true, day: null };
+    paintYesterdayLine(host, null);
+    return { shown: false, day: null };
+  }
 }

@@ -2051,7 +2051,6 @@ body.game-collections #hud { opacity: 0; }
 #results-breakdown .result-metrics { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 62px; white-space: nowrap; }
 #results-breakdown .points { color: var(--gold); font-size: var(--fs-base); font-weight: 850; line-height: 1.1; }
 #results-breakdown .distance { color: rgba(var(--rgb-muted),.58); font-size: var(--fs-caption); font-weight: 600; }
-.results-globe { display: block; margin: 0 auto; }
 .review-screen { pointer-events: none; }
 .review-bar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 14px; right: 14px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 18px; pointer-events: auto; }
 .review-bar .review-title { flex: 1; min-width: 0; }
@@ -2126,33 +2125,23 @@ body.game-review #hud { opacity: 0; }
 .friend-nudge-dismiss { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 2px; padding: 0; border: 0; border-radius: 50%; background: none; color: rgba(var(--rgb-muted),.58); font: 20px/1 system-ui, sans-serif; vertical-align: -7px; cursor: pointer; touch-action: manipulation; }
 .friend-nudge-dismiss:active { background: rgba(var(--rgb-line),.12); transform: scale(.9); }
 .friend-nudge-results { margin: 8px 0 0; }
-.friends-today { margin-top: 12px; padding: 11px 12px 9px; border: 1px solid rgba(var(--rgb-gold),.45); border-radius: 16px; background: rgba(var(--rgb-gold),.08); animation: friends-in .28s ease-out; }
+.friends-today { margin-top: 22px; }
 .friends-today[hidden] { display: none; }
 .friends-today-signedout { margin: 0; color: rgba(var(--rgb-muted),.78); font-size: var(--fs-small); line-height: 1.45; }
 .friends-today-signedout[hidden] { display: none; }
 .friends-today-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 5px; color: var(--gold); font-size: var(--fs-small); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .friends-today-head[hidden] { display: none; }
 .friends-today-count { color: rgba(var(--rgb-muted),.68); font-weight: 600; letter-spacing: 0; text-transform: none; }
-.friends-today-list { list-style: none; margin: 0; padding: 0; max-height: 145px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.friends-today-list { list-style: none; margin: 0; padding: 0; }
 .friend-total-row { display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 2px 0; font-size: var(--fs-body); }
 .friend-total-row.you { margin: 0 -6px; padding: 2.5px 6px; border-radius: 10px; background: rgba(var(--rgb-gold),.14); }
 .friend-total-row .ft-rank { min-width: 20px; flex: none; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-small); font-weight: 750; text-align: right; }
 .friend-total-row.you .ft-rank { color: var(--gold); }
 .ft-av { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: #f3e7d3; color: #231a05; font-size: 11px; font-weight: 800; }
-.results-globe[hidden] { display: none; }
 .friend-total-row.you .ft-av { background: var(--gold); }
 .ft-identity { display: flex; min-width: 0; flex: 1; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }.ft-identity-copy { display: grid; min-width: 0; }.ft-name { overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }.ft-title { overflow: hidden; color: rgba(var(--rgb-muted),.62); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }.ft-level { flex: none; color: rgba(var(--rgb-muted),.82); font-size: 11px; font-weight: 750; white-space: nowrap; }
 .ft-delta { margin-left: auto; color: rgba(var(--rgb-muted),.62); font-size: var(--fs-small); }
 .ft-score { min-width: 52px; text-align: right; color: var(--gold); font-size: var(--fs-title); font-weight: 850; }
-@media (max-width: 370px) { .ft-title { display: none; } }
-/* Renamed and enlarged (Sean, 2026-11-26): "See their pins round by round"
-   read as friends-only and was a 13px underlined text-button, easy to miss.
-   Now a full-width pill using the same gold-accent, bordered-pill treatment
-   as the card it sits in, sized like the other secondary pill buttons
-   (account-invite-copy, pack-passport) rather than a quiet text link. */
-.friends-today-link { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 10px 0 0; padding: 0 14px; border: 1px solid rgba(var(--rgb-gold),.4); border-radius: 999px; background: rgba(var(--rgb-gold),.14); color: var(--gold); font: inherit; font-size: var(--fs-body); font-weight: 800; line-height: 44px; text-align: center; cursor: pointer; touch-action: manipulation; }
-.friends-today-link:active { transform: scale(.98); }
-.friends-today-link[hidden] { display: none; }
 .friends-today-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friends-today-empty { margin: 0 0 2px; color: rgba(var(--rgb-muted),.74); font-size: var(--fs-small); line-height: 1.45; }
 .friends-today-empty[hidden] { display: none; }
@@ -2406,3 +2395,81 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .customize-handle-suggestions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .customize-handle-suggestion { min-height: 44px; padding: 0 14px; border: 1px solid var(--mail-edge-strong); border-radius: 999px; background: var(--mail-stamp); color: var(--mail-ink); font: inherit; font-size: 14px; font-weight: 800; }
 #pp-invite-title { text-wrap: balance; }
+
+/* ---------------------------------------------------------------------------
+   Pin results, Ledger layout (Mockup A, Sean 2026-12-25). One quiet screen:
+   the day's total is the peak, the friends are a flat ledger, Yesterday is one
+   line, and the actions sit in a bar pinned to the bottom that never moves
+   once painted. Every block that can appear has its final box on first paint.
+   --------------------------------------------------------------------------- */
+#results-screen { padding-bottom: 0; }
+#results-screen .results-card { display: flex; flex-direction: column; padding: 22px 18px 0; }
+.results-hero { margin: 6px 40px 0; text-align: center; }
+.results-hero .result-score { margin: 0; }
+.results-hero .result-score span { display: block; margin-bottom: 6px; color: rgba(var(--rgb-mist),.62); font-size: var(--fs-small); font-weight: 800; letter-spacing: .02em; }
+.results-hero .result-score b { display: block; font-size: 46px; font-variant-numeric: tabular-nums; }
+/* Two equal columns, so the streak never slides when the rank arrives late. */
+.results-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 0; min-height: 18px; color: var(--ink-body); font-size: var(--fs-small); font-weight: 700; font-variant-numeric: tabular-nums; }
+.results-meta .streak { margin: 0; min-height: 0; font-size: var(--fs-small); text-align: right; }
+.results-meta .result-rank { text-align: left; color: var(--ink-body); }
+.results-meta .streak:empty + .result-rank { grid-column: 1 / -1; text-align: center; }
+
+/* The XP slot: 40px from first paint, flattened. */
+#results-screen .traveler-xp { margin: 12px auto 0; }
+#results-screen .traveler-xp[hidden] { display: none; }
+#results-screen .xp-award-toggle { grid-template-columns: auto minmax(66px, 1fr) auto auto; min-height: 40px; border-color: rgba(var(--rgb-gold),.22); background: transparent; }
+#results-screen .xp-award-toggle > strong { min-width: 4.4em; }
+#results-screen .xp-award-toggle[aria-disabled="true"] { cursor: default; }
+#results-screen .xp-award-toggle[aria-disabled="true"] .xp-award-chevron { visibility: hidden; }
+#results-screen .xp-award-toggle .xp-bar-compact { margin: 0; padding: 0; border: 0; }
+#results-screen .xp-award-toggle.is-ghost .xp-award-next { min-width: 11em; }
+
+.results-section { margin-top: 22px; }
+.results-card .results-section h2, .results-card .results-section.round-breakdown h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 6px; color: var(--ink-hi); font-size: var(--fs-base); font-weight: 800; letter-spacing: 0; text-transform: none; }
+.results-section h2 small { color: rgba(var(--rgb-muted),.62); font-size: var(--fs-small); font-weight: 650; }
+
+/* Friends: flat one-line rows on hairlines, no inner card, no inner scroll. */
+#results-screen .friends-today-head { margin: 0 0 6px; color: var(--ink-hi); letter-spacing: 0; text-transform: none; }
+#results-screen .friends-today-count { color: rgba(var(--rgb-muted),.62); font-size: var(--fs-small); font-weight: 650; }
+#results-screen .friend-total-row { gap: 7px; min-height: 38px; padding: 4px 0; border-bottom: 1px solid rgba(173,216,255,.08); }
+#results-screen .friend-total-row.you { margin: 0 -8px; padding: 4px 8px; border-bottom-color: transparent; }
+#results-screen .ft-name { color: rgba(225,240,255,.92); font-weight: 700; }
+#results-screen .ft-av { flex: none; width: 22px; height: 22px; }
+#results-screen .ft-score { font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
+#results-screen .ft-delta { font-variant-numeric: tabular-nums; }
+#results-screen .ft-identity:disabled { cursor: default; opacity: 1; color: inherit; }
+.friend-total-row.is-new { animation: friends-in .28s ease-out; }
+.friend-total-row.is-ghost .ft-av { background: rgba(var(--rgb-muted),.16); }
+.friend-total-row.is-ghost .ft-name, .friend-total-row.is-ghost .ft-score { min-height: 12px; border-radius: 6px; background: rgba(var(--rgb-muted),.14); }
+.friend-total-row.is-ghost .ft-name { width: 4em; flex: none; }
+.friend-total-row.is-ghost .ft-score { width: 3em; }
+
+/* Yesterday: one line, the whole line is the button. Its 44px slot is held
+   while the fetch is out, and gives itself back only if there is nothing. */
+.results-yday { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; color: rgba(var(--rgb-muted),.78); font: inherit; font-size: var(--fs-small); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.results-yday b { color: var(--ink-hi); font-weight: 700; }
+.results-yday-chevron { margin-left: auto; color: rgba(var(--rgb-muted),.9); font-size: 1.25em; line-height: 1; }
+.results-yday[data-state="none"] { display: none; }
+.results-yday[data-state="loading"] { visibility: hidden; pointer-events: none; }
+.results-yday[aria-busy="true"] { opacity: .6; cursor: progress; }
+.results-yday:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+#results-screen .friends-yesterday-note { margin: 0; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-caption); }
+
+/* Your rounds, with the postcard outcome chips. */
+#results-screen .round-breakdown { margin-top: 22px; }
+.results-section #results-breakdown li { padding: 7px 0; }
+.results-card-chip { margin-left: 6px; padding: 1px 6px; border: 0; border-radius: 999px; background: rgba(var(--rgb-gold),.12); color: var(--gold); font: inherit; font-size: var(--fs-micro); font-weight: 800; white-space: nowrap; vertical-align: 1px; cursor: pointer; touch-action: manipulation; }
+.results-card-chip.is-visited { background: rgba(var(--rgb-muted),.12); color: rgba(var(--rgb-muted),.9); }
+.results-card-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* The action bar: pinned to the bottom, never reflowed. */
+#results-screen .results-dock { position: sticky; bottom: 0; z-index: 2; margin: auto -18px 0; padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 14px); background: linear-gradient(180deg, rgba(5,12,29,0), rgba(5,12,29,.96) 26%); }
+#results-screen .results-dock .primary { width: 100%; min-height: 50px; }
+#results-screen .results-dock #share-status { min-height: 16px; margin: 6px 0 0; text-align: center; }
+#results-screen .results-dock .review-pill { width: 100%; min-height: 44px; margin-top: 2px; }
+.results-dock .next-game { margin: 10px 0 0; padding: 0; border: 0; border-radius: 0; background: none; color: rgba(var(--rgb-muted),.62); font-size: var(--fs-small); text-align: center; font-variant-numeric: tabular-nums; }
+.results-dock .next-game b { color: var(--ink-body); font-size: inherit; font-weight: 800; letter-spacing: 0; text-shadow: none; }
+.results-dock .next-game.ready { display: block; min-height: 44px; padding-top: 10px; box-sizing: border-box; color: var(--gold); cursor: pointer; }
+.results-dock .next-game.ready b { color: var(--gold); }
+.results-dock .next-game-sub { display: block; margin: 0; color: rgba(var(--rgb-muted),.62); font-size: var(--fs-caption); }
+#results-screen .friend-nudge-results { margin: 14px 0 12px; }
