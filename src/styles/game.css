@@ -2419,6 +2419,8 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 #results-screen .traveler-xp[hidden] { display: none; }
 #results-screen .xp-award-toggle { grid-template-columns: auto minmax(66px, 1fr) auto auto; min-height: 40px; border-color: rgba(var(--rgb-gold),.22); background: transparent; }
 #results-screen .xp-award-toggle > strong { min-width: 4.4em; }
+#results-screen .xp-award-toggle[data-award="0"] > strong { min-width: 0; }
+#results-screen .xp-award-next { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #results-screen .xp-award-toggle[aria-disabled="true"] { cursor: default; }
 #results-screen .xp-award-toggle[aria-disabled="true"] .xp-award-chevron { visibility: hidden; }
 #results-screen .xp-award-toggle .xp-bar-compact { margin: 0; padding: 0; border: 0; }
@@ -2462,14 +2464,17 @@ body.expedition-mode .round-meta span:first-child { color: var(--gold); }
 .results-card-chip.is-visited { background: rgba(var(--rgb-muted),.12); color: rgba(var(--rgb-muted),.9); }
 .results-card-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
-/* The action bar: pinned to the bottom, never reflowed. */
-#results-screen .results-dock { position: sticky; bottom: 0; z-index: 2; margin: auto -18px 0; padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 14px); background: linear-gradient(180deg, rgba(5,12,29,0), rgba(5,12,29,.96) 26%); }
+/* The action bar: pinned to the bottom, never reflowed. Opaque, so rows
+   scrolling under it read as under a bar, never as an overlap. The soft
+   edge is a fade strip above the bar, over the content. */
+#results-screen .results-dock { position: sticky; bottom: 0; z-index: 2; margin: auto -18px 0; padding: 12px 18px calc(env(safe-area-inset-bottom, 0px) + 12px); background: rgb(5,12,29); border-top: 1px solid rgba(173,216,255,.08); border-radius: 0 0 24px 24px; }
+#results-screen .results-dock::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 20px; background: linear-gradient(180deg, rgba(5,12,29,0), rgb(5,12,29)); pointer-events: none; }
 #results-screen .results-dock .primary { width: 100%; min-height: 50px; }
-#results-screen .results-dock #share-status { min-height: 16px; margin: 6px 0 0; text-align: center; }
-#results-screen .results-dock .review-pill { width: 100%; min-height: 44px; margin-top: 2px; }
-.results-dock .next-game { margin: 10px 0 0; padding: 0; border: 0; border-radius: 0; background: none; color: rgba(var(--rgb-muted),.62); font-size: var(--fs-small); text-align: center; font-variant-numeric: tabular-nums; }
-.results-dock .next-game b { color: var(--ink-body); font-size: inherit; font-weight: 800; letter-spacing: 0; text-shadow: none; }
-.results-dock .next-game.ready { display: block; min-height: 44px; padding-top: 10px; box-sizing: border-box; color: var(--gold); cursor: pointer; }
-.results-dock .next-game.ready b { color: var(--gold); }
-.results-dock .next-game-sub { display: block; margin: 0; color: rgba(var(--rgb-muted),.62); font-size: var(--fs-caption); }
+#results-screen .results-dock #share-status { position: absolute; left: 18px; right: 18px; bottom: 100%; min-height: 0; margin: 0 0 4px; text-align: center; }
+#results-screen .results-dock .review-pill { width: 100%; min-height: 44px; margin-top: 8px; }
+#results-screen .next-game { margin: 18px 0 16px; padding: 0; border: 0; border-radius: 0; background: none; color: rgba(var(--rgb-muted),.62); font-size: var(--fs-small); text-align: center; font-variant-numeric: tabular-nums; }
+#results-screen .next-game b { color: var(--ink-body); font-size: inherit; font-weight: 800; letter-spacing: 0; text-shadow: none; }
+#results-screen .next-game.ready { display: block; min-height: 44px; padding-top: 10px; box-sizing: border-box; color: var(--gold); cursor: pointer; }
+#results-screen .next-game.ready b { color: var(--gold); }
+#results-screen .next-game-sub { display: block; margin: 0; color: rgba(var(--rgb-muted),.62); font-size: var(--fs-caption); }
 #results-screen .friend-nudge-results { margin: 14px 0 12px; }

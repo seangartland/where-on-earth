@@ -41,6 +41,9 @@ function rememberSubmission(date, locationId, response, { silent = false } = {})
   if (silent) return response;
   if (response.progressionAward) {
     progressionAwards.set(date, response.progressionAward);
+    // The worker returns the award once, so persist it per day: a later
+    // page session (reload, relaunch, second look) still shows it.
+    try { localStorage.setItem('woe-progression-award-v1', JSON.stringify({ date, award: response.progressionAward })); } catch { /* best effort */ }
     window.dispatchEvent(new CustomEvent('daily-progression-award', { detail: { date, award: response.progressionAward } }));
   }
   window.dispatchEvent(new CustomEvent('daily-friend-pins', {
@@ -49,7 +52,15 @@ function rememberSubmission(date, locationId, response, { silent = false } = {})
   return response;
 }
 
-export function progressionAwardFor(date) { return progressionAwards.get(date) || null; }
+export function progressionAwardFor(date) {
+  const live = progressionAwards.get(date);
+  if (live) return live;
+  try {
+    const stored = JSON.parse(localStorage.getItem('woe-progression-award-v1') || 'null');
+    if (stored && stored.date === date && stored.award) return stored.award;
+  } catch { /* best effort */ }
+  return null;
+}
 
 export function cachedFriendPins(date) {
   return dailyPins.get(date) || null;

@@ -184,18 +184,17 @@ test('postcard chips on the round rows open the postcard summary', () => {
   assert.match(resultsMarkup, /Your rounds <small id="results-km-total"><\/small>/);
 });
 
-test('the action bar is sticky, holds share, share status, review and the next-game line, and has no panel', () => {
+test('the action bar is sticky and holds share, share status and review; the next-game line lives in the page flow', () => {
   const dock = slice(resultsMarkup, 'class="results-actions results-dock"', '</section>');
   assert.match(dock, /id="share-button" class="primary"[^>]*>Share result</);
   assert.match(dock, /id="share-status" role="status"/, 'E40 survives in the bar');
   assert.ok(dock.indexOf('share-button') < dock.indexOf('results-review'));
   assert.match(css, /#results-screen \.results-dock \{[^}]*position: sticky; bottom: 0/);
-  assert.match(css, /#results-screen \.results-dock #share-status \{ min-height: 16px/, 'the status line is reserved, so sharing moves nothing');
+  assert.match(css, /#results-screen \.results-dock #share-status \{ position: absolute/, 'the status line overlays above the bar instead of reserving space in it');
   const init = slice(game, 'export function initDailyCountdown()', 'export function initReview()');
   assert.match(init, /document\.createElement\('p'\)/, 'a plain line, not a panel');
   assert.match(init, /Next game in<\/span> <b class="next-game-time" role="timer">/);
-  assert.match(init, /querySelector\('\.results-dock'\)\)?[\s\S]*?\.append\(nextGame\)|\.results-dock'\) \|\| gameEls\.status\)\.append\(nextGame\)/);
-  assert.match(css, /\.results-dock \.next-game \{[^}]*border: 0[^}]*background: none/);
+  assert.match(css, /#results-screen \.next-game \{[^}]*border: 0[^}]*background: none/);
 });
 
 test('nothing is inserted above the bar after first paint: the nudge is part of the synchronous paint, below the rounds', () => {
@@ -269,4 +268,21 @@ test('no em dashes in what this build added', () => {
   for (const [name, source] of [['test', read('test/pin-results-ledger.test.mjs')], ['dateline.js', read('src/game/dateline.js')], ['dateline-view.js', read('src/game/dateline-view.js')]]) {
     assert.doesNotMatch(source, /\u2014/, `${name} has an em dash`);
   }
+});
+
+test('dock is opaque and the countdown lives in the page flow (Opus fix, 2026-12-25)', () => {
+  const dockRule = css.slice(css.indexOf('#results-screen .results-dock {'), css.indexOf('#results-screen .results-dock::before'));
+  assert.match(dockRule, /background: rgb\(5,12,29\)/);
+  assert.doesNotMatch(dockRule, /linear-gradient/);
+  assert.match(css, /#results-screen \.results-dock::before/);
+  const countdown = game.slice(game.indexOf('export function initDailyCountdown()'), game.indexOf('export function initReview()'));
+  assert.match(countdown, /querySelector\('\.round-breakdown'\)/);
+  assert.match(countdown, /breakdown\.after\(nextGame\)/);
+});
+
+test('progression award persists per day and is read back after a reload', () => {
+  const friends = read('src/account/friends.js');
+  assert.match(friends, /localStorage\.setItem\('woe-progression-award-v1', JSON\.stringify\(\{ date, award: response\.progressionAward \}\)\)/);
+  assert.match(friends, /stored\.date === date && stored\.award/);
+  assert.match(css, /xp-award-toggle\[data-award="0"\] > strong \{ min-width: 0; \}/);
 });

@@ -1005,13 +1005,16 @@ export function initDailyGame(main) {
   gameEls.resultsReview.addEventListener('click', () => enterReview());
 }
 
-// The next-game line and its one-second tick. It is the last row of the
-// results action bar: plain text, no panel.
+// The next-game line and its one-second tick. It lives in the page flow
+// at the foot of the results screen, under the rounds: a countdown is not
+// an action, so it does not take space in the sticky action dock.
 export function initDailyCountdown() {
   nextGame = document.createElement('p');
   nextGame.className = 'next-game';
   nextGame.innerHTML = '<span class="next-game-label">Next game in</span> <b class="next-game-time" role="timer">--:--:--</b><small class="next-game-sub" hidden></small>';
-  (gameEls.results.querySelector('.results-dock') || gameEls.status).append(nextGame);
+  const breakdown = gameEls.results.querySelector('.round-breakdown');
+  if (breakdown) breakdown.after(nextGame);
+  else (gameEls.results.querySelector('.results-dock') || gameEls.status).append(nextGame);
   nextGameLabel = nextGame.querySelector('.next-game-label');
   nextGameTime = nextGame.querySelector('.next-game-time');
   nextGameSub = nextGame.querySelector('.next-game-sub');
