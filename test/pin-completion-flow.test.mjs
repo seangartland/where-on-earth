@@ -17,7 +17,7 @@ test('Pin reveal has an explicit advance control with settling feedback', () => 
 
 test('Pin completion exposes one merged review control and share, and postcards via the round chips', () => {
   assert.doesNotMatch(html, /id="results-postcards"/, 'the Postcards pill is gone');
-  assert.match(html, /id="results-review"[^>]*>Review rounds on the globe/);
+  assert.match(html, /id="results-review"[^>]*>Review rounds</);
   assert.match(html, /id="share-button"[^>]*>Share result/);
   assert.doesNotMatch(daily, /friends-today-link|results-globe/, 'the duplicate review controls are merged');
   assert.match(daily, /gameEls\.resultsReview\.addEventListener\('click', \(\) => enterReview\(\)\)/);

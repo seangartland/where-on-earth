@@ -166,7 +166,7 @@ test('Yesterday is fetched in parallel, not behind the friends fill', () => {
 // --- Actions: merged review, chips, sticky bar ------------------------------
 
 test('one secondary review button replaces the three duplicates', () => {
-  assert.match(resultsMarkup, /id="results-review" class="review-pill" type="button">Review rounds on the globe<\/button>/);
+  assert.match(resultsMarkup, /id="results-review" class="review-pill" type="button">Review rounds<\/button>/);
   assert.doesNotMatch(resultsMarkup, /results-postcards|friends-today-link|results-globe|See all pins|See your rounds on the globe/);
   assert.doesNotMatch(game, /results-globe|friends-today-link|resultsPostcards/);
   assert.doesNotMatch(domJs, /resultsPostcards/);

@@ -175,7 +175,7 @@ test('one sheet in the Pin Ledger shell: close, hero, meta, XP slot, Friends, Ye
   // The dock: white primary Share, status inside it (KS2), secondary pill.
   const dock = sheet.slice(sheet.indexOf('results-dock'));
   assert.ok(dock.indexOf('id="draw-share"') < dock.indexOf('id="draw-share-status"') && dock.indexOf('id="draw-share-status"') < dock.indexOf('id="draw-standings-sketches"'));
-  assert.match(dock, /<button id="draw-standings-sketches" class="review-pill" type="button">See everyone's sketches<\/button>/);
+  assert.match(dock, /<button id="draw-standings-sketches" class="review-pill" type="button">All sketches<\/button>/);
   assert.match(dock, /<p id="draw-share-status" role="status"><\/p>/);
   // The Pin Ledger rules are shared: the same selectors list the Sketch sheet.
   assert.match(css, /#draw-standings \.results-dock, #results-screen \.results-dock \{[^}]*position: sticky; bottom: 0/);
@@ -488,4 +488,35 @@ test('no import cycles in src, counting dynamic import edges (the deploy version
   for (const file of files) if (!state.has(file)) visit(file);
   assert.deepEqual(cycles, []);
   assert.ok(graph.get(`${root}/modes/draw-mode.js`).includes(`${root}/account/xp-slot.js`), 'the graph sees the new edges');
+});
+
+// --- Thumbnail union fit and one-line dock (2026-12-26) ---------------------
+
+const thumbPaths = (svg) => svg.match(/<path [^>]*>/g).map((tag) => [...tag.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]));
+const insidePad = (paths, size = 28) => paths.flat().every(([x, y]) => [x, y].every((v) => v >= size * 0.12 - 0.06 && v <= size * 0.88 + 0.06));
+
+test('a drawing displaced well off the outline stays fully inside the padded thumbnail with the outline', () => {
+  const [outline, drawing] = thumbPaths(drawingThumbSvg(SHAPE, [[10, 50], [14, 53], [12, 48]], '#F2559C', 28));
+  assert.equal(drawing.length, 3);
+  assert.ok(insidePad([outline, drawing]), 'every coordinate of both paths is inside the 12% padded box');
+  const xs = outline.map((p) => p[0]);
+  assert.ok(drawing[0][0] > Math.max(...xs), 'the offset stays honest: the drawing is not recentred onto the outline');
+});
+
+test('an oversized drawing sets the shared scale and the outline shrinks to fit beside it', () => {
+  const [outline, drawing] = thumbPaths(drawingThumbSvg(SHAPE, [[-60, -20], [40, 60], [-60, 60], [40, -20]], '#F2559C', 28));
+  assert.ok(insidePad([outline, drawing]));
+  const width = (path) => Math.max(...path.map((p) => p[0])) - Math.min(...path.map((p) => p[0]));
+  assert.ok(width(outline) < width(drawing) / 4, 'the outline is small next to the oversized drawing');
+});
+
+test('both dock labels are the concise strings and the dock rule is one nowrap row', () => {
+  assert.match(html, /id="draw-standings-sketches"[^>]*>All sketches</);
+  assert.match(html, /id="results-review"[^>]*>Review rounds</);
+  assert.match(html, /id="draw-share"[^>]*>Share result</);
+  assert.match(html, /id="share-button"[^>]*>Share result</);
+  const dockRule = css.match(/#draw-standings \.results-dock, #results-screen \.results-dock \{[^}]*\}/)[0];
+  assert.match(dockRule, /display: flex; flex-direction: row; align-items: center/);
+  assert.match(css, /\.results-dock \.primary \{[^}]*flex: 1\.2 1 0[^}]*white-space: nowrap/);
+  assert.match(css, /\.results-dock \.review-pill \{[^}]*flex: 1 1 0[^}]*white-space: nowrap/);
 });
