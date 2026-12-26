@@ -5,8 +5,8 @@
 // it. An upgrade takes a shorter landing on its existing slot and the slot's
 // earned stamp re-stamps at the new tier as the card lands.
 //
-// passport.js renders the dex with every placed card still in its before
-// state (the empty numbered slot, or the slot at its old tier) and hands each
+// passport.js renders the shelf with every placed card still in its before
+// state (the mystery tile, or the slot at its old tier) and hands each
 // step here with a build() for the slot after landing. The flying card is a
 // build() of that same slot component, in a fixed layer over the dex.
 //
@@ -28,13 +28,13 @@ const LAND = 240;
 // Scroll time grows with the distance but stays short: fast, still trackable.
 const scrollDuration = (px) => (px < 4 ? 0 : Math.min(700, Math.max(300, 260 + px * 0.16)));
 
-export function playPackPlacement({ scroller, steps, onEnd }) {
+export function playPackPlacement({ scroller, steps, onLand, onEnd }) {
   const layer = document.createElement('div');
   layer.className = 'pp-place-layer';
   // The flight list carries the dex classes so the flying card is styled by
   // the slot component's own rules.
   const flight = document.createElement('ul');
-  flight.className = 'pp-dex pp-pack-grid pp-place-flight';
+  flight.className = 'pp-dex pp-place-flight';
   flight.setAttribute('aria-hidden', 'true');
   const skip = document.createElement('button');
   skip.type = 'button';
@@ -96,6 +96,7 @@ export function playPackPlacement({ scroller, steps, onEnd }) {
     const slot = step.build();
     step.slot.replaceWith(slot);
     step.slot = slot;
+    onLand?.(step, slot);
     return slot;
   };
 
@@ -166,7 +167,17 @@ export function playPackPlacement({ scroller, steps, onEnd }) {
 
   const run = async () => {
     if (reducedMotion()) skipAll = true;
+    // Guard for the Dec 20 failure: a slot that is not in the scroller has no
+    // geometry to fly to. Say so loudly and land it without flying.
+    const detached = new Set();
     for (const step of steps) {
+      if (scroller.contains(step.slot)) continue;
+      console.error('pack placement: step slot is not attached to the scroller', step.id);
+      land(step);
+      detached.add(step);
+    }
+    for (const step of steps) {
+      if (detached.has(step)) continue;
       if (skipAll) {
         land(step);
         continue;

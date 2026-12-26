@@ -1763,6 +1763,7 @@ body.game-stats #hud { opacity: 0; }
 .pp-place-flight { position: absolute; inset: 0; display: block; margin: 0; padding: 0; pointer-events: none; }
 .pp-place-flight .pp-place-card { position: absolute; top: 0; left: 0; margin: 0; transform-origin: 0 0; box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(var(--rgb-gold),.5), inset 0 0 0 1px var(--postcard-edge); opacity: 0; will-change: transform; }
 .pp-dex .pp-place-target { box-sizing: border-box; outline: 2px solid rgba(var(--rgb-gold),.9); outline-offset: 2px; }
+.passport-screen.pp-pack-placement .pp-group, .passport-screen.pp-pack-placement .pp-chunk { content-visibility: visible; contain-intrinsic-size: none; }
 .pp-place-glint { position: absolute; inset: 0; z-index: 3; background: linear-gradient(105deg, transparent 30%, rgba(255,240,196,.75) 48%, rgba(255,255,255,.9) 50%, rgba(255,240,196,.75) 52%, transparent 70%); mix-blend-mode: screen; pointer-events: none; transform: translateX(-110%); }
 .pp-place-skip { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); padding: 9px 16px; border-radius: 999px; font-size: var(--fs-body); font-weight: 800; touch-action: manipulation; }
 .pp-unvisited { cursor: pointer; }

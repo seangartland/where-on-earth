@@ -178,7 +178,6 @@ let ppEls;
 // Cities and places sit together in the one dex; there is no kind split
 // (Sean removed the Cities/Places Browse control 2026-12-20).
 let ppShelf;
-const ppPackOpen = new Map();
 let ppFilterOpenTop = 0;
 let ppFilterScrollFrame = 0;
 
@@ -228,6 +227,24 @@ function formatShareKm(km) {
 // One template, cloned for every mystery slot: mysteries never mount an <img>
 // and look identical, so building 1,000+ of them is cheap (3 nodes each).
 let ppMysteryTemplate;
+function buildMysteryTemplate() {
+  const template = document.createElement('li');
+  template.className = 'pp-slot is-mystery';
+  template.setAttribute('aria-label', 'Mystery location, not visited');
+  template.append(
+    Object.assign(document.createElement('div'), { className: 'pp-slot-photo mystery-photo' }),
+    Object.assign(document.createElement('p'), { className: 'pp-slot-name', textContent: '???' }),
+  );
+  return template;
+}
+
+// Test seam (test/pack-placement-shelf.test.mjs): the slice of init the shelf
+// build needs, without mounting the Passport screen.
+export function bindPassportShelfForTest(main) {
+  host = main;
+  ppMysteryTemplate = buildMysteryTemplate();
+}
+
 // The same face-down card for the Daily postcard pack's unopened slots.
 export function passportMysterySlot() {
   return ppMysteryTemplate.cloneNode(true);
@@ -513,10 +530,33 @@ export function matchesPassportFilters(entry, statuses = new Set()) {
 
 // Build once per open, group change or sort change. Status filtering only
 // toggles slots and sections, preserving each grouping's accordion state.
-function renderPassportDex(dex) {
+// `held` (pack placement only) maps card ids to the before-state their slot
+// renders in until the card lands. Held ids are pinned: they stay visible
+// whatever the status filters say, until the next filter, group or sort change.
+function ppShelfSlot(dex, entry, groupKey, held) {
+  const before = held?.get(entry.item.id);
+  if (!before) {
+    const li = passportSlot(entry);
+    ppTagSlot(li, entry);
+    return li;
+  }
+  before.build = () => {
+    const li = passportSlot(entry);
+    ppTagSlot(li, entry);
+    return li;
+  };
+  before.slot = before.kind === 'new' ? passportSlot({ ...entry, visited: false })
+    : passportSlot({ ...entry, earned: before.fromTier });
+  ppTagSlot(before.slot, entry);
+  before.group = groupKey; // null in the flat ('none') layout
+  return before.slot;
+}
+
+function renderPassportDex(dex, held = null) {
   const sort = dex.els.sort.value;
   dex.groups = [];
   dex.lis = [];
+  dex.pinned = new Set(held ? held.keys() : []);
   const frag = document.createDocumentFragment();
   const groups = passportGroups(dex.all, dex.grouping, host.CONTINENT_ORDER, (key) => {
     const country = countryIndex?.get(key);
@@ -525,6 +565,11 @@ function renderPassportDex(dex) {
   });
   if (dex.grouping !== 'none') {
     const open = ppInitialDexOpen(dex);
+    // Groups holding a placement target open at build time, so the layout is
+    // settled before any flight reads geometry. ppApplyCollapse only sets
+    // aria-expanded and hidden; it never writes saved Browse state.
+    const heldGroups = new Set();
+    if (held) for (const group of groups) if (group.entries.some((entry) => held.has(entry.item.id))) heldGroups.add(group.key);
     for (const group of groups) {
       const items = group.entries.sort(passportEntryCompare(sort));
       const section = document.createElement('section');
@@ -533,9 +578,11 @@ function renderPassportDex(dex) {
       const ul = document.createElement('ul');
       ul.className = 'pp-dex';
       ul.append(...items.map((entry) => {
-        const li = passportSlot(entry);
-        ppTagSlot(li, entry);
-        dex.lis.push({ li, entry });
+        const li = ppShelfSlot(dex, entry, group.key, held);
+        const record = { li, entry };
+        dex.lis.push(record);
+        const before = held?.get(entry.item.id);
+        if (before) before.record = record;
         return li;
       }));
       const head = ppDexGroupHead(dex, group, (collapsed) => { ul.hidden = collapsed; }, {
@@ -543,7 +590,7 @@ function renderPassportDex(dex) {
         visited: items.filter((entry) => entry.visited).length,
         total: items.length,
       });
-      head.ppApplyCollapse(group.key !== open);
+      head.ppApplyCollapse(!(group.key === open || heldGroups.has(group.key)));
       section.append(head, ul);
       frag.append(section);
       dex.groups.push({ section, name: group.key, head });
@@ -555,9 +602,11 @@ function renderPassportDex(dex) {
       const ul = document.createElement('ul');
       ul.className = 'pp-dex pp-chunk';
       ul.append(...ordered.slice(i, i + CHUNK).map((entry) => {
-        const li = passportSlot(entry);
-        ppTagSlot(li, entry);
-        dex.lis.push({ li, entry });
+        const li = ppShelfSlot(dex, entry, null, held);
+        const record = { li, entry };
+        dex.lis.push(record);
+        const before = held?.get(entry.item.id);
+        if (before) before.record = record;
         return li;
       }));
       frag.append(ul);
@@ -571,7 +620,7 @@ function renderPassportDex(dex) {
 function applyPassportFilters(dex) {
   let shown = 0;
   for (const { li, entry } of dex.lis) {
-    const show = matchesPassportFilters(entry, dex.statuses);
+    const show = dex.pinned?.has(entry.item.id) || matchesPassportFilters(entry, dex.statuses);
     li.hidden = !show;
     if (show) shown += 1;
   }
@@ -597,72 +646,19 @@ function applyPassportFilters(dex) {
   dex.els.summary.textContent = statusParts.length === 1 ? statusParts[0] : '';
 }
 
-// Builds the pack dex from the same pool helpers as the pack screen. Pack
-// members render once in their pack; visited non-members go in the final,
-// collected-only section. `held` (pack placement only) maps card ids to the
-// state they render in until their card lands: a new card's empty numbered
-// slot, or an upgrade's slot at its old tier.
+// Renders the unified shelf. The pack sections only feed the two progress
+// lines. `held` (pack placement only) maps card ids to the state they render
+// in until their card lands: a new card's mystery tile, or an upgrade's slot
+// at its old tier.
 function renderPassportPage(held = null) {
   if (!countryIndex) buildCountryIndex();
   const age = new Map(host.passport.order.map((id, i) => [id, i]));
   const data = passportPackSections(host.locations, host.landmarks || [], host.passport.visits, host.passport.meta);
-  const cardNumbers = packCardNumberMap(host.locations, host.landmarks || []);
   ppEls.packProgress.textContent = `${data.collected.toLocaleString()} / ${data.total.toLocaleString()} pack postcards collected`;
   ppEls.edgePostcards.textContent = `${data.collected.toLocaleString()} / ${data.total.toLocaleString()}`;
-  const frag = document.createDocumentFragment();
-  const addSection = ({ type, name, art, ink, glow, items, collected, total }, packSection = true) => {
-    const section = document.createElement('section');
-    section.className = 'pp-pack-section';
-    section.dataset.pack = type;
-    const head = document.createElement('button');
-    head.className = packSection ? 'pp-pack-head' : 'pp-pack-head pp-pack-head-mail';
-    head.type = 'button';
-    const progress = packSection ? `${collected.toLocaleString()} / ${total.toLocaleString()}` : `${collected.toLocaleString()} collected`;
-    if (packSection) {
-      const pct = total ? Math.round((collected / total) * 1000) / 10 : 0;
-      head.innerHTML = `<span class="pp-pack-bar" style="background:${glow}" aria-hidden="true"></span><span class="pp-pack-title" style="color:${ink}"></span><span class="pp-pack-count"></span><span class="pp-pack-chevron" aria-hidden="true"></span><span class="pp-pack-track" aria-hidden="true"><span class="pp-pack-fill" style="background:${glow};width:${pct}%"></span></span>`;
-    } else {
-      head.innerHTML = '<span class="pp-pack-title"></span><span class="pp-pack-count"></span><span class="pp-pack-chevron" aria-hidden="true"></span>';
-    }
-    head.querySelector('.pp-pack-title').textContent = name;
-    head.querySelector('.pp-pack-count').textContent = progress;
-    const grid = document.createElement('ul');
-    grid.className = 'pp-dex pp-pack-grid';
-    grid.append(...items.map((item) => {
-      const entry = buildPassportEntry(item, age);
-      const cardNumber = packSection ? cardNumbers.get(item.id)?.number ?? null : null;
-      const before = packSection ? held?.get(item.id) : null;
-      if (before) {
-        before.build = () => passportSlot(buildPassportEntry(item, age));
-        before.slot = before.kind === 'new' ? passportUnvisitedSlot(entry, name, cardNumber)
-          : passportSlot({ ...entry, earned: before.fromTier });
-        return before.slot;
-      }
-      return entry.visited ? passportSlot(entry, cardNumber) : passportUnvisitedSlot(entry, name, cardNumber);
-    }));
-    const apply = (open) => {
-      head.setAttribute('aria-expanded', String(open));
-      grid.hidden = !open;
-    };
-    head.addEventListener('click', () => {
-      const open = head.getAttribute('aria-expanded') !== 'true';
-      ppPackOpen.set(type, open);
-      apply(open);
-    });
-    apply(ppPackOpen.get(type) === true);
-    section.append(head, grid);
-    frag.append(section);
-  };
-  data.sections.forEach((section) => addSection(section));
-  addSection({
-    type: 'everything-else', name: 'Other Postcards', art: null,
-    items: data.everythingElse, collected: data.everythingElse.length,
-  }, false);
-  // The controls and the grid must share the same source of truth. The pack
-  // sections above were previously written straight into the DOM, leaving the
-  // Browse dex empty; Group then rebuilt that empty dex and erased the grid.
+  // The controls and the shelf share one source of truth (ppShelf.all).
   ppShelf.all = [...host.locations, ...(host.landmarks || [])].map((item) => buildPassportEntry(item, age));
-  renderPassportDex(ppShelf);
+  renderPassportDex(ppShelf, held);
 }
 
 // ---------------------------------------------------------------------------
@@ -889,9 +885,21 @@ function tierBefore(id, tier) {
   return Math.max(1, tier - 1);
 }
 
+// The seam the placement regression test uses: render the shelf with the held
+// before-states, keep only the steps whose slot rendered, and order them as
+// they sit on the shelf so every scroll goes downward.
+// openPackPlacement passes render = false because openPassport has already
+// rendered the shelf with the same held map; rebuilding it would be wasted work.
+export function placeOnShelf(dex, held, render = true) {
+  if (render) renderPassportDex(dex, held);
+  const live = [...held.values()].filter((step) => step.slot);
+  return live.sort((a, b) => dex.lis.indexOf(a.record) - dex.lis.indexOf(b.record));
+}
+
 // Pack placement (src/meta/pack-placement.js): the Passport opens on the
-// pack's dex with only that pack expanded, and each new or upgraded card
-// ({ id, kind, tier }) is placed into its numbered slot in slot order.
+// Postcards shelf and each new or upgraded card ({ id, kind, tier }) drops
+// into its held slot, in shelf order. A new card's slot is the mystery tile
+// until it lands; an upgrade's slot is its old tier.
 export function openPackPlacement(type, cards, returnTo) {
   const numbers = packCardNumberMap(host.locations, host.landmarks || []);
   const steps = cards
@@ -899,17 +907,23 @@ export function openPackPlacement(type, cards, returnTo) {
     .map((card) => ({ id: card.id, kind: card.kind, number: numbers.get(card.id).number, fromTier: card.kind === 'upgrade' ? tierBefore(card.id, card.tier) : 0 }))
     .sort((a, b) => a.number - b.number);
   if (!steps.length) { openPassport(returnTo); return; }
-  for (const pack of [...PASSPORT_PACKS, { type: 'everything-else' }]) ppPackOpen.set(pack.type, pack.type === type);
-  openPassport(returnTo, new Map(steps.map((step) => [step.id, step])));
+  const held = new Map(steps.map((step) => [step.id, step]));
+  openPassport(returnTo, held);
+  // openPassport rendered the shelf with the held slots; keep the live ones
+  // (ids missing from the shelf have no slot) in shelf order.
+  const live = placeOnShelf(ppShelf, held, false);
+  if (!live.length) return;
   // Placement reads page and slot geometry immediately. Open the dex settled,
   // rather than sampling the cover-to-page slide while it is in progress.
   passportScreen.classList.add('pp-pack-placement');
   openPassportPage('postcards', false);
   playPackPlacement({
     scroller: ppEls.pages.postcards,
-    steps,
+    steps: live,
+    onLand: (step, slot) => { step.record.li = slot; },
     onEnd: () => {
       passportScreen.classList.remove('pp-pack-placement');
+      ppShelf.accordion.set(ppShelf.grouping, ppShelf.grouping === 'none' ? null : live[live.length - 1].group);
       ppEls.close.focus({ preventScroll: true });
     },
   });
@@ -1671,13 +1685,7 @@ export function initPassport(main) {
   passportScreen.querySelectorAll('.pp-stick-sentinel').forEach((sentinel) => ppStickyObserver.observe(sentinel));
   if (host.AUDIT_MODE) host.mountAuditBanner(ppEls.progress);
 
-  ppMysteryTemplate = document.createElement('li');
-  ppMysteryTemplate.className = 'pp-slot is-mystery';
-  ppMysteryTemplate.setAttribute('aria-label', 'Mystery location, not visited');
-  ppMysteryTemplate.append(
-    Object.assign(document.createElement('div'), { className: 'pp-slot-photo mystery-photo' }),
-    Object.assign(document.createElement('p'), { className: 'pp-slot-name', textContent: '???' }),
-  );
+  ppMysteryTemplate = buildMysteryTemplate();
   try {
     const savedStatus = localStorage.getItem(PP_STATUS_KEY);
     const savedStatuses = savedStatus?.startsWith('[') ? JSON.parse(savedStatus) : [savedStatus];
@@ -1714,6 +1722,7 @@ export function initPassport(main) {
         else dex.statuses.add(status);
         if (dex.statusKey) host.safeSetItem(dex.statusKey, JSON.stringify([...dex.statuses]));
         syncPpStatusButtons(dex);
+        dex.pinned?.clear();
         applyPassportFilters(dex);
         ppScrollToDexTop(dex);
       });

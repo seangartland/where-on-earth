@@ -15,5 +15,5 @@ test('pack placement opens the postcards page without its cover transition', () 
 test('normal page transitions resume after placement ends', () => {
   const placement = passport.match(/export function openPackPlacement\([^]*?\n}\n\nfunction closePassport/ )?.[0];
   assert.ok(placement, 'openPackPlacement found');
-  assert.match(placement, /onEnd: \(\) => \{\s*passportScreen\.classList\.remove\('pp-pack-placement'\);\s*ppEls\.close\.focus\(\{ preventScroll: true \}\);\s*\}/);
+  assert.match(placement, /onEnd: \(\) => \{\s*passportScreen\.classList\.remove\('pp-pack-placement'\);\s*ppShelf\.accordion\.set\(ppShelf\.grouping, ppShelf\.grouping === 'none' \? null : live\[live\.length - 1\]\.group\);\s*ppEls\.close\.focus\(\{ preventScroll: true \}\);\s*\}/);
 });
