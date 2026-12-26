@@ -87,6 +87,9 @@
   const oslo = [[66,36],[67,36],[66,37],[67,37]];
   section('Oslo — z7', oslo.map(([x,y]) => optedIn ? testOrDefault(7,x,y) : defaultTile(7,x,y,`Default tile 7/${x}/${y}`)), 2);
   section('Santiago — z7', [optedIn ? testOrDefault(7,39,76) : defaultTile(7,39,76,'Default tile 7/39/76')], 1);
+  const patagonia = [[38,84],[39,84],[38,85],[39,85]];
+  section('Patagonia — z7', patagonia.map(([x,y]) => optedIn ? testOrDefault(7,x,y) : defaultTile(7,x,y,`Default tile 7/${x}/${y}`)), 2);
+  section('Patagonia — z6', [optedIn ? testOrDefault(6,19,42) : defaultTile(6,19,42,'Default tile 6/19/42')], 1);
   const fallbackSection = section('Oslo — z6', [optedIn ? (() => { const h=document.createElement('div'); holeTile().then(tile => h.replaceChildren(tile)); return h; })() : defaultTile(6,33,18,'Default tile 6/33/18')], 1);
   const fallbackLabel = document.createElement('p'); fallbackLabel.id = 'fallback-label'; fallbackLabel.className='label'; fallbackLabel.textContent = optedIn ? 'Checking the named hole…' : 'Existing default-provider tile 6/33/18.'; fallbackSection.append(fallbackLabel);
 })();
