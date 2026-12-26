@@ -174,7 +174,7 @@ body {
 .draw-standings-top { display: flex; align-items: center; gap: 10px; }
 .draw-standings-rank { width: 22px; flex: none; color: rgba(var(--rgb-muted),.8); font-size: var(--fs-title); font-weight: 850; text-align: center; font-variant-numeric: tabular-nums; }
 .draw-standings-row.is-winner .draw-standings-rank { color: var(--gold); }
-.draw-standings-seal { background: var(--ink, #f3e7d3); color: var(--seal-text, #231a05); }
+.draw-standings-row .draw-standings-seal { background: var(--ink, #f3e7d3); color: var(--seal-text, #231a05); }
 .draw-standings-row.is-winner .draw-standings-seal { box-shadow: 0 0 0 2px var(--gold); }
 .draw-standings-name { flex: 1; min-width: 0; overflow: hidden; color: var(--ink-hi); font-size: var(--fs-base); font-weight: 750; white-space: nowrap; text-overflow: ellipsis; }
 .draw-standings-name small { display: block; color: var(--gold); font-size: var(--fs-micro); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
