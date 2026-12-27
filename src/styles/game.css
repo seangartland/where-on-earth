@@ -604,7 +604,6 @@ h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Lucki
 @media (max-width: 600px) {
   .start-screen h1 { font-size: clamp(44px, 14vw, 60px); transform: translateX(-12px); }
 }
-.how-to { max-width: 100%; margin: 18px 0 22px; color: rgba(218,237,255,.78); font-size: 15px; line-height: 1.4; white-space: nowrap; }
 .primary { min-width: 172px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--ink-btn); color: #071426; font-weight: 800; cursor: pointer; box-shadow: 0 8px 28px rgba(89,185,255,.28); touch-action: manipulation; }
 .primary:active { transform: scale(.98); }
 /* The gold primary: Survival results, the Daily play pill's ink on the lock
@@ -612,7 +611,7 @@ h1 { max-width: 360px; margin: 0; text-transform: uppercase; font-family: 'Lucki
 .primary--gold { background: linear-gradient(135deg, var(--gold), #ff9f6a); color: #21152f; }
 .streak { min-height: 20px; margin: 18px 0 0; color: var(--gold); font-size: var(--fs-body); font-weight: 700; }
 /* All players: the Daily status line carries the streak, not this paragraph. */
-.start-screen .how-to, .start-screen > .streak { display: none; }
+.start-screen > .streak { display: none; }
 .round-screen { pointer-events: none; }
 .round-header { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; right: 12px; box-sizing: border-box; min-height: 56px; padding: 7px 52px 8px 12px; border-radius: 18px; text-align: left; }
 /* Home sits in the card's top-right corner; the transparent outer area preserves a 44px target. */
@@ -1638,10 +1637,6 @@ body.game-stats #hud { opacity: 0; }
 @media (max-height: 700px) {
   .passport { margin-bottom: 18px; }
 }
-
-/* In the recs variant, hide the intro sentence (.how-to) since the passport
-   strip replaces it at the bottom of the stack. */
-.home-recs .start-screen .how-to { display: none; }
 
 .pp-card [hidden] { display: none !important; }
 .passport-entry { min-height: 44px; padding: 0 14px; border: 1px solid rgba(103,232,255,.4); border-radius: 999px; background: rgba(103,232,255,.09); color: #c9f6ff; font-size: var(--fs-body); font-weight: 750; cursor: pointer; touch-action: manipulation; }

@@ -192,7 +192,9 @@ export function showRound() {
     });
   }
   document.getElementById('hud').textContent = pointerFine()
-    ? 'Drag to spin · Scroll to zoom'
+    ? dailyRound
+      ? 'Click to place · Drag to spin · Scroll to zoom'
+      : 'Drag to spin · Scroll to zoom'
     : dailyRound
       ? 'Tap to place · Drag to spin · Pinch to zoom'
       : 'Drag to spin · Pinch to zoom';
