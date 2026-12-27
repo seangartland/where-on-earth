@@ -41,6 +41,7 @@ let history = [];
 let inProgress = false;
 let segmentStarts = [];
 let onSubmit = null;
+let onSkipRound = null;
 // A stored or friend drawing shown on the reveal. The frame loop re-projects
 // it like the live stroke, so it follows the camera and is not overwritten.
 let storedVectors = null;
@@ -331,29 +332,33 @@ export function renderStoredDrawPaths(layers = []) {
 export function beginDrawResults() {
   state.drawInk = false; state.drawStrokeActive = false;
   syncPenCursor();
-  onSubmit = null; history = []; clear();
+  onSubmit = null; onSkipRound = null; history = []; clear();
   ui.root.classList.add('is-results');
   ui.root.hidden = false; ui.controls.hidden = true; ui.message.hidden = true;
 }
 
-export function beginDrawInteraction({ clue, clueNote = '', round, submit }) {
+// `label` replaces the "Round n of 5" header (the practice shape reads
+// "Practice"); `onSkip` shows a Skip text button beside it.
+export function beginDrawInteraction({ clue, clueNote = '', round, label = null, onSkip = null, submit }) {
   state.gameMode = 'draw'; state.drawInk = false; state.drawStrokeActive = false;
   syncPenCursor();
-  onSubmit = submit; history = []; clear();
-  ui.clue.textContent = clue; ui.round.textContent = `Round ${round} of 5`;
+  onSubmit = submit; onSkipRound = onSkip; history = []; clear();
+  ui.clue.textContent = clue; ui.round.textContent = label ?? `Round ${round} of 5`;
+  if (ui.skip) ui.skip.hidden = !onSkip;
   if (ui.clueNote) { ui.clueNote.textContent = clueNote; ui.clueNote.hidden = !clueNote; }
   ui.root.classList.remove('is-results');
   ui.root.hidden = false; setControlsVisible(true);
 }
 
 export function endDrawInteraction() {
+  onSkipRound = null; if (ui.skip) ui.skip.hidden = true;
   storedVectors = null; storedInk = null; disposeStoredDrawings(); ui.root.classList.remove('is-results'); ui.root.hidden = true; state.drawInk = false; state.drawStrokeActive = false; syncPenCursor(); renderPath([]);
 }
 
 export function initDrawInteraction() {
   ui = {
     root: document.getElementById('draw-ui'), clue: document.getElementById('draw-clue'), clueNote: document.getElementById('draw-clue-note'), round: document.getElementById('draw-round'),
-    controls: document.getElementById('draw-controls'),
+    controls: document.getElementById('draw-controls'), skip: document.getElementById('draw-skip'),
     undo: document.getElementById('draw-undo'), clear: document.getElementById('draw-clear'), move: document.getElementById('draw-move'), submit: document.getElementById('draw-submit'),
     message: document.getElementById('draw-message'), controlMessage: document.getElementById('draw-message-control'), stored: document.getElementById('draw-stored-paths'), path: document.getElementById('draw-path'), start: document.getElementById('draw-start-point'),
   };
@@ -368,6 +373,7 @@ export function initDrawInteraction() {
     setControlsVisible(true);
     setMessage(state.drawInk ? 'Draw one closed loop.' : 'Drag to spin · Pinch to zoom');
   });
+  ui.skip?.addEventListener('click', () => onSkipRound?.());
   ui.clear.addEventListener('click', clear);
   ui.undo.addEventListener('click', () => {
     if (inProgress) {

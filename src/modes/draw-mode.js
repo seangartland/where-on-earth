@@ -8,7 +8,7 @@ import { cancelDrawRevealSequence, createAntipodalRevealSequence, startDrawRevea
 import { vectorToLonLat, globeVectorToLonLat, lonLatToGlobeVector, areaCentroid } from '../game/draw-geometry.js';
 import { planReveal, projectedLongestSide } from '../game/draw-far-reveal.js';
 import { assetCapToGlobeCap, drawRevealPlan, solveDrawingsRevealPlan, solveGlobeDrawRevealCap } from '../game/draw-reveal-framing.js';
-import { DRAW_EXPLAINER_SEEN_KEY, shouldShowDrawExplainer } from '../game/draw-explainer.js';
+import { DRAW_EXPLAINER_SEEN_KEY, practiceTarget, shouldShowDailyExplainer, shouldShowDrawExplainer } from '../game/draw-explainer.js';
 import { selectDrawTargets } from '../game/draw-selection.js';
 import { drawInkColor, ownDrawSealInitials } from '../game/draw-ink.js';
 import { drawingThumbSvg } from '../game/draw-thumb.js';
@@ -46,6 +46,10 @@ let dayFriendsPromise = null;
 // A pending enter-at-round request from a standings numeral tap, applied
 // once the round's friend chips have mounted (they load everyone at mount).
 let pendingPick = null;
+// The Daily card's optional practice shape is running (or its reveal is up).
+let practiceActive = false;
+// How the explainer card was opened: 'practice' (the hub) or 'daily'.
+let explainerEntry = 'practice';
 
 function orderedResults() { return [...results].sort((a, b) => Number(a.slot) - Number(b.slot)); }
 
@@ -93,6 +97,8 @@ function resetResultRoundFriends() {
 }
 
 function nextRound() {
+  // Leaving the practice shape (Skip or its Next) lands here: round 1 is real.
+  practiceActive = false; ui.practiceNote.hidden = true;
   host.clearReveal(); ui.reveal.hidden = true; ui.results.hidden = true; resultsSlot = null;
   while (results.some((result) => Number(result.slot) === round)) round++;
   if (round >= session.length) { showResults(); return; }
@@ -569,6 +575,14 @@ function runFarReveal(target, vectors, plan, onArrival) {
 }
 
 function finishDrawReveal(target, stroke, score) {
+  if (practiceActive) {
+    // Nothing is recorded: no results entry, no onRound, no saveAttempt, no
+    // friends, no best. Next goes on to the real round 1.
+    renderRoundScores(score);
+    ui.practiceNote.hidden = false;
+    ui.reveal.classList.remove('waiting'); ui.next.textContent = "Start today's Sketch";
+    return;
+  }
   const entry = { target, score, slot: round - 1, points: stroke.vectors.map(globeVectorToLonLat) };
   results.push(entry);
   if (dailySession) dailySession.onRound?.({ target, score, drawing: stroke.vectors.map(globeVectorToLonLat), round });
@@ -583,6 +597,7 @@ function reveal(target, stroke) {
   state.gameMode = 'draw-reveal'; state.drawInk = false; state.drawStrokeActive = false;
   syncPenCursor();
   document.getElementById('draw-controls').hidden = true;
+  ui.practiceNote.hidden = true;
   const path = document.getElementById('draw-path'); path.classList.add('submitted');
   path.style.fill = `${drawInkColor()}47`;
   resetRevealCard();
@@ -590,7 +605,9 @@ function reveal(target, stroke) {
   ui.revealName.textContent = target.name;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const plan = drawRevealPlan(target, stroke.vectors, 4, reducedMotion);
-  const score = scoreDrawing(stroke.vectors, target, { date: dailySession?.date });
+  // The practice shape is scored with no date, like Practice's own rounds.
+  const score = practiceActive ? scoreDrawing(stroke.vectors, target, {})
+    : scoreDrawing(stroke.vectors, target, { date: dailySession?.date });
   const live = planLiveReveal(target, stroke.vectors, score.raw.distanceKm);
   if (live.kind === 'near' && plan.kind === 'antipodal') {
     frameDrawingReveal(target, stroke.vectors, () => {
@@ -726,19 +743,56 @@ function beginDrawSession() {
 function dismissDrawExplainer() {
   markDrawExplainerSeen();
   ui.explainer.hidden = true;
+  // On the Daily every exit continues into round 1: closing must never
+  // strand the player on a blank screen.
+  if (explainerEntry === 'daily' && dailySession) { nextRound(); return; }
   ui.entry.focus();
 }
 
+function startFromExplainer() {
+  if (explainerEntry === 'daily' && dailySession) { ui.explainer.hidden = true; nextRound(); return; }
+  beginDrawSession();
+}
+
+// The card is shared; the buttons differ by entry. Practice: "Start drawing"
+// and no offer. Daily: "Start today's Sketch" plus the practice shape offer.
+function openDrawExplainer(entry) {
+  explainerEntry = entry;
+  const daily = entry === 'daily';
+  ui.explainerStart.textContent = daily ? "Start today's Sketch" : 'Start drawing';
+  ui.explainerPractice.hidden = !daily;
+  markDrawExplainerSeen();
+  ui.explainer.hidden = false;
+  ui.explainerStart.focus();
+}
+
+// Optional and unscored: the normal interaction under a "Practice" header
+// with Skip, then the normal reveal; nothing is recorded anywhere.
+function startPracticeShape() {
+  const target = practiceTarget(pools.get('main') || pool, session);
+  ui.explainer.hidden = true;
+  if (!target || !dailySession) { nextRound(); return; }
+  practiceActive = true;
+  host.clearReveal(); ui.reveal.hidden = true; ui.results.hidden = true;
+  host.hideScreens();
+  beginDrawInteraction({
+    clue: target.name, clueNote: target.clueNote || (target.source === 'country' ? 'main landmass only' : ''),
+    label: 'Practice', onSkip: leavePractice, submit: (stroke) => reveal(target, stroke),
+  });
+}
+
+// Skip, or Next on the practice reveal: nextRound clears the practice flag
+// and goes on to the real round 1.
+function leavePractice() { nextRound(); }
+
 export function startDrawMode() {
-  dailySession = null; resultsSlot = null;
+  dailySession = null; resultsSlot = null; practiceActive = false;
   roundFriendsGeneration++; roundFriendsWidget?.destroy(); roundFriendsWidget = null;
   ui?.again && (ui.again.hidden = false);
   pool = pools.get('main') || [];
   if (pool.length < 5) return;
   if (shouldShowDrawExplainer()) {
-    markDrawExplainerSeen();
-    ui.explainer.hidden = false;
-    ui.explainerStart.focus();
+    openDrawExplainer('practice');
     return;
   }
   beginDrawSession();
@@ -819,6 +873,7 @@ export function initDrawMode(main) {
     globeView: document.getElementById('draw-globe-view'), globeBack: document.getElementById('draw-globe-back'), standingsBack: document.getElementById('draw-standings-back'),
     allRounds: document.getElementById('draw-all-rounds'), roundsSheet: document.getElementById('draw-rounds-sheet'), roundsTotal: document.getElementById('draw-rounds-total'), resultList: document.getElementById('draw-result-list'),
     explainer: document.getElementById('draw-explainer'), explainerStart: document.getElementById('draw-explainer-start'), explainerClose: document.getElementById('draw-explainer-close'), explainerScrim: document.getElementById('draw-explainer-scrim'),
+    explainerPractice: document.getElementById('draw-explainer-practice'), practiceNote: document.getElementById('draw-practice-note'),
   };
   ui.entry.addEventListener('click', () => startDrawMode());
   ui.next.addEventListener('click', nextRound);
@@ -851,7 +906,8 @@ export function initDrawMode(main) {
     await shareResult(dailySession.shareText(results), ui.share, ui.shareStatus);
     if (ui.share.textContent !== label) setTimeout(() => { ui.share.textContent = label; ui.shareStatus.textContent = ''; }, 2400);
   });
-  ui.explainerStart.addEventListener('click', beginDrawSession);
+  ui.explainerStart.addEventListener('click', startFromExplainer);
+  ui.explainerPractice.addEventListener('click', startPracticeShape);
   ui.explainerClose.addEventListener('click', dismissDrawExplainer);
   ui.explainerScrim.addEventListener('click', dismissDrawExplainer);
   window.addEventListener('sketch-progression-award', () => {
@@ -890,8 +946,14 @@ export function startDailyDrawSession(targets, hooks = {}) {
   session = targets;
   results = hooks.results || [];
   round = 0;
+  practiceActive = false;
   ui.explainer.hidden = true;
   ui.again.hidden = true;
+  if (shouldShowDailyExplainer({ firstDaily: hooks.firstDaily, rounds: results.length })) {
+    host.hideScreens();
+    openDrawExplainer('daily');
+    return true;
+  }
   nextRound();
   return true;
 }

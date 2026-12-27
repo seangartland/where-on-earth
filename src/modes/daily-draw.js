@@ -127,6 +127,12 @@ function localSessions() {
   } catch { return {}; }
 }
 
+// True once this device holds any Daily Sketch round. A freshly dealt, still
+// empty day does not count, so opening the Daily never hides its own card.
+export function hasLocalDailyDrawHistory() {
+  return Object.values(localSessions()).some((session) => (session?.rounds || []).length > 0);
+}
+
 function localSession(date) { return withDerivedSessionTotal(localSessions()[date] || null); }
 
 // Today's Sketch can be described entirely from this device before any
@@ -433,6 +439,10 @@ export async function openDailySketch({ date, targets }) {
   import('../game/draw-ink.js').then(({ hasDrawInkMirror }) => hasDrawInkMirror() || import('../account/friends.js').then(({ progression }) => progression())).catch(() => {});
   const { startDailyDrawSession } = await import('./draw-mode.js');
   return startDailyDrawSession(selected, {
+    // draw-mode cannot import this module (it would close a cycle), so the
+    // first-Daily half of the explainer gate is decided here and handed over.
+    // Past-day reviews never set it.
+    firstDaily: !hasLocalDailyDrawHistory(),
     // Each entry carries its stored points so the results screen's round
     // viewer can redraw the round, signed in or local-only alike.
     results: (session.rounds || []).sort((a, b) => Number(a.slot) - Number(b.slot)).map((round) => ({ target: selected[round.slot], score: round.score || round, slot: round.slot, points: round.points || [] })),
