@@ -19,6 +19,7 @@ import {
 } from './scene.js';
 import { outlineMaterials, pauseDailyPrefetch, prioritizeInsetZoom } from './surface.js';
 import { traceMark } from './zoom-trace.js';
+import { gestureStart, gestureEnd } from './zoom-frame-trace.js';
 import {
   layoutSeals, spreadTargets, sealRenderOrder, badgeCentre, easeOut, pulseScale,
   renderedCentre, SPREAD_MS, FRIEND_SCALE, RIM_PT, PULSE_MS,
@@ -1040,6 +1041,7 @@ export function applyDrag() {
 // Drop every tracked pointer and gesture. iOS can lose a touch without ever
 // delivering its pointerup; this clears such phantoms when the page blurs or hides.
 function resetInput() {
+  gestureEnd('pinch', { dist: state.dist, targetDist: state.targetDist, reason: 'reset' });
   pointers.clear();
   pinch = tap = null;
   samples = [];
@@ -1084,6 +1086,7 @@ export function initPin(main) {
     pointers.delete(e.pointerId); // a stale entry under a reused id
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) traceMark('input-start', { kind: 'pointer' });
+    if (pointers.size === 2) gestureStart('pinch', { dist: state.dist, targetDist: state.targetDist });
     state.revealView = null; // the reveal starts framed, but remains freely explorable
     state.vYaw = state.vPitch = 0; // grab stops the spin, and the idle drift with it
     state.autoSpin = 0;
@@ -1123,6 +1126,7 @@ export function initPin(main) {
     if (viewInputLocked()) return;
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
+    if (pointers.size < 2) gestureEnd('pinch', { dist: state.dist, targetDist: state.targetDist });
     const now = performance.now();
 
     if (pointers.size === 0) {
@@ -1166,6 +1170,7 @@ export function initPin(main) {
       if (viewInputLocked()) return;
       e.preventDefault();
       traceMark('input-wheel', { deltaY: e.deltaY });
+      gestureStart('wheel', { dist: state.dist, targetDist: state.targetDist, deltaY: e.deltaY }); // ends in recordFrame after 150 ms idle
       const unit = e.deltaMode === 1 ? 0.05 : e.ctrlKey ? 0.012 : 0.0015;
       state.targetDist = zoomTo(state.targetDist, Math.exp(e.deltaY * unit));
       prioritizeInsetZoom();

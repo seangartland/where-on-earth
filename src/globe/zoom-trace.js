@@ -23,6 +23,10 @@ function push(event) {
   if (count < CAPACITY) count++;
 }
 
+// Cheap gate for trace-only work that has to read live state to build its
+// record (zoom-frame-trace.js, the upload timing in surface.js).
+export function traceEnabled() { return enabled(); }
+
 // A point-in-time event: input/camera samples, bytes, rejections, breaker
 // trips, pool dispatch, and anything else with no meaningful duration.
 export function traceMark(type, data) {

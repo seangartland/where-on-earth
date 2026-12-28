@@ -22,7 +22,7 @@ import {
 } from './globe/scene.js';
 import {
   globeMat, initGlobeSurface, initImagery, initAssets, updateSatellite, updateLandReveal, outlineMaterials, outlineMeshes,
-  locationsP, loadJobDone, renderLoad, getJSON, unwrap, addToPath, ISLAND_BLOB_TEXELS, inset,
+  locationsP, loadJobDone, renderLoad, getJSON, unwrap, addToPath, ISLAND_BLOB_TEXELS, inset, recordInsetFrame,
 } from './globe/surface.js';
 import { traceMark } from './globe/zoom-trace.js';
 import {
@@ -929,7 +929,7 @@ window.__game = {
 // ---------------------------------------------------------------------------
 const clock = new THREE.Clock();
 
-function frame() {
+function frame(rafT) {
   const dt = Math.min(clock.getDelta(), 1 / 20);
   state.elapsed += dt;
 
@@ -1030,6 +1030,7 @@ function frame() {
       if (b.awaitingFirstFrame) { traceMark('frame-presented', { gen: b.win?.gen }); b.awaitingFirstFrame = false; }
     }
   }
+  recordInsetFrame(rafT); // ?trace=1 only: per-frame zoom record (zoom-frame-trace.js)
   requestAnimationFrame(frame);
 }
 

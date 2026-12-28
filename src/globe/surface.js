@@ -17,11 +17,12 @@ import { latLngToVec3, canvas, renderer, camera, globe, pointers, radPerPx } fro
 import { inSf1bRegion } from './sf1b-region.js';
 import { inPilotZ10 } from './pilot-region.js';
 import { sortTilesCenterOut, tilePriority } from './tile-priority.js';
-import { bundleSourceGroups, tryUnpackTileBundle } from './tile-bundle.js';
+import { bundleSourceGroups, tryUnpackTileBundle, unpackTileBundle } from './tile-bundle.js';
 import { visibleTileCoordinates } from './inset-footprint.js';
 import { idlePrefetchAllowed, insetFetchLimit, servedRungIndex, INSET_MIN_Z, INSET_Q } from './inset-policy.js';
 export { INSET_MIN_Z, INSET_Q };
-import { traceMark, traceSpanStart, traceSpanEnd } from './zoom-trace.js';
+import { traceMark, traceSpanStart, traceSpanEnd, traceEnabled } from './zoom-trace.js';
+import { noteUpload, recordFrame } from './zoom-frame-trace.js';
 import { warmLadderEnabled, shouldScheduleWarmLadder, buildWarmLadderJobs, createWarmLadderQueue } from './warm-ladder.js';
 import { pageRenderActive, updatePageRender } from './page-render.js';
 import { registerLegacyAbort, pageLifecycleBusy } from './page-lifecycle.js';
@@ -1068,13 +1069,18 @@ export function requestInsetBundle(win) {
   win.bundleKeys = new Set(sources.keys());
   const span = traceSpanStart('bundle', { memberCount: sources.size });
   traceMark('bundle-request', { memberCount: sources.size });
+  const expected = sources.size; // trace only: member count the bundle should carry
+  let received = null; // trace only: members actually in the response, null if unparseable
   fetch(TILE_BUNDLE_URL, {
     method: 'POST', signal: ctrl.signal, mode: 'cors', priority: 'high',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ provider: satProvider.id, version: new URL(satProvider.tiles).searchParams.get('v'), tiles: [...sources.values()] }),
   })
     .then((response) => response.ok ? response.arrayBuffer() : Promise.reject(new Error(`HTTP ${response.status}`)))
-    .then((bytes) => tryUnpackTileBundle(bytes, win.bundleKeys))
+    .then((bytes) => {
+      if (traceEnabled()) { try { received = unpackTileBundle(bytes).size; } catch { received = null; } }
+      return tryUnpackTileBundle(bytes, win.bundleKeys);
+    })
     .then((tiles) => {
       if (!tiles || inset.bundle !== entry || inset.win !== win || win.buf.win !== win) throw new Error('bundle unavailable');
       let bytes = 0;
@@ -1084,11 +1090,11 @@ export function requestInsetBundle(win) {
         lruPut(key, blob);
         for (const tile of win.tiles) if (tile.state === 0 && tile.src === key) decodeInsetTile(win, tile, blob);
       }
-      traceMark('bundle-success', { memberCount: tiles.size, bytes });
+      traceMark('bundle-success', { memberCount: tiles.size, expected, bytes });
       traceSpanEnd(span, { memberCount: tiles.size, bytes });
     })
     .catch((err) => {
-      traceMark('bundle-failure', { reason: err?.message });
+      traceMark('bundle-failure', { reason: err?.message, memberCount: received, expected });
       traceSpanEnd(span, { failed: true });
       if (inset.bundle !== entry || inset.win !== win) return;
       win.bundleKeys.clear();
@@ -1467,7 +1473,10 @@ export function pumpInsetUploads() {
     if (inset.win !== win || win.buf.win !== win) { bmp.close(); t.state = 0; continue; }
     traceMark('upload-submit', { src: t.src, sx: t.sx, sy: t.sy });
     _tileSrc.image = bmp;
+    const tracing = traceEnabled(); // trace only: time the submit, nothing else changes
+    const copyT0 = tracing ? performance.now() : 0;
     renderer.copyTextureToTexture(_tileSrc, win.buf.rt.texture, null, _tileDst.set(t.sx * 256, t.sy * 256));
+    if (tracing) noteUpload({ src: t.src, ms: performance.now() - copyT0, buf: win.buf, gen: win.gen, z: win.z - t.k, k: t.k, visible: t.visible });
     _tileSrc.image = null;
     bmp.close(); // never hoard decoded pixels
     win.loaded++;
@@ -1567,6 +1576,27 @@ export function updateInsets(dt) {
   const under = inset.bufs[1 - inset.over];
   u.uInsetA.value = under.rt.texture; u.uInsetBoundsA.value = under.bounds; u.uInsetMixA.value = smoothstep(under.mix);
   u.uInsetB.value = top.rt.texture; u.uInsetBoundsB.value = top.bounds; u.uInsetMixB.value = smoothstep(top.mix);
+}
+
+// Step 0 (trace only): main.js calls this once per frame after render. With
+// ?trace=1 off it returns before reading anything. It builds a plain snapshot
+// and hands it to zoom-frame-trace.js; it changes no state of its own.
+export function recordInsetFrame(rafT) {
+  if (!traceEnabled()) return;
+  const bufs = inset.bufs;
+  const side = (b) => (b ? {
+    buf: b, gen: b.win ? b.win.gen : null, z: b.win ? b.win.z : null, ready: !!(b.win && b.win.ready),
+    mix: b === (bufs && bufs[inset.over]) ? globeMat.uniforms.uInsetMixB.value : globeMat.uniforms.uInsetMixA.value,
+    tiles: b.win ? b.win.tiles : null,
+  } : null);
+  recordFrame({
+    rafT: rafT ?? performance.now(),
+    dist: state.dist, targetDist: state.targetDist,
+    top: bufs ? side(bufs[inset.over]) : null,
+    under: bufs ? side(bufs[1 - inset.over]) : null,
+    mixA: globeMat?.uniforms.uInsetMixA.value ?? 0, mixB: globeMat?.uniforms.uInsetMixB.value ?? 0,
+    inflight: inset.inflight.size, queue: inset.queue.length, uploadsWaiting: inset.uploads.length,
+  });
 }
 
 export function releaseSatellite() {
