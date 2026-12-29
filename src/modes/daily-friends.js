@@ -124,7 +124,7 @@ export function clearFriends() {
 // used to run inside the drop, so moving the drop earlier would have moved it.
 function render(v) {
   if (v !== view || !v.beat || !v.data) return;
-  const rows = friendRows(v.data.friends, v.answer);
+  const rows = friendRows(v.data.friends, v.answer, v.date);
   const key = JSON.stringify([rows.map((r) => [r.friendId, r.guess.lat, r.guess.lng]), v.stored]);
   if (key === v.key) return;
   v.key = key;
@@ -302,7 +302,7 @@ function renderBoard(v) {
   v.board?.remove();
   v.board = null;
   if (!v.rows?.length) return;
-  const mine = v.localGuess ? friendRows([{ friendId: 'you', displayName: 'You', guess: v.localGuess }], v.answer)[0] : null;
+  const mine = v.localGuess ? friendRows([{ friendId: 'you', displayName: 'You', guess: v.localGuess }], v.answer, v.date)[0] : null;
   const ranked = [...(mine ? [mine] : []), ...v.rows].sort((a, b) => a.kmExact - b.kmExact);
   const board = Object.assign(document.createElement('div'), { className: 'friends-board' });
   board.append(Object.assign(document.createElement('p'), { className: 'friends-board-title', textContent: 'Friends this round' }));

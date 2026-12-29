@@ -138,7 +138,7 @@ test('cities and point landmarks preserve the raw number and frozen score fixtur
     const raw = distanceKm(guess, target);
     assert.ok(Object.is(scoringDistanceKm(guess, target), raw));
     close(raw, frozenKm, 1e-10);
-    assert.deepEqual([Math.round(raw), Math.round(distanceScore(raw)), scoreGuess(raw, round)], [rounded, base, weighted]);
+    assert.deepEqual([Math.round(raw), Math.round(distanceScore(raw)), scoreGuess(raw)], [rounded, base, weighted]);
   }
   for (const id of ['machu-picchu', 'uluru']) {
     const target = byLandmarkId.get(id);
@@ -174,7 +174,7 @@ test('fixed dealt Daily selections and serialized round fields stay frozen', () 
       const target = byId.get(id);
       const guess = { lat: target.lat + 1.2345, lng: target.lng - 2.3456 };
       const distanceExact = scoringDistanceKm(guess, target);
-      return { guess, distance: Math.round(distanceExact), base: Math.round(distanceScore(distanceExact)), score: scoreGuess(distanceExact, round), distanceExact };
+      return { guess, distance: Math.round(distanceExact), base: Math.round(distanceScore(distanceExact)), score: scoreGuess(distanceExact, date), distanceExact };
     });
     assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(results[0]))), ['guess', 'distance', 'base', 'score', 'distanceExact']);
     results.forEach((result, round) => close(result.distanceExact, expectedExact[round], 1e-10));

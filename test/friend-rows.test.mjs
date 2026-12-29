@@ -71,15 +71,28 @@ test('the popover score carries a thousands separator', () => {
   assert.match(popoverText({ name: 'Ana', handle: '', distance: '21 km', score: 950 }), /· 950$/);
 });
 
-test('a friend inside the under-25 km bullseye scores 1000, matching the player', () => {
-  // ~5 km north of the answer: the raw curve rounds to 999, but the round
-  // scorer's under-25 km rule gives the same 1000 the player would get.
+test('a friend at pinpoint range scores 1000, matching the player', () => {
+  // ~5 km north of the answer: the raw curve rounds to 999, but the pinpoint
+  // award gives the same 1000 the player would get.
   const guess = { lat: salta.lat + 5 / 111.32, lng: salta.lng };
   const [row] = friendRows([{ friendId: 'u_near', displayName: 'Ana', guess }], salta);
   assert.ok(row.kmExact > 0 && row.kmExact < 25);
   assert.equal(Math.round(distanceScore(row.kmExact)), 999);
   assert.equal(scoreGuess(row.kmExact), 1000);
   assert.equal(row.score, 1000);
+});
+
+test('friend scores follow the date gate: a bullseye-range guess scores 1000 before 2026-12-30 and the curve from it', () => {
+  // ~20 km north of the answer: inside the bullseye, outside the pinpoint.
+  const guess = { lat: salta.lat + 20 / 111.32, lng: salta.lng };
+  const friend = [{ friendId: 'u_mid', displayName: 'Ana', guess }];
+  const [before] = friendRows(friend, salta, '2026-12-29');
+  const [after] = friendRows(friend, salta, '2026-12-30');
+  assert.equal(before.bullseye, true);
+  assert.equal(before.score, 1000);
+  assert.equal(after.bullseye, true); // the bullseye construct is unchanged
+  assert.equal(after.score, Math.round(distanceScore(after.kmExact)));
+  assert.ok(after.score < 1000);
 });
 
 test('the strip shows three chips then +N, and expands in place', () => {

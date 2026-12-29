@@ -535,7 +535,7 @@ async function syncFriendsToday(total, epoch = resultsEpoch) {
   const rounds = (state.daily.ids || []).map((locationId, i) => ({ locationId, answer: state.selected[i] }));
   const countEl = card.querySelector('.friends-today-count');
   const paint = (pins, { animateNew = false } = {}) => {
-    const totals = pins ? friendTotals(pins, rounds) : [];
+    const totals = pins ? friendTotals(pins, rounds, date) : [];
     if (!totals.length) return false;
     const ranked = rankLeaderboard(total, totals);
     const you = ranked.find((entry) => entry.you);
@@ -564,7 +564,7 @@ async function syncFriendsToday(total, epoch = resultsEpoch) {
     const pins = await fetchFriendPins(date);
     if (epoch !== resultsEpoch) return;
     if (paint(pins, { animateNew: painted })) {
-      rememberFriendCount(friendTotals(pins, rounds).length);
+      rememberFriendCount(friendTotals(pins, rounds, date).length);
       return;
     }
     // Nobody else has played today. If yesterday has an entry the section

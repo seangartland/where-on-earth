@@ -15,8 +15,10 @@ export function friendInitial(name) {
 }
 
 // One row per friend, nearest first. km and score round the exact distance
-// the same way revealGuess does for the player's own pin.
-export function friendRows(friends, answer) {
+// the same way revealGuess does for the player's own pin. `date` is the
+// Daily's date, passed through to scoreGuess so a past day re-scores under
+// the rules that governed it.
+export function friendRows(friends, answer, date) {
   return (friends || [])
     .filter((friend) => Number.isFinite(friend?.guess?.lat) && Number.isFinite(friend?.guess?.lng))
     .map((friend) => {
@@ -30,7 +32,7 @@ export function friendRows(friends, answer) {
         guess: friend.guess,
         kmExact,
         distance: formatKm(displayedKm(kmExact)),
-        score: scoreGuess(kmExact),
+        score: scoreGuess(kmExact, date),
         bullseye: isScoringBullseye(kmExact), // earns the ring badge on the friend's medallion
       };
     })
@@ -40,11 +42,11 @@ export function friendRows(friends, answer) {
 // One row per friend who played the date, best total first. Scores are the
 // same per-round recomputation friendRows does, summed across the rounds the
 // friend has a stored guess for. rounds: [{ locationId, answer }].
-export function friendTotals(pins, rounds) {
+export function friendTotals(pins, rounds, date) {
   const byFriend = new Map();
   for (const round of rounds || []) {
     const friends = pins?.locations?.[round.locationId]?.friends || [];
-    for (const row of friendRows(friends, round.answer)) {
+    for (const row of friendRows(friends, round.answer, date)) {
       const entry = byFriend.get(row.friendId) || { friendId: row.friendId, name: row.name, initial: row.initial, seal: row.seal, total: 0, rounds: 0 };
       entry.total += row.score;
       entry.rounds += 1;

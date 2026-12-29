@@ -17,12 +17,14 @@ import { distanceScore, scoreGuess, scoringDistanceKm } from './scoring.js';
 const finite = (value) => Number.isFinite(Number(value)) && value !== null;
 
 // One rebuilt round, shaped like the entry revealGuess stores in daily.results.
-export function pastPinRound(guess, answer) {
+// `date` is the day's own date, so the rebuild scores under the rules that
+// governed the day it was played.
+export function pastPinRound(guess, answer, date) {
   const kmExact = scoringDistanceKm(guess, answer);
   return {
     guess: { lat: Number(guess.lat), lng: Number(guess.lng) },
     distance: displayedKm(kmExact),
-    score: scoreGuess(kmExact),
+    score: scoreGuess(kmExact, date),
     base: Math.round(distanceScore(kmExact)),
     distanceExact: kmExact,
   };
@@ -37,7 +39,7 @@ export function buildPastPinDay({ date, ids, pins, locations }) {
   if (!selected.every(Boolean)) return null;
   const guesses = ids.map((id) => pins?.locations?.[id]?.mine);
   if (!guesses.every((guess) => guess && finite(guess.lat) && finite(guess.lng))) return null;
-  const results = guesses.map((guess, i) => pastPinRound(guess, selected[i]));
+  const results = guesses.map((guess, i) => pastPinRound(guess, selected[i], date));
   return { date, ids: [...ids], results, selected, total: results.reduce((sum, result) => sum + result.score, 0) };
 }
 

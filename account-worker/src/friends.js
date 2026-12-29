@@ -842,7 +842,7 @@ async function submitGuess(request, env, id) {
   await profile(env, id);
   const manifest = await dailyManifest(env, input.date);
   const answer = manifest[input.slot];
-  const canonical = answer?.location_id === input.locationId ? scoreGuess(input.guess, answer) : null;
+  const canonical = answer?.location_id === input.locationId ? scoreGuess(input.guess, answer, input.date) : null;
   const statements = [];
   if (validLegacyGuess(input)) {
     statements.push(env.DB.prepare(`INSERT INTO daily_guesses

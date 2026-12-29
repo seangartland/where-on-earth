@@ -7,7 +7,7 @@ import {
 } from '../src/globe/seal-layout.js';
 
 globalThis.location = { search: '' }; // config.js reads location at import, as friend-rows.test.mjs does
-const { isScoringBullseye, scoreGuess } = await import('../src/game/scoring.js');
+const { isScoringBullseye, isScoringPinpoint, scoreGuess, distanceScore } = await import('../src/game/scoring.js');
 const { friendRows } = await import('../src/game/friend-rows.js');
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -71,9 +71,15 @@ test('(d) a bullseye friend carries the ring badge at their true point and does 
     { friendId: 'thadd', displayName: 'Thadd', guess: { lat: 10, lng: 10.1 } }, // about 11 km from the answer
     { friendId: 'far', displayName: 'Far', guess: { lat: 10, lng: 12 } },
   ], { lat: 10, lng: 10 });
-  assert.equal(rows.find((r) => r.friendId === 'thadd').bullseye, true);
+  const thadd = rows.find((r) => r.friendId === 'thadd');
+  assert.equal(thadd.bullseye, true);
   assert.equal(rows.find((r) => r.friendId === 'far').bullseye, false);
-  assert.equal(rows.find((r) => r.friendId === 'thadd').bullseye, scoreGuess(rows.find((r) => r.friendId === 'thadd').kmExact) === 1000, 'same check as max points');
+  // The ring badge is the bullseye construct. Max points is a separate,
+  // tighter check since 2026-12-30 (the pinpoint, Sean 2026-12-29), so a
+  // bullseye friend in the 6 to 25 km band scores the curve, not 1,000.
+  assert.equal(isScoringPinpoint(thadd.kmExact), false);
+  assert.equal(thadd.score, Math.round(distanceScore(thadd.kmExact)));
+  assert.ok(thadd.score < 1000);
 
   const friendSeal = friend('thadd', 230, 300);
   const { layout, at } = render([player(204, 300), friendSeal], true);
@@ -114,9 +120,10 @@ test('the scoring check is the game function, not a new radius', () => {
   assert.equal(isScoringBullseye(25), true); // displays as 25 km, so it is a bullseye
   assert.equal(isScoringBullseye(25.49), true);
   assert.equal(isScoringBullseye(25.5), false); // displays as 26 km
-  assert.equal(scoreGuess(24.9), 1000);
-  assert.equal(scoreGuess(25.49), 1000);
+  assert.equal(scoreGuess(24.9), Math.round(distanceScore(24.9)));
+  assert.equal(scoreGuess(25.49), Math.round(distanceScore(25.49)));
   assert.ok(scoreGuess(25.5) < 1000);
+  assert.equal(scoreGuess(5.49), 1000); // the pinpoint, not the bullseye, awards max points now
   const pin = read('src/globe/pin.js');
   const round = read('src/game/round.js');
   assert.match(round, /scoredBullseye = isScoringBullseye\(kmExact\)/);

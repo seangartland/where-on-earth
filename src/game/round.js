@@ -243,7 +243,7 @@ export function revealGuess(guess, restoring = false) {
   const km = pvpScored ? pvpScored.distanceKm : displayedKm(kmExact);
   const base = pvpScored ? pvpScored.score : Math.round(distanceScore(kmExact));
   const oneOff = survival.active || endless.active || expeditionRun.active || pvp.active || trivia.active || pack.active; // outside the daily
-  const score = oneOff ? 0 : scoreGuess(kmExact, state.daily.round);
+  const score = oneOff ? 0 : scoreGuess(kmExact, state.daily.date);
   // The Daily's guess-time replacement for the old boot prefetch: warm this
   // round's own target the instant the guess lands, instead of warming all
   // five rounds up front. Only the Daily warms here, matching the scope the

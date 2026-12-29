@@ -24,6 +24,19 @@ test('server score curve matches client scoring and the distance-only, inclusive
   assert.equal(isPostcard(150), true);
 });
 
+test('pinpoint award boundaries and the 2026-12-30 date gate match the client', () => {
+  assert.equal(scoreForDistance(5.49), 1000); // displays as 5 km: a pinpoint
+  assert.equal(scoreForDistance(5.5), 999); // displays as 6 km: the curve
+  assert.equal(scoreForDistance(21.11), 997);
+  assert.equal(scoreForDistance(80.263), 986);
+  assert.equal(scoreForDistance(20), 997); // no date: the current (pinpoint) award
+  assert.equal(scoreForDistance(20, '2026-12-29'), 1000); // the old bullseye award
+  assert.equal(scoreForDistance(20, '2026-12-30'), 997); // the pinpoint award from this date
+  // client parity on the gated values too
+  assert.equal(scoreForDistance(20, '2026-12-29'), scoreGuess(20, '2026-12-29'));
+  assert.equal(scoreForDistance(20, '2026-12-30'), scoreGuess(20, '2026-12-30'));
+});
+
 test('isBullseye and isPostcard round the stored exact distance to match the displayed value, both sides of each boundary', () => {
   // 25.49 rounds to 25 and earns bullseye; 25.5 rounds to 26 and does not.
   assert.equal(isBullseye(25.49), true);

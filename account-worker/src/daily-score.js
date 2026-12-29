@@ -11,16 +11,26 @@ export function distanceKm(guess, answer) {
   return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
 }
 
-export function scoreForDistance(km) {
-  // Judged by the displayed distance, like isBullseye below and the client:
-  // a guess the player sees as 25 km is a bullseye (Sean, 2026-12-23).
-  if (Math.round(km) <= 25) return 1000;
+// Daily rounds dated before this day keep the old award (the full 1,000 for
+// any bullseye); from this date only a pinpoint earns the full 1,000.
+// Mirrors PINPOINT_AWARD_FROM in the client's src/game/scoring.js.
+const PINPOINT_AWARD_FROM = '2026-12-30';
+
+export function scoreForDistance(km, dailyDate) {
+  // Judged by the displayed distance, like isBullseye below and the client.
+  // Before 2026-12-30 a guess the player saw as 25 km earned the full 1,000
+  // (Sean, 2026-12-23); from 2026-12-30 only a pinpoint, a guess the player
+  // sees as 5 km or under, does (Sean, 2026-12-29).
+  const shown = Math.round(km);
+  if (typeof dailyDate === 'string' && dailyDate < PINPOINT_AWARD_FROM) {
+    if (shown <= 25) return 1000;
+  } else if (shown <= 5) return 1000;
   return Math.round(1000 * Math.exp(-((km / 3500) ** 1.13)));
 }
 
-export function scoreGuess(guess, answer) {
+export function scoreGuess(guess, answer, dailyDate) {
   const distance = distanceKm(guess, answer);
-  return { distance, score: scoreForDistance(distance) };
+  return { distance, score: scoreForDistance(distance, dailyDate) };
 }
 
 // Distance-only, matching the player's visible award (no score condition).

@@ -33,6 +33,15 @@ test('a past day is rebuilt in the shape the live review reads, scored the way r
   assert.deepEqual(pastPinRound({ lat: 1, lng: 0 }, LOCATIONS[0]), day.results[0]);
 });
 
+test('a past day re-scores under the rules of its own date', () => {
+  // Guesses ~20 km north of each answer: bullseye range, not pinpoint range.
+  const pins = { locations: Object.fromEntries(IDS.map((id, i) => [id, { mine: { lat: 10 * i + 0.18, lng: 20 * i }, friends: [] }])) };
+  const before = buildPastPinDay({ date: '2026-12-29', ids: IDS, pins, locations: LOCATIONS });
+  const after = buildPastPinDay({ date: '2026-12-30', ids: IDS, pins, locations: LOCATIONS });
+  assert.ok(before.results.every((r) => r.score === 1000), 'the old bullseye award governs 2026-12-29');
+  assert.ok(after.results.every((r) => r.score === Math.round(distanceScore(r.distanceExact)) && r.score < 1000), 'the pinpoint award governs 2026-12-30');
+});
+
 test('a half day is never shown: any missing id, location or guess yields null', () => {
   const pins = { locations: mineAt(1) };
   assert.equal(buildPastPinDay({ date: 'd', ids: IDS.slice(0, 4), pins, locations: LOCATIONS }), null, 'four ids');
