@@ -10,6 +10,10 @@ export function insetFetchLimit(loading, normal, burst) {
 
 export const idlePrefetchAllowed = (slow) => !slow;
 
+// Stage 1 of the zoom-speed fix (design ruling section 2) is opt-in via
+// ?zoom=2. Any other value, or no param, keeps the shipped behaviour.
+export const zoomStage1 = (search) => new URLSearchParams(search || '').get('zoom') === '2';
+
 // Lowest zoom the inset ladder serves. Shared by surface.js and the pilot
 // page renderer, so it lives in this leaf module: page-render.js importing
 // it from surface.js would close an import cycle the deploy module

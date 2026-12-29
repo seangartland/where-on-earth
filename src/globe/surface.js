@@ -19,7 +19,7 @@ import { inPilotZ10 } from './pilot-region.js';
 import { sortTilesCenterOut, tilePriority } from './tile-priority.js';
 import { bundleSourceGroups, tryUnpackTileBundle, unpackTileBundle } from './tile-bundle.js';
 import { visibleTileCoordinates } from './inset-footprint.js';
-import { idlePrefetchAllowed, insetFetchLimit, servedRungIndex, INSET_MIN_Z, INSET_Q } from './inset-policy.js';
+import { idlePrefetchAllowed, insetFetchLimit, servedRungIndex, zoomStage1, INSET_MIN_Z, INSET_Q } from './inset-policy.js';
 export { INSET_MIN_Z, INSET_Q };
 import { traceMark, traceSpanStart, traceSpanEnd, traceEnabled } from './zoom-trace.js';
 import { noteUpload, recordFrame } from './zoom-frame-trace.js';
@@ -652,6 +652,14 @@ export const effectiveMaxZ = () => {
   const cap = zoomCap();
   return cap == null ? satProvider.maxZ : Math.min(satProvider.maxZ, cap);
 };
+// Stage-1 zoom fixes (design ruling section 2, steps 2-5 and 8) sit behind
+// ?zoom=2, the same opt-in pattern as ?zcap= above. With the flag off every
+// stage-1 branch is skipped and behaviour is the shipped build's, exactly.
+let zoom2Cache;
+export function zoomStage1On() {
+  if (zoom2Cache === undefined) zoom2Cache = zoomStage1(location.search);
+  return zoom2Cache;
+}
 export const SAT_FADE_S = 0.4;
 let mapStyle; // read in initImagery(), after main.js has handled ?reset=daily
 export let satTarget = 0; // uSatMix eases toward this
@@ -709,6 +717,14 @@ let satReady;
 // While the camera moves fast, window evaluation runs on a 350 ms throttle
 // and a zoom-in chases deeper layers mid-gesture; other drift keeps the
 // conservative chase guards in evaluateInsets.
+// Stage 1 of the zoom-speed fix (design ruling section 2, steps 2-5 and 8)
+// sits behind ?zoom=2: warm fetches are promoted instead of aborted, the
+// evaluation dead time drops to a 120 ms debounce with a churn guard,
+// centre tiles fetch individually and start the crossfade on their own,
+// and an intact under window is re-shown instead of rebuilt. Steps 6, 7
+// and 9 of the ruling (LRU size and settle warm, upload tuning, fade
+// constant) wait on measured eviction or stall evidence the baseline
+// does not contain (Astra's condition), so they are not in this build.
 // ---------------------------------------------------------------------------
 // INSET_MIN_Z and INSET_Q are defined in inset-policy.js and imported
 // above; they moved to that leaf module so the pilot page renderer can
@@ -757,6 +773,7 @@ export const inset = {
   stillSince: -1,
   lastCheck: 0,
   lastBuild: 0,
+  lastPrioritizeAt: 0, // stage 1 step 8 (?zoom=2): prioritizeInsetZoom rate limit
   losses: 0, // webgl context losses this session
 };
 
@@ -841,7 +858,13 @@ export const mercY = (p) => {
 // The visible region in Mercator units, from a 9x9 grid of screen rays. x is
 // kept relative to the screen centre in [-0.5, 0.5) so a view across the
 // antimeridian stays one contiguous range.
+let viewCache = null; // stage 1 step 8 (?zoom=2): one view sample per camera state
 export function sampleInsetView() {
+  const stage1 = zoomStage1On();
+  if (stage1 && viewCache && viewCache.yaw === state.yaw && viewCache.pitch === state.pitch
+      && viewCache.dist === state.dist && viewCache.viewW === state.viewW && viewCache.viewH === state.viewH) {
+    return viewCache.view;
+  }
   _insetQ.copy(globe.quaternion).invert();
   if (!insetPointAt(0, 0, _insetP)) return null;
   const cx = mercX(_insetP);
@@ -857,6 +880,9 @@ export function sampleInsetView() {
       view.y0 = Math.min(view.y0, my); view.y1 = Math.max(view.y1, my);
     }
   }
+  // The globe quaternion is a pure function of yaw and pitch and the camera
+  // of dist and the viewport, so an unchanged camera state makes this exact.
+  if (stage1) viewCache = { yaw: state.yaw, pitch: state.pitch, dist: state.dist, viewW: state.viewW, viewH: state.viewH, view };
   return view;
 }
 
@@ -930,12 +956,44 @@ export function insetCovers(win, want) {
 
 export function startInsetWindow(want) {
   const bufs = ensureInsets();
+  const stage1 = zoomStage1On();
+  if (stage1) {
+    // Step 5: an intact under window that already covers the want is
+    // re-shown as it stands: flip it to the top, no clear, no fetch. This
+    // is the single-rung out-and-in return (z9 to z8 to z9): the z9 window
+    // was never cleared, only faded out.
+    const underBuf = bufs[1 - inset.over];
+    const underWin = underBuf.win;
+    if (underWin && underWin.ready && underWin.mipped && insetCovers(underWin, want)) {
+      cancelInsetBundle();
+      cancelInsetPrefetch();
+      inset.over = 1 - inset.over;
+      underBuf.fadeTo = 1;
+      inset.win = underWin;
+      inset.queue = [];
+      traceMark('window-reuse', { gen: underWin.gen, z: underWin.z });
+      return;
+    }
+  }
   // Keep whatever shows underneath: a completed top window always, a partly
   // filled one unless the buffer below is complete. Refilling a top that
   // already shows tiles would blank them back to the base.
-  const top = bufs[inset.over].win;
-  const under = bufs[1 - inset.over].win;
-  if (top && (top.ready || (top.loaded > 0 && !(under && under.ready)))) inset.over = 1 - inset.over;
+  const topBuf = bufs[inset.over];
+  const underBuf = bufs[1 - inset.over];
+  const top = topBuf.win;
+  const under = underBuf.win;
+  let flipped = false;
+  if (top && (top.ready || (top.loaded > 0 && !(under && under.ready)))) { inset.over = 1 - inset.over; flipped = true; }
+  if (stage1 && flipped && under && under.ready && top.z !== want.z && under.z !== want.z
+      && Math.abs(under.z - want.z) > Math.abs(top.z - want.z) && underBuf.mix >= topBuf.mix) {
+    // Step 5 clear choice: with both buffers holding ready windows, the
+    // default would clear the under one. When the under window is the one
+    // farther in z from the want and it is at least as drawn as the top,
+    // clear the top instead, so the nearer return path survives. The mix
+    // condition is Astra's guard: never evict the buffer that is providing
+    // the drawn coverage for one that is showing less.
+    inset.over = 1 - inset.over;
+  }
   const buf = bufs[inset.over];
   clearInset(buf);
   buf.mix = 0;
@@ -943,7 +1001,7 @@ export function startInsetWindow(want) {
   const { z, n } = want;
   const x0 = imod(want.tx0, n) / n;
   buf.bounds.set(x0, want.ty0 / n, x0 + INSET_COLS / n, (want.ty0 + INSET_ROWS) / n);
-  const win = { ...want, providerId: satProvider.id, gen: ++inset.gen, buf, tiles: [], visLeft: 0, visMissing: 0, visTotal: 0, visLoaded: 0, allLeft: 0, loaded: 0, ready: false, mipped: false };
+  const win = { ...want, providerId: satProvider.id, gen: ++inset.gen, buf, tiles: [], visLeft: 0, visMissing: 0, visTotal: 0, visLoaded: 0, centreTotal: 0, centreLoaded: 0, allLeft: 0, loaded: 0, ready: false, mipped: false };
   for (let sy = 0; sy < want.rows; sy++) {
     for (let sx = 0; sx < want.cols; sx++) {
       const tx = want.tx0 + sx;
@@ -952,7 +1010,7 @@ export function startInsetWindow(want) {
       const visible = tx >= want.vx0 && tx <= want.vx1 && ty >= want.vy0 && ty <= want.vy1;
       const tile = {
         x, y: ty, sx, sy, visible,
-        k: 0, src: '', url: '', // source: own tile (k = 0) or the ancestor k levels up
+        k: 0, src: '', url: '', centre: false, // source: own tile (k = 0) or the ancestor k levels up
         pri: tilePriority(visible, tx, ty, want.ccx, want.ccy),
         state: 0, // 0 idle, 1 decoding / awaiting upload, 2 done (uploaded or given up)
         tries: 0,
@@ -967,12 +1025,32 @@ export function startInsetWindow(want) {
   }
   win.visTotal = win.visLeft;
   sortTilesCenterOut(win.tiles);
+  if (stage1) {
+    // Step 4: the centre-most visible tiles (the 3x3 around the focal
+    // point, first in centre-out order) are marked: they fetch
+    // individually instead of waiting on the bundle, and their landing
+    // alone starts the crossfade (finishInsetTile).
+    let centreLeft = 9;
+    for (const t of win.tiles) {
+      if (centreLeft <= 0) break;
+      if (t.visible) { t.centre = true; centreLeft--; win.centreTotal++; }
+    }
+  }
   buf.win = win;
   traceMark('window-build', { gen: win.gen, z, cols: want.cols, rows: want.rows, tiles: win.tiles.length, visible: win.visTotal });
   // abort fetches the new window doesn't need; the rest land in it
   const srcs = new Set(win.tiles.map((t) => t.src));
   for (const [key, f] of inset.inflight) {
-    if (!srcs.has(key)) { traceMark('abort', { src: key, reason: 'window-superseded' }); f.ctrl.abort(); inset.inflight.delete(key); }
+    if (!srcs.has(key)) {
+      // Step 2: a visible-pool fetch the new window does not want is left
+      // to finish into the LRU instead of being aborted mid-flight; its
+      // bytes are the reversal insurance route 5 measures. Prefetch
+      // entries are still dropped by cancelInsetPrefetch below.
+      if (stage1 && !f.prefetch) continue;
+      traceMark('abort', { src: key, reason: 'window-superseded' }); f.ctrl.abort(); inset.inflight.delete(key);
+    } else if (stage1) {
+      f.prefetch = false; // step 2: promote a warm fetch the window wants
+    }
   }
   cancelInsetPrefetch();
   cancelInsetBundle();
@@ -1018,8 +1096,14 @@ export function loadInsetTile(win, t) {
   const q = inset.queue;
   const i = q.findIndex((o) => o.pri > t.pri);
   q.splice(i < 0 ? q.length : i, 0, t);
-  for (const [key, f] of inset.inflight) {
-    if (f.prefetch) { f.ctrl.abort(); inset.inflight.delete(key); }
+  // Shipped behaviour aborts every in-flight warm fetch on any enqueue,
+  // even with a slot free. Step 2 (?zoom=2) removes that: warm fetches
+  // are only reclaimed by pumpInsetFetches when visible work is waiting
+  // and the pool is actually full.
+  if (!zoomStage1On()) {
+    for (const [key, f] of inset.inflight) {
+      if (f.prefetch) { f.ctrl.abort(); inset.inflight.delete(key); }
+    }
   }
 }
 
@@ -1059,7 +1143,12 @@ export function cancelInsetBundle() {
 // outlives an ordinary tile bitmap.
 export function requestInsetBundle(win) {
   if (!['s2gm2025', 'eox2025'].includes(satProvider.id)) return;
-  const groups = bundleSourceGroups(win.tiles.filter((tile) => tile.visible && !inset.lru.has(tile.src) && !inset.missing.has(tile.src)));
+  // Stage 1 (?zoom=2): centre tiles and sources already in flight (step 2
+  // promotions) stay out of the bundle. The bundle's last byte no longer
+  // gates the first detail, and a promoted fetch is never duplicated.
+  const stage1 = zoomStage1On();
+  const groups = bundleSourceGroups(win.tiles.filter((tile) => tile.visible && !inset.lru.has(tile.src) && !inset.missing.has(tile.src)
+    && !(stage1 && (tile.centre || inset.inflight.has(tile.src)))));
   // Pilot tiles deliberately stay per-tile; one request must have one prefix.
   const sources = groups.get(satProvider.id);
   if (!sources?.size) return;
@@ -1112,9 +1201,19 @@ export function finishInsetTile(win, t, covered = false) {
     if (!covered) win.visMissing++;
     else {
       win.visLoaded++;
+      if (t.centre) win.centreLoaded++;
       // Progressive display: start the crossfade at a third of the
       // visible tiles; the rest stream into the buffer as they land.
-      if (!win.ready && win.visTotal && win.visLoaded * 3 >= win.visTotal) { win.buf.fadeTo = 1; traceMark('fade-start', { gen: win.gen, reason: 'progressive' }); }
+      // Stage 1 step 4 (?zoom=2) changes the display threshold: the
+      // centre tiles landing is enough on its own, because they draw
+      // over the retained parent buffer. Nine centre tiles can never
+      // reach a third of a 30-40 tile window, so without this the
+      // centre-first fetch would buy nothing visible (Astra).
+      if (!win.ready && win.visTotal && (win.visLoaded * 3 >= win.visTotal
+        || (zoomStage1On() && win.centreTotal > 0 && win.centreLoaded >= win.centreTotal))) {
+        win.buf.fadeTo = 1;
+        traceMark('fade-start', { gen: win.gen, reason: win.visLoaded * 3 >= win.visTotal ? 'progressive' : 'centre' });
+      }
     }
   }
   if (!win.ready && win.visLeft === 0) {
@@ -1266,6 +1365,16 @@ export function pumpInsetFetches(now) {
   // window, so the pool widens until it completes (zoom-load round 2).
   const loading = !inset.win.ready;
   const max = insetFetchLimit(loading, INSET_FETCHES, INSET_FETCHES_BURST);
+  if (zoomStage1On() && inset.inflight.size >= max && inset.queue.some((tile) => tile.visible)) {
+    // Step 2: visible work is waiting and the pool is full, so reclaim
+    // slots from stale prefetch fetches (keys the live window does not
+    // want). Wanted warm fetches and visible-pool fetches are untouched.
+    const wanted = new Set(inset.win.tiles.map((t) => t.src));
+    for (const [key, f] of inset.inflight) {
+      if (inset.inflight.size < max) break;
+      if (f.prefetch && !wanted.has(key)) { traceMark('abort', { src: key, reason: 'slot-reclaim' }); f.ctrl.abort(); inset.inflight.delete(key); }
+    }
+  }
   while (inset.inflight.size < max && (inset.queue.length || inset.prefetch.length)) {
     // A next-rung center is low priority: live visible tiles always win, but
     // it can use the slot ahead of the current window's low-priority margin.
@@ -1343,9 +1452,45 @@ export function prepareInsetPrefetch(prioritize, arriving = null) {
   }
 }
 
+// Step 3 churn guard (?zoom=2): re-aim the building window's fetch queue
+// at the dive's new centre without touching the window itself. Priorities
+// are recomputed in the window's own tile coordinates; the tiles are the
+// same objects the window holds, only their queue order changes.
+export function retargetInsetQueue(win, want) {
+  const scale = 2 ** (want.z - win.z);
+  if (!(scale > 1)) return;
+  const ccx = want.ccx / scale;
+  const ccy = want.ccy / scale;
+  for (const t of inset.queue) {
+    if (t.gen === win.gen) t.pri = tilePriority(t.visible, win.tx0 + t.sx, win.ty0 + t.sy, ccx, ccy);
+  }
+  sortTilesCenterOut(inset.queue);
+  traceMark('queue-retarget', { gen: win.gen, wantZ: want.z });
+}
+
 export function prioritizeInsetZoom() {
+  const stage1 = zoomStage1On();
+  const now = performance.now();
+  if (stage1) {
+    // Step 8: pointermove can fire several times inside one frame and the
+    // window pick is the expensive part, so prioritise at most once a
+    // frame. Wheel notches and pinch moves still each get their say on
+    // the next frame at the latest.
+    if (now - inset.lastPrioritizeAt < 16) return;
+    inset.lastPrioritizeAt = now;
+  }
   const { want } = pickInsetWindow();
   if (!want || !inset.win || want.z <= inset.win.z) { cancelInsetPrefetch(); return; }
+  if (stage1) {
+    // Step 3: evaluate right now instead of waiting for the next chase
+    // tick in updateInsets. evaluateInsets applies the 120 ms build
+    // debounce and the churn guard. When it started the deeper window
+    // (or re-showed a covering one), that window's own queue already
+    // holds the arriving tiles, so there is nothing left to warm.
+    const genBefore = inset.gen;
+    evaluateInsets(now, true);
+    if (inset.gen !== genBefore || (inset.win && insetCovers(inset.win, want))) { pumpInsetFetches(now); return; }
+  }
   prepareInsetPrefetch(true, want);
   pumpInsetFetches(performance.now());
 }
@@ -1505,7 +1650,18 @@ export function evaluateInsets(now, drifting) {
   // detail arrives during the gesture instead of after it settles.
   if (drifting && cur && inset.win === cur) {
     if (want.z > cur.z) {
-      if (now - inset.lastBuild < 350) return;
+      if (zoomStage1On()) {
+        // Step 3: the 350 ms evaluation dead time becomes a 120 ms build
+        // debounce, paired with the churn guard: a deeper window started
+        // under 250 ms ago that is still under a third full keeps
+        // building, and its queue is retargeted toward the new centre
+        // instead of the partial being cleared for the next rung.
+        if (now - inset.lastBuild < 120) return;
+        if (!cur.ready && now - inset.lastBuild < 250 && cur.visTotal && cur.visLoaded * 3 < cur.visTotal) {
+          retargetInsetQueue(cur, want);
+          return;
+        }
+      } else if (now - inset.lastBuild < 350) return;
     } else {
       if (now - inset.lastBuild < 1000) return;
       if (Math.abs(cur.z - want.z) < 2 && insetCovers(cur, insetWindowAt(view, cur.z))) return;

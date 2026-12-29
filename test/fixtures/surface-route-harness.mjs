@@ -40,10 +40,10 @@ function installGlobals() {
   globalThis.createImageBitmap = async () => ({ width: 256, height: 256, close() {} });
 }
 
-export async function runRoute({ trace, bust }) {
+export async function runRoute({ trace, bust, search }) {
   installGlobals();
   clock = 1000;
-  globalThis.location = { search: trace ? '?trace=1' : '' };
+  globalThis.location = { search: search ?? (trace ? '?trace=1' : '') };
   const counts = { fetchTile: 0, fetchBundle: 0, urls: [] };
   globalThis.fetch = async (url, init) => {
     if (init?.method === 'POST') { counts.fetchBundle++; return { ok: false, status: 503 }; }
