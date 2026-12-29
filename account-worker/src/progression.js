@@ -210,6 +210,17 @@ export async function processReferralPayout(env, inviteeId, now = Date.now()) {
   if (statements.length) await env.DB.batch(statements);
   return { inviterId: credit.inviter_id, xp: 25 };
 }
+export const PACK_OPEN_XP = 5;
+
+// Opening a postcard pack awards PACK_OPEN_XP once per pack. The client
+// mints the pack id when the pack is drawn and submits it on tear; the
+// unique source_key makes the award exactly-once, so a resubmitted pack
+// id (offline queue retry, second device) awards nothing the second time.
+export async function processPackOpen(env, accountId, packId, now = Date.now()) {
+  const result = await env.DB.prepare(`INSERT OR IGNORE INTO xp_ledger (account_id, source_type, source_key, amount, created_at)
+    VALUES (?, 'pack-open', ?, ?, ?)`).bind(accountId, `pack:${packId}`, PACK_OPEN_XP, now).run();
+  return result.meta.changes === 1;
+}
 export async function progressionProfile(env, accountId) {
   const xp = Number((await env.DB.prepare('SELECT COALESCE(SUM(amount), 0) AS xp FROM xp_ledger WHERE account_id = ?').bind(accountId).first())?.xp || 0);
   const level = levelForXp(xp); const summary = await stats(env, accountId);

@@ -1,4 +1,4 @@
-import { ACCOUNTS_ENABLED, FRIEND_QUEUE_KEY } from '../core/config.js';
+import { ACCOUNTS_ENABLED, FRIEND_QUEUE_KEY, PACK_QUEUE_KEY } from '../core/config.js';
 import { localDateKey } from '../core/format.js';
 import { state } from '../core/state.js';
 import { accountApi } from './api.js';
@@ -134,6 +134,51 @@ export async function submitDailyGuess(result, slot) {
   }
 }
 
+// Pack openings award XP on the worker, keyed by the pack's own id. The
+// submission rides the same durable-queue pattern as the Daily guesses
+// above: a tear never waits on the network, and a queued opening retries
+// on the next flush. The worker inserts with INSERT OR IGNORE on the pack
+// id, so a resubmission awards nothing the second time.
+function readPackQueue() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PACK_QUEUE_KEY) || 'null');
+    return Array.isArray(parsed?.entries) ? parsed.entries : [];
+  } catch { return []; }
+}
+
+function writePackQueue(entries) {
+  try { localStorage.setItem(PACK_QUEUE_KEY, JSON.stringify({ _v: 1, entries })); } catch { /* best effort */ }
+}
+
+async function postPackOpen(packId, token) {
+  return accountApi('/v1/pack/open', { method: 'POST', body: { packId }, token });
+}
+
+export async function submitPackOpen(packId) {
+  if (typeof packId !== 'string' || !packId) return null;
+  if (!readPackQueue().includes(packId)) writePackQueue([...readPackQueue(), packId]);
+  const token = sessionToken();
+  if (!token) return null;
+  try {
+    const response = await postPackOpen(packId, token);
+    writePackQueue(readPackQueue().filter((id) => id !== packId));
+    return response;
+  } catch {
+    return null; // stays queued for the next flush
+  }
+}
+
+export async function flushPackQueue() {
+  const token = sessionToken();
+  if (!token) return;
+  for (const packId of readPackQueue()) {
+    try {
+      await postPackOpen(packId, token);
+      writePackQueue(readPackQueue().filter((id) => id !== packId));
+    } catch { /* stays queued for the next flush */ }
+  }
+}
+
 // Sends every queued submission now that a session token exists. Today's
 // entries reuse the normal side effects (progression award, friend pins);
 // past entries (yesterday's, carried signed-out) submit quietly. A date the
@@ -142,6 +187,7 @@ export async function submitDailyGuess(result, slot) {
 export async function flushPendingQueue() {
   const token = sessionToken();
   if (!token) return;
+  await flushPackQueue();
   const entries = readQueue();
   if (!entries.length) return;
   const today = localDateKey();

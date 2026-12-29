@@ -1,6 +1,6 @@
 import { canonicalPinIds, dailyManifest } from './daily.js';
 import { scoreGuess } from './daily-score.js';
-import { DEFAULT_SEAL, identitySeal, levelForXp, normalizeBannerId, normalizeOutlineId, ownsIdentity, processCompletion, processDrawCompletion, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
+import { DEFAULT_SEAL, identitySeal, levelForXp, normalizeBannerId, normalizeOutlineId, ownsIdentity, PACK_OPEN_XP, processCompletion, processDrawCompletion, processPackOpen, processReferralPayout, progressionProfile, validateSeal } from './progression.js';
 import { acceptableDisplayName } from './handle-rules.js';
 import { claimHandle, ensureHandle, nextHandleChange } from './handles.js';
 import { FRIEND_LIMIT, handleRequestRoutes, readRequestsOpen, requestsPayload } from './friend-requests.js';
@@ -15,6 +15,7 @@ const ATTEMPT_LIMIT = 30;
 const LOCATION_PATTERN = /^[a-z0-9-]{1,80}$/;
 const DRAW_TARGET_PATTERN = /^(country|state|extent):[^\u0000-\u001f\u007f]{1,80}$/;
 const DEVICE_PATTERN = /^dev_[A-Za-z0-9_-]+$/;
+const PACK_ID_PATTERN = /^pk_[A-Za-z0-9_-]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DRAW_TARGETS_URL = 'https://where-on.earth/assets/draw-targets.json';
 const DRAW_POOL_CACHE_MS = 5 * 60 * 1000;
@@ -832,6 +833,19 @@ async function removeFriend(request, env, id) {
   return new Response(null, { status: 204 });
 }
 
+// A pack opening, submitted by the client at the tear with the pack's own
+// minted id. The ledger insert is the whole award: exactly-once per pack
+// id, 5 XP, totals and levels keep deriving from the ledger sum.
+async function submitPackOpen(request, env, id) {
+  const input = await body(request);
+  if (typeof input?.packId !== 'string' || input.packId.length > 80 || !PACK_ID_PATTERN.test(input.packId)) {
+    return json({ code: 'INVALID_PACK_ID' }, 400);
+  }
+  await profile(env, id);
+  const awarded = await processPackOpen(env, id, input.packId);
+  return json({ awarded, amount: awarded ? PACK_OPEN_XP : 0 });
+}
+
 async function submitGuess(request, env, id) {
   const input = await body(request);
   const now = Date.now();
@@ -989,6 +1003,7 @@ export async function handleFriends(request, env, auth) {
   const requestRoute = handleRequestRoutes(pathname, request.method, request, env, id);
   if (requestRoute) return requestRoute;
   if (pathname === '/v1/daily/guesses' && request.method === 'POST') return submitGuess(request, env, id);
+  if (pathname === '/v1/pack/open' && request.method === 'POST') return submitPackOpen(request, env, id);
   if (pathname === '/v1/daily/friends' && request.method === 'GET') return getDailyFriends(request, env, id);
   if (pathname === '/v1/daily/draw/session' && request.method === 'POST') return writeDrawSession(request, env, id);
   if (pathname === '/v1/daily/draw/session' && request.method === 'GET') return getDrawSession(request, env, id);

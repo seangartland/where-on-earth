@@ -764,3 +764,37 @@ test('self-invite stays rejected and creates no referral credit', async (t) => {
   });
   assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM referral_credits').first()).n, 0);
 });
+
+test('pack opening awards 5 XP once per pack id', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await name(env, 'a', 'Ana');
+  const packId = 'pk_0123456789abcdef0123456789abcdef';
+  const first = await post(env, 'a', '/v1/pack/open', { packId });
+  assert.deepEqual(first, { status: 200, body: { awarded: true, amount: 5 } });
+  assert.equal(await xpTotal(env, 'a'), 5);
+  const row = await env.DB.prepare(
+    'SELECT source_type, source_key, amount FROM xp_ledger WHERE account_id = ?',
+  ).bind('a').first();
+  assert.deepEqual({ ...row }, { source_type: 'pack-open', source_key: `pack:${packId}`, amount: 5 });
+
+  const again = await post(env, 'a', '/v1/pack/open', { packId });
+  assert.deepEqual(again, { status: 200, body: { awarded: false, amount: 0 } });
+  assert.equal(await xpTotal(env, 'a'), 5);
+
+  const second = await post(env, 'a', '/v1/pack/open', { packId: 'pk_fedcba9876543210fedcba9876543210' });
+  assert.deepEqual(second, { status: 200, body: { awarded: true, amount: 5 } });
+  assert.equal(await xpTotal(env, 'a'), 10);
+});
+
+test('pack opening validates the pack id and requires authentication', async (t) => {
+  const env = await fixture(t);
+  await addUser(env, 'a'); await name(env, 'a', 'Ana');
+  assert.deepEqual(await post(env, 'a', '/v1/pack/open', { packId: 'nope' }), {
+    status: 400, body: { code: 'INVALID_PACK_ID' },
+  });
+  assert.deepEqual(await post(env, 'a', '/v1/pack/open', {}), {
+    status: 400, body: { code: 'INVALID_PACK_ID' },
+  });
+  assert.equal((await post(env, null, '/v1/pack/open', { packId: 'pk_0123456789abcdef0123456789abcdef' })).status, 401);
+  assert.equal(await xpTotal(env, 'a'), 0);
+});

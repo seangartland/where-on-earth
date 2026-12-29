@@ -9,7 +9,7 @@ import {
   packChoiceState, packProgressCount, canTearPack,
 } from '../meta/pack-store.js';
 
-import { unseenRequestCount } from '../account/friends.js';
+import { submitPackOpen, unseenRequestCount } from '../account/friends.js';
 import { badgeHtml } from '../social/friend-search.js';
 
 let host = null;
@@ -619,6 +619,10 @@ function wireSealedPack(sealed, screen) {
     current = currentPack();
     current.torn = true;
     writePack(pack.record);
+    // The tear is the pack-open event: submit it for the worker's 5 XP
+    // award, keyed by this pack's id. Fire and forget; a failed or offline
+    // submission queues and retries, it never blocks the tear.
+    if (typeof current.id === 'string' && current.id) submitPackOpen(current.id).catch(() => {});
     tearing = false;
     sealed.classList.remove('tearing');
     if (reducedMotion()) {

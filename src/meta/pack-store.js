@@ -140,6 +140,13 @@ function drawIds(pool, count, random, taken = []) {
   return ids;
 }
 
+// Every pack carries its own id, minted when the pack is drawn and kept
+// for the life of that pack. The worker keys the pack-open XP award on it,
+// which is what makes the award exactly-once per pack.
+export function mintPackId() {
+  return `pk_${crypto.randomUUID().replaceAll('-', '')}`;
+}
+
 export function ensurePack(record, type, pool, random = Math.random) {
   // A retired type (Sean, 2026-11-08) cannot be opened fresh, but a pack of
   // that type already in progress stays resumable until it completes.
@@ -148,9 +155,10 @@ export function ensurePack(record, type, pool, random = Math.random) {
   let current = record.byType[type];
   let changed = false;
   if (!isPack(current)) {
-    current = { ids: drawIds(pool, PACK_CARDS, random), results: Array(PACK_CARDS).fill(null), torn: false };
+    current = { id: mintPackId(), ids: drawIds(pool, PACK_CARDS, random), results: Array(PACK_CARDS).fill(null), torn: false };
     changed = true;
   } else {
+    if (typeof current.id !== 'string' || !current.id) { current.id = mintPackId(); changed = true; }
     const inPool = new Set(pool.map((item) => item.id));
     current.results = Array.from({ length: PACK_CARDS }, (_, i) => current.results?.[i] || null);
     current.torn = Boolean(current.torn);
