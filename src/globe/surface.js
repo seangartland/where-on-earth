@@ -19,7 +19,7 @@ import { inPilotZ10 } from './pilot-region.js';
 import { sortTilesCenterOut, tilePriority } from './tile-priority.js';
 import { bundleSourceGroups, tryUnpackTileBundle, unpackTileBundle } from './tile-bundle.js';
 import { visibleTileCoordinates } from './inset-footprint.js';
-import { idlePrefetchAllowed, insetFetchLimit, servedRungIndex, zoomStage1, INSET_MIN_Z, INSET_Q } from './inset-policy.js';
+import { idlePrefetchAllowed, insetFetchLimit, servedRungIndex, zoomStage1, zoomStep9, INSET_MIN_Z, INSET_Q } from './inset-policy.js';
 export { INSET_MIN_Z, INSET_Q };
 import { traceMark, traceSpanStart, traceSpanEnd, traceEnabled } from './zoom-trace.js';
 import { noteUpload, recordFrame } from './zoom-frame-trace.js';
@@ -660,6 +660,12 @@ export function zoomStage1On() {
   if (zoom2Cache === undefined) zoom2Cache = zoomStage1(location.search);
   return zoom2Cache;
 }
+// Step 9 (fade trim) is opt-in only, behind ?zoom=3, on top of stage 1.
+let zoom9Cache;
+export function zoomStep9On() {
+  if (zoom9Cache === undefined) zoom9Cache = zoomStep9(location.search);
+  return zoom9Cache;
+}
 export const SAT_FADE_S = 0.4;
 let mapStyle; // read in initImagery(), after main.js has handled ?reset=daily
 export let satTarget = 0; // uSatMix eases toward this
@@ -721,10 +727,13 @@ let satReady;
 // sits behind ?zoom=2: warm fetches are promoted instead of aborted, the
 // evaluation dead time drops to a 120 ms debounce with a churn guard,
 // centre tiles fetch individually and start the crossfade on their own,
-// and an intact under window is re-shown instead of rebuilt. Steps 6, 7
-// and 9 of the ruling (LRU size and settle warm, upload tuning, fade
-// constant) wait on measured eviction or stall evidence the baseline
-// does not contain (Astra's condition), so they are not in this build.
+// and an intact under window is re-shown instead of rebuilt. Steps 6
+// and 7 of the ruling (LRU size and settle warm, upload tuning) wait on
+// measured eviction or stall evidence the baseline does not contain
+// (Astra's condition), so they are not in this build. Step 9 (the fade
+// trim) is separate and opt-in: behind ?zoom=3, a window fading in over
+// a ready parent that covers it crossfades in INSET_FADE_FAST_S instead
+// of INSET_FADE_S (Astra's pick for the next step, Sean 2026-12-29).
 // ---------------------------------------------------------------------------
 // INSET_MIN_Z and INSET_Q are defined in inset-policy.js and imported
 // above; they moved to that leaf module so the pilot page renderer can
@@ -733,6 +742,9 @@ let satReady;
 let INSET_COLS; // footprint cap in tiles, margin included
 let INSET_ROWS;
 export const INSET_FADE_S = 0.25;
+// Step 9 (?zoom=3): the fade duration where a ready parent covers the
+// incoming window, so the crossfade cannot expose an uncovered hole.
+export const INSET_FADE_FAST_S = 0.15;
 export const INSET_FETCHES = 12;
 export const INSET_FETCHES_SLOW = 12;
 export const INSET_FETCHES_BURST = 18; // while a window is still loading
@@ -952,6 +964,35 @@ export function insetCovers(win, want) {
   if (!win || !want || win.z !== want.z) return false;
   if (want.vy0 < win.ty0 || want.vy1 > win.ty0 + win.rows - 1) return false;
   return imod(want.vx0 - win.tx0, win.n) + (want.vx1 - want.vx0) <= win.cols - 1;
+}
+
+// Does `parent`, a window at the same or a coarser rung, hold every
+// visible tile of `win`? The cross-rung form of insetCovers: win's
+// visible span, divided down to the parent's rung, must sit inside the
+// parent's tile span. A finer window is not a parent and never counts.
+export function insetParentCovers(parent, win) {
+  if (!parent || !win || parent.z > win.z) return false;
+  if (parent.z === win.z) return insetCovers(parent, win);
+  const d = 1 << (win.z - parent.z);
+  const px0 = Math.floor(win.vx0 / d);
+  const px1 = Math.floor(win.vx1 / d);
+  const py0 = Math.floor(win.vy0 / d);
+  const py1 = Math.floor(win.vy1 / d);
+  if (py0 < parent.ty0 || py1 > parent.ty0 + parent.rows - 1) return false;
+  return imod(px0 - parent.tx0, parent.n) + (px1 - px0) <= parent.cols - 1;
+}
+
+// Step 9's trim condition, decided once per fade-in: the buffer's own
+// window is fading in over the other buffer, whose window is ready,
+// mipped and fully drawn, and covers the incoming window as a parent.
+// Only then is the shorter fade safe: every incoming tile blends over
+// rendered parent pixels, never over an uncovered gap.
+export function insetFadeCovered(buf) {
+  if (!inset.bufs || !buf.win) return false;
+  const other = inset.bufs[inset.bufs[0] === buf ? 1 : 0];
+  if (!other || other === buf || !other.win) return false;
+  if (!other.win.ready || !other.win.mipped || other.mix < 1) return false;
+  return insetParentCovers(other.win, buf.win);
 }
 
 export function startInsetWindow(want) {
@@ -1724,8 +1765,20 @@ export function updateInsets(dt) {
   if (!inset.bufs) return;
   const u = globeMat.uniforms;
   for (const b of inset.bufs) {
-    b.mix = b.fadeTo > b.mix ? Math.min(b.fadeTo, b.mix + dt / INSET_FADE_S) : Math.max(b.fadeTo, b.mix - dt / INSET_FADE_S);
-    if (b.mix === b.fadeTo) { if (!b._fadeSettled) { traceMark('fade-end', { gen: b.win?.gen, mix: b.mix }); b._fadeSettled = true; } }
+    // Step 9 (?zoom=3): a fade-in decided at its first frame, against the
+    // parent coverage in place then (insetFadeCovered), runs at the fast
+    // duration. Fade-outs and uncovered fade-ins keep INSET_FADE_S, as
+    // does everything with the flag off.
+    let fadeS = INSET_FADE_S;
+    if (b.fadeTo > b.mix) {
+      if (!b._fadeIn) {
+        b._fadeIn = true;
+        b._fadeFast = zoomStep9On() && insetFadeCovered(b);
+      }
+      if (b._fadeFast) fadeS = INSET_FADE_FAST_S;
+    } else b._fadeIn = false;
+    b.mix = b.fadeTo > b.mix ? Math.min(b.fadeTo, b.mix + dt / fadeS) : Math.max(b.fadeTo, b.mix - dt / fadeS);
+    if (b.mix === b.fadeTo) { if (!b._fadeSettled) { traceMark('fade-end', { gen: b.win?.gen, mix: b.mix, fast: b._fadeFast || undefined }); b._fadeSettled = true; } }
     else b._fadeSettled = false;
   }
   const top = inset.bufs[inset.over];

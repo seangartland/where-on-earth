@@ -16,6 +16,12 @@ export const idlePrefetchAllowed = (slow) => !slow;
 // ?zoom=2 still means on, as does no param at all.
 export const zoomStage1 = (search) => new URLSearchParams(search || '').get('zoom') !== '0';
 
+// Step 9 of the design ruling (fade trim, Astra's pick for the next step,
+// Sean 2026-12-29) is opt-in only: ?zoom=3. Stage 1 stays on under it
+// (zoomStage1 above is anything but ?zoom=0); ?zoom=3 adds the shorter
+// tile fade where a ready parent covers the incoming window.
+export const zoomStep9 = (search) => new URLSearchParams(search || '').get('zoom') === '3';
+
 // Lowest zoom the inset ladder serves. Shared by surface.js and the pilot
 // page renderer, so it lives in this leaf module: page-render.js importing
 // it from surface.js would close an import cycle the deploy module
