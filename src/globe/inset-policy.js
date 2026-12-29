@@ -10,9 +10,11 @@ export function insetFetchLimit(loading, normal, burst) {
 
 export const idlePrefetchAllowed = (slow) => !slow;
 
-// Stage 1 of the zoom-speed fix (design ruling section 2) is opt-in via
-// ?zoom=2. Any other value, or no param, keeps the shipped behaviour.
-export const zoomStage1 = (search) => new URLSearchParams(search || '').get('zoom') === '2';
+// Stage 1 of the zoom-speed fix (design ruling section 2) is the default
+// since 2026-12-29 (Sean's phone A/B verdict: stage 1 is better, move it
+// to prod). ?zoom=0 is the escape hatch back to the pre-stage-1 behaviour;
+// ?zoom=2 still means on, as does no param at all.
+export const zoomStage1 = (search) => new URLSearchParams(search || '').get('zoom') !== '0';
 
 // Lowest zoom the inset ladder serves. Shared by surface.js and the pilot
 // page renderer, so it lives in this leaf module: page-render.js importing

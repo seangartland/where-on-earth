@@ -652,9 +652,9 @@ export const effectiveMaxZ = () => {
   const cap = zoomCap();
   return cap == null ? satProvider.maxZ : Math.min(satProvider.maxZ, cap);
 };
-// Stage-1 zoom fixes (design ruling section 2, steps 2-5 and 8) sit behind
-// ?zoom=2, the same opt-in pattern as ?zcap= above. With the flag off every
-// stage-1 branch is skipped and behaviour is the shipped build's, exactly.
+// Stage-1 zoom fixes (design ruling section 2, steps 2-5 and 8) are the
+// default since 2026-12-29. ?zoom=0 is the escape hatch: with it, every
+// stage-1 branch is skipped and behaviour is the pre-stage-1 build's, exactly.
 let zoom2Cache;
 export function zoomStage1On() {
   if (zoom2Cache === undefined) zoom2Cache = zoomStage1(location.search);

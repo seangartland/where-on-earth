@@ -10,18 +10,22 @@ import { runRoute } from './fixtures/surface-route-harness.mjs';
 // frames) against src/ at commit 5b27cde BEFORE any step-0 change. The same
 // numbers must come out with the step-0 instrumentation present, with
 // ?trace=1 off (the shipped path) and with it on (no behaviour change either).
+//
+// Since 2026-12-29 stage 1 is the default, so the pre-stage-1 behaviour
+// these counts describe is selected by the ?zoom=0 escape hatch; every run
+// below pins it. The default path's counts live in zoom-stage1-route.test.mjs.
 const GOLDEN = { windowBuilds: 4, windowZs: [7, 9, 10, 10], tileFetches: 381, bundleRequests: 2, uploadSubmits: 97 };
 
 const pick = (c) => ({ windowBuilds: c.windowBuilds, windowZs: c.windowZs, tileFetches: c.tileFetches, bundleRequests: c.bundleRequests, uploadSubmits: c.uploadSubmits });
 
-test('flag off: window-build, tile-fetch and upload-submit counts equal the pre-change golden, and nothing is traced', async () => {
-  const { counts, events } = await runRoute({ trace: false, bust: 'off' });
+test('escape hatch ?zoom=0: window-build, tile-fetch and upload-submit counts equal the pre-change golden, and nothing is traced', async () => {
+  const { counts, events } = await runRoute({ trace: false, bust: 'off', search: '?zoom=0' });
   assert.deepEqual(pick(counts), GOLDEN);
-  assert.equal(events.length, 0, 'no trace record of any kind is written with the flag off');
+  assert.equal(events.length, 0, 'no trace record of any kind is written with the trace off');
 });
 
-test('flag on: same counts as flag off, and the trace agrees with the independent counters', async () => {
-  const { counts, events } = await runRoute({ trace: true, bust: 'on' });
+test('escape hatch with trace on: same counts, and the trace agrees with the independent counters', async () => {
+  const { counts, events } = await runRoute({ trace: true, bust: 'on', search: '?zoom=0&trace=1' });
   assert.deepEqual(pick(counts), GOLDEN, 'recording must not change behaviour');
   const n = (type, phase) => events.filter((e) => e.type === type && (!phase || e.phase === phase)).length;
   assert.equal(n('window-build'), GOLDEN.windowBuilds);
@@ -29,8 +33,8 @@ test('flag on: same counts as flag off, and the trace agrees with the independen
   assert.equal(n('upload-submit'), GOLDEN.uploadSubmits);
 });
 
-test('flag on: one frame record per frame with the spec fields', async () => {
-  const { events } = await runRoute({ trace: true, bust: 'fields' });
+test('escape hatch, trace on: one frame record per frame with the spec fields', async () => {
+  const { events } = await runRoute({ trace: true, bust: 'fields', search: '?zoom=0&trace=1' });
   const frames = events.filter((e) => e.type === 'frame');
   assert.equal(frames.length, 250, 'the route is 250 frames');
   const f = frames[100].data;
@@ -46,8 +50,8 @@ test('flag on: one frame record per frame with the spec fields', async () => {
   assert.ok(frames.every((e) => e.data.nativeShare >= 0 && e.data.nativeShare <= 1));
 });
 
-test('flag on: each uploaded tile gets a first-drawn mark on or after its upload frame', async () => {
-  const { events } = await runRoute({ trace: true, bust: 'drawn' });
+test('escape hatch, trace on: each uploaded tile gets a first-drawn mark on or after its upload frame', async () => {
+  const { events } = await runRoute({ trace: true, bust: 'drawn', search: '?zoom=0&trace=1' });
   const drawn = events.filter((e) => e.type === 'first-drawn').map((e) => e.data);
   const never = events.filter((e) => e.type === 'never-drawn').length;
   assert.equal(drawn.length + never, GOLDEN.uploadSubmits, 'every upload is either first-drawn or marked never-drawn');
@@ -56,8 +60,8 @@ test('flag on: each uploaded tile gets a first-drawn mark on or after its upload
   assert.equal(new Set(drawn.map((d) => `${d.gen}/${d.src}/${d.uploadFrame}`)).size, drawn.length, 'one mark per upload');
 });
 
-test('flag on: bundle outcomes carry member count versus expected', async () => {
-  const { events } = await runRoute({ trace: true, bust: 'bundle' });
+test('escape hatch, trace on: bundle outcomes carry member count versus expected', async () => {
+  const { events } = await runRoute({ trace: true, bust: 'bundle', search: '?zoom=0&trace=1' });
   const fails = events.filter((e) => e.type === 'bundle-failure');
   assert.equal(fails.length, 2, 'the harness answers every bundle POST with HTTP 503');
   for (const e of fails) {
@@ -67,8 +71,8 @@ test('flag on: bundle outcomes carry member count versus expected', async () => 
   }
 });
 
-test('flag on: the return from renewed demand is timed and sharpness is scored separately', async () => {
-  const { events } = await runRoute({ trace: true, bust: 'return' });
+test('escape hatch, trace on: the return from renewed demand is timed and sharpness is scored separately', async () => {
+  const { events } = await runRoute({ trace: true, bust: 'return', search: '?zoom=0&trace=1' });
   const demand = events.filter((e) => e.type === 'demand-renewed');
   assert.equal(demand.length, 1, 'one out-and-in in the route');
   assert.equal(demand[0].data.from, 'out');
