@@ -223,12 +223,17 @@ export function showPostcardSummary(outcomes = postcardSummaryOutcomes(), next =
 // Earned cards file away into the Passport tally: a mini postcard lifts off
 // each new or upgraded row and shrinks into the counts stamp, staggered.
 // Settings can turn it off (state.postcardAnim); reduced motion skips it too.
+// The stagger is gated on the photos (P1 in REPORT-POSTGAME-LOADING.md): each
+// card's photo gets up to 350 ms to decode before the flights start, and a
+// card whose photo is not ready by then flies as a stamp-and-name card with
+// no photo frame, never as a blank frame.
 function filePostcardsAway(outcomes) {
   if (!state.postcardAnim) return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const target = gameEls.postcardSummaryCounts?.getBoundingClientRect();
   if (!target || !target.width) return;
   const entries = [...gameEls.breakdown.children];
+  const flights = [];
   outcomes.forEach(({ result, item }, i) => {
     const kind = result?.postcard?.kind;
     if (kind !== 'new' && kind !== 'upgrade') return;
@@ -243,14 +248,29 @@ function filePostcardsAway(outcomes) {
     card.append(img, name);
     Object.assign(card.style, { left: `${r.left + 10}px`, top: `${r.top - 6}px` });
     document.body.append(card);
-    const dx = target.left + target.width / 2 - (r.left + 70);
-    const dy = target.top + target.height / 2 - (r.top + 34);
-    const anim = card.animate([
-      { transform: 'translate(0, 0) rotate(-3deg) scale(1)', opacity: 1 },
-      { transform: `translate(${dx}px, ${dy}px) rotate(2deg) scale(.12)`, opacity: .25 },
-    ], { duration: 620, delay: 350 + i * 170, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
-    anim.onfinish = () => card.remove();
-    setTimeout(() => card.remove(), 350 + i * 170 + 900);
+    flights.push({
+      card, img, i,
+      dx: target.left + target.width / 2 - (r.left + 70),
+      dy: target.top + target.height / 2 - (r.top + 34),
+    });
+  });
+  if (!flights.length) return;
+  Promise.all(flights.map(async (flight) => {
+    const decoded = await Promise.race([
+      flight.img.decode().then(() => true, () => false),
+      new Promise((resolve) => setTimeout(() => resolve(false), 350)),
+    ]);
+    if (!decoded) flight.img.remove();
+  })).then(() => {
+    for (const { card, dx, dy, i } of flights) {
+      if (!card.isConnected) continue;
+      const anim = card.animate([
+        { transform: 'translate(0, 0) rotate(-3deg) scale(1)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(2deg) scale(.12)`, opacity: .25 },
+      ], { duration: 620, delay: 350 + i * 170, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+      anim.onfinish = () => card.remove();
+      setTimeout(() => card.remove(), 350 + i * 170 + 900);
+    }
   });
 }
 
@@ -903,11 +923,17 @@ function leaveReview() {
 function syncRecapFriends(i) {
   const r = reviewRounds[i];
   const day = reviewDay();
-  const friendsHere = cachedFriendPins(day.date)?.locations?.[day.ids[i]]?.friends;
+  const dayPins = cachedFriendPins(day.date);
+  const friendsHere = dayPins?.locations?.[day.ids[i]]?.friends;
   reviewEls.friendsToggle.hidden = !friendsHere?.length;
   reviewEls.friendsToggle.setAttribute('aria-pressed', String(state.recapFriendPins));
   const showFriends = Boolean(friendsHere?.length) && state.recapFriendPins;
-  if (showFriends) getFriendLayer()?.recap(i); else getFriendLayer()?.clear();
+  // The day's pins are not in yet (dayPins null): hand the round to the
+  // friend layer anyway, so it can reserve the strip's height in the card
+  // before the framing below is measured (R1). A fetched day with no
+  // friends on this round clears as before.
+  if (showFriends || (!dayPins && state.recapFriendPins)) getFriendLayer()?.recap(i);
+  else getFriendLayer()?.clear();
   // the card is laid out now, so the strip between bar and card is known
   const strip = safeStrip(reviewEls.bar, reviewEls.card);
   if (showFriends) {
@@ -922,6 +948,22 @@ function toggleRecapFriends() {
   state.recapFriendPins = !state.recapFriendPins;
   safeSetItem(RECAP_FRIEND_PINS_KEY, state.recapFriendPins ? 'on' : 'off');
   syncRecapFriends(reviewOpen);
+}
+
+// The recap photo band (R2 in REPORT-POSTGAME-LOADING.md): the band carries
+// a tone behind the photo, and the photo fades in over about 150 ms once it
+// has decoded, instead of popping into the reserved band. A decode that
+// loses a paging race (the thumb has moved on to another round's photo)
+// never touches the new photo's fade.
+function setRecapThumb(item) {
+  const img = reviewEls.thumb;
+  setThumb(img, item.image);
+  img.classList.remove('is-in');
+  if (!item.image) return;
+  const src = img.src;
+  const show = () => { if (img.src === src) img.classList.add('is-in'); };
+  if (typeof img.decode === 'function') img.decode().then(show, show);
+  else show();
 }
 
 // Opens round i's recap: drops its pins/line (releasing every other round's),
@@ -940,7 +982,7 @@ export function openRecap(i) {
   const bestLine = placeBestLine(cachedFriendPins(day.date)?.bests?.[day.ids[i]]);
   reviewEls.best.hidden = !bestLine;
   reviewEls.best.textContent = bestLine;
-  setThumb(reviewEls.thumb, item.image);
+  setRecapThumb(item);
   reviewEls.card.classList.remove('expanded');
   reviewEls.card.querySelector('.recap-expand')?.setAttribute('aria-expanded', 'false');
   reviewEls.card.hidden = false;

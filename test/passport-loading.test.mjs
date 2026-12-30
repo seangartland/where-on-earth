@@ -75,3 +75,43 @@ test('a loaded identity page updates its card in place on progression-loadout-ch
 test('skeleton reuses the profile shimmer in mail paper tones', () => {
   assert.match(css, /\.loading-skeleton i \{[^}]*var\(--mail-ink\)[^}]*var\(--mail-stamp\)[^}]*profile-loader-shimmer/);
 });
+
+test('shape-true identity skeleton mirrors the identity card plus its XP bar (PP1)', () => {
+  const html = loadingSkeletonHtml('your profile', 'identity');
+  assert.match(html, /is-identity/);
+  assert.match(html, /sk-id-card/);
+  assert.match(html, /sk-avatar/);
+  assert.match(html, /sk-xp/);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(css, /\.sk-id-card \{[^}]*height: 120px/);
+  assert.match(css, /\.loading-skeleton\.is-identity \.loading-skeleton-copy \{[^}]*clip-path/);
+});
+
+test('shape-true stats skeleton is the 7-cell stat grid (PP3)', () => {
+  const html = loadingSkeletonHtml('your record', 'stats');
+  assert.match(html, /is-stats/);
+  assert.equal((html.match(/sk-stat-value/g) || []).length, 7);
+  assert.equal((html.match(/sk-stat-label/g) || []).length, 7);
+  assert.match(css, /\.loading-skeleton-stats \{[^}]*grid-template-columns: repeat\(3, 1fr\)/);
+});
+
+test('badge skeleton cells carry a name bar under the medal (PP3)', () => {
+  const html = loadingSkeletonHtml('achievements', 'badges');
+  assert.equal((html.match(/sk-badge-medal/g) || []).length, 9);
+  assert.equal((html.match(/sk-badge-name/g) || []).length, 9);
+  assert.match(css, /\.loading-skeleton\.is-badges \.sk-badge-medal \{[^}]*width: 72px/);
+});
+
+test('the identity page paints the cached profile first, fetch behind it (PP2)', () => {
+  const identity = passport.slice(passport.indexOf('async function renderPassportIdentity'), passport.indexOf('async function renderPassportFriends'));
+  assert.match(identity, /paintIdentityPages\(cached\)/);
+  assert.ok(identity.indexOf('cachedOwnProfile()') < identity.indexOf('await progression()'), 'cache first, fetch behind it');
+  assert.match(identity, /loadingSkeletonHtml\('your profile', 'identity'\)/);
+  assert.match(identity, /loadingSkeletonHtml\('your record', 'stats'\)/);
+  assert.match(passport, /data-pp="identity">\$\{loadingSkeletonHtml\('your profile', 'identity'\)\}/);
+  assert.match(passport, /data-pp="record">\$\{loadingSkeletonHtml\('your record', 'stats'\)\}/);
+});
+
+test('the Friends edge count is right-aligned like the other edges (PP4)', () => {
+  assert.match(css, /\.pp-page-edges \[data-pp="edge-friends"\] \{ margin-left: auto; \}/);
+});

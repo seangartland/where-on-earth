@@ -706,6 +706,26 @@ let achievementsState = { definitions: [], earned: new Map() };
 // page without paints its skeleton before any await (Sean, 2026-12-11).
 const ppLoaded = { identity: false };
 
+// Paints the identity, record and achievements pages from a profile in
+// hand. Used for the cached paint and the fresh paint alike, so the two
+// can never drift apart.
+function paintIdentityPages(profile) {
+  const box = ppEls?.identity;
+  if (!box || !profile) return;
+  identityCatalog = IDENTITY_CATALOG;
+  const earned = new Map((profile.achievements || []).map((item) => [item.id, item]));
+  const definitions = profile.achievementDefinitions || [];
+  const stats = profile.stats || {};
+  box.innerHTML = `${identityCardHtml(profile, { className: 'pp-id-card', nameClass: 'pp-id-name', titleClass: 'pp-id-title', customize: true })}
+    <div class="profile-xp">${renderXpBar(profile, { compact: true, seal: false })}</div>`;
+  ppEls.record.innerHTML = `<p class="pp-page-eyebrow">Your travel record</p><div class="traveler-stats pp-stats">${statGridHtml(stats)}</div>`;
+  mountIdentityCard(box.querySelector('.pp-id-card'), profile, { avatarSize: 80 });
+  box.querySelector('.account-customize')?.addEventListener('click', (event) => openCustomizer(event.currentTarget));
+  renderAchievementsPage(definitions, earned);
+  ppEls.edgeAchievements.textContent = `${earned.size.toLocaleString()} / ${definitions.length.toLocaleString()}`;
+  ppLoaded.identity = true;
+}
+
 async function renderPassportIdentity() {
   const box = ppEls?.identity;
   if (!box) return;
@@ -718,25 +738,22 @@ async function renderPassportIdentity() {
     return;
   }
   if (!ppLoaded.identity) {
-    box.innerHTML = loadingSkeletonHtml('your profile');
-    ppEls.record.innerHTML = loadingSkeletonHtml('your record');
-    ppEls.achievements.innerHTML = loadingSkeletonHtml('achievements', 'badges');
+    // Paint from what is already held (PP2): the profile was fetched at
+    // boot for the home cover, so the common open paints the real pages
+    // immediately and the fetch below only revalidates behind them. The
+    // shape-true skeletons (PP1/PP3) are the no-cache path only.
+    const cached = cachedOwnProfile();
+    if (cached) paintIdentityPages(cached);
+    else {
+      box.innerHTML = loadingSkeletonHtml('your profile', 'identity');
+      ppEls.record.innerHTML = loadingSkeletonHtml('your record', 'stats');
+      ppEls.achievements.innerHTML = loadingSkeletonHtml('achievements', 'badges');
+    }
   }
   try {
     const profile = await progression();
     if (!profile) throw new Error('no profile');
-    identityCatalog = IDENTITY_CATALOG;
-    const earned = new Map((profile.achievements || []).map((item) => [item.id, item]));
-    const definitions = profile.achievementDefinitions || [];
-    const stats = profile.stats || {};
-    box.innerHTML = `${identityCardHtml(profile, { className: 'pp-id-card', nameClass: 'pp-id-name', titleClass: 'pp-id-title', customize: true })}
-    <div class="profile-xp">${renderXpBar(profile, { compact: true, seal: false })}</div>`;
-    ppEls.record.innerHTML = `<p class="pp-page-eyebrow">Your travel record</p><div class="traveler-stats pp-stats">${statGridHtml(stats)}</div>`;
-    mountIdentityCard(box.querySelector('.pp-id-card'), profile, { avatarSize: 80 });
-    box.querySelector('.account-customize')?.addEventListener('click', (event) => openCustomizer(event.currentTarget));
-    renderAchievementsPage(definitions, earned);
-    ppEls.edgeAchievements.textContent = `${earned.size.toLocaleString()} / ${definitions.length.toLocaleString()}`;
-    ppLoaded.identity = true;
+    paintIdentityPages(profile);
   } catch {
     // Keep loaded pages up on a failed refresh; only a first load that
     // fails swaps its skeletons for plain error words.
@@ -1632,7 +1649,7 @@ export function initPassport(main) {
     <section class="pp-cover pp-page is-active" data-pp-page="cover">
       <button class="icon-close" aria-label="Close passport">×</button>
       <header class="pp-cover-head"><span class="pp-cover-seal" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18.5"></circle><circle cx="20" cy="20" r="13"></circle><path d="M7 20h26M20 7c4.6 4.6 4.6 22 0 26M20 7c-4.6 4.6-4.6 22 0 26M9.2 13.5h21.6M9.2 26.5h21.6"></path></svg></span><h2 id="pp-title" class="passport-wordmark">Passport</h2></header>
-      <div data-pp="identity">${loadingSkeletonHtml('your profile')}</div>
+      <div data-pp="identity">${loadingSkeletonHtml('your profile', 'identity')}</div>
       <p class="pp-cover-prompt">Open a page</p>
       <nav class="pp-page-edges" aria-label="Passport pages">
         <button type="button" data-pp-open="postcards"><span>Postcards <b>›</b></span><small data-pp="edge-postcards"></small></button>
@@ -1650,7 +1667,7 @@ export function initPassport(main) {
       <div class="pp-dex-wrap" data-pp="dex" data-pp-list data-pp-accordion>${loadingSkeletonHtml('postcards', 'cards')}</div>
     </div></section>
     <section class="pp-paper pp-page" data-pp-page="friends" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Friends</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Travel companions</p><div data-pp="friends">${loadingSkeletonHtml('friends')}</div></section>
-    <section class="pp-paper pp-page" data-pp-page="record" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Record</h2><button class="icon-close" aria-label="Close passport">×</button></header><div data-pp="record">${loadingSkeletonHtml('your record')}</div></section>
+    <section class="pp-paper pp-page" data-pp-page="record" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Record</h2><button class="icon-close" aria-label="Close passport">×</button></header><div data-pp="record">${loadingSkeletonHtml('your record', 'stats')}</div></section>
     <section class="pp-paper pp-page" data-pp-page="achievements" aria-hidden="true"><header class="pp-page-bar"><button class="pp-page-back" type="button" aria-label="Back to passport cover">‹</button><h2>Achievements</h2><button class="icon-close" aria-label="Close passport">×</button></header><p class="pp-page-eyebrow">Passport</p><p class="pp-ach-count" data-pp="ach-count"></p><div class="pp-ach-grid" data-pp="achievements">${loadingSkeletonHtml('achievements', 'badges')}</div></section>
   </div>`;
   document.getElementById('game').appendChild(passportScreen);

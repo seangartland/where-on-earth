@@ -170,6 +170,7 @@ function settleFriends(v) {
   const key = v.key;
   v.strip?.remove();
   v.strip = null;
+  v.reservedStrip = false;
   v.board?.remove();
   v.board = null;
   firstPin?.release();
@@ -245,6 +246,7 @@ function flyToFriend(v, i) {
 function mountStrip(v, showNudge = false) {
   const strip = v.strip || document.createElement('div');
   strip.className = 'friends-strip';
+  v.reservedStrip = false; // a reserved placeholder is now the real strip
   strip.setAttribute('aria-label', "Friends' pins");
   strip.replaceChildren();
   // GUESS_LOCKED from another device: friends saw the stored guess, so it is
@@ -512,7 +514,15 @@ export function enterFriendReview(date, openSlot = -1) {
     .catch(() => {})
     .then(() => fetchFriendPins(date))
     .then(() => {
-      if (view?.mode === 'recap' && view.date === date && adopt(view)) render(view);
+      if (view?.mode !== 'recap' || view.date !== date) return;
+      if (adopt(view)) render(view);
+      else if (view.reservedStrip) {
+        // The day's pins are in and this round has none: the reserved
+        // strip gives its height back instead of standing empty.
+        view.strip?.remove();
+        view.strip = null;
+        view.reservedStrip = false;
+      }
     })
     .catch(() => {});
   if (openSlot >= 0) showFriendRecap(openSlot, date);
@@ -524,6 +534,24 @@ export function showFriendRecap(slot, date = reviewDay().date) {
   const v = { mode: 'recap', date, slot, locationId: day.ids[slot], answer: day.selected[slot], data: null, beat: true, settled: true };
   view = v;
   if (adopt(v)) render(v);
+  else if (!cachedFriendPins(date)) reserveRecapStrip(v);
+}
+
+// The strip's reserved placeholder (R1 in REPORT-POSTGAME-LOADING.md): while
+// the day's friend pins are still on the wire, the recap card holds one
+// strip row of empty space at the strip's final position, so the card is at
+// its final height when daily-game frames the camera and the late mount
+// fills a box that already exists instead of growing the bottom-anchored
+// card upward. mountStrip reuses this element when the pins land; a fetch
+// that comes back with no pins for the day removes it (enterFriendReview).
+function reserveRecapStrip(v) {
+  if (!reviewEls?.card) return;
+  const strip = document.createElement('div');
+  strip.className = 'friends-strip friends-strip-reserved';
+  strip.setAttribute('aria-hidden', 'true');
+  reviewEls.card.querySelector('.recap-band').after(strip);
+  v.strip = strip;
+  v.reservedStrip = true;
 }
 
 // Back in the foreground on the recap: a friend may have played or accepted
