@@ -27,6 +27,7 @@ mkdir -p "$DEPLOY_DIR"
 cp -r "$SCRIPT_DIR/index.html" "$DEPLOY_DIR/"
 cp "$SCRIPT_DIR/credits.html" "$DEPLOY_DIR/"
 cp "$SCRIPT_DIR/satmap-trial.html" "$DEPLOY_DIR/"
+cp "$SCRIPT_DIR/satmap-preview.html" "$DEPLOY_DIR/"
 # Copy preview mockups
 # REMOVED: do not ship internal preview pages to prod
 # cp "$SCRIPT_DIR"/preview-*.html "$DEPLOY_DIR/" 2>/dev/null || true

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satmap Plan B preview</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 2rem auto; max-width: 1080px; padding: 0 1rem; }
+  h1 { margin-bottom: .2rem; } .status { color: #666; margin-top: 0; }
+  .views { display: grid; gap: 1.5rem; }
+  .tiles { display: grid; gap: 2px; width: fit-content; background:#888; }
+  .tiles.four { grid-template-columns: repeat(4, 256px); max-width: 100%; }
+  .tiles.two { grid-template-columns: repeat(2, 256px); }
+  canvas, img { display:block; width:256px; height:256px; background:#ddd; }
+  .note { font-size:.9rem; color:#555; } .label { margin:.45rem 0; }
+  .gap { width:256px; height:256px; background:#bbb; color:#444; display:flex; align-items:center; justify-content:center; font-size:.9rem; }
+</style>
+<body>
+  <h1>Satellite map preview</h1>
+  <p class="status">Plan B day 1: the three proven families, joined. Sicily to Crete. Nothing here is live in the game; the existing map is untouched.</p>
+  <main id="views" class="views"></main>
+  <p class="note">Contains modified Copernicus Sentinel data 2025</p>
+<script>
+(() => {
+  'use strict';
+  const PREFIX = 'https://tiles.where-on.earth/satmap-test/v1/strips/planb-preview-20261229';
+  const views = document.querySelector('#views');
+  const testURL = (z, x, y) => `${PREFIX}/${z}-${x}-${y}.woet`;
+
+  function section(title, entries, columnsClass) {
+    const box = document.createElement('section');
+    const heading = document.createElement('h2'); heading.textContent = title; box.append(heading);
+    const grid = document.createElement('div'); grid.className = 'tiles ' + columnsClass;
+    entries.forEach(entry => grid.append(entry)); box.append(grid); views.append(box); return box;
+  }
+  function errorCanvas(message) {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+    const c = canvas.getContext('2d'); c.fillStyle = '#eee'; c.fillRect(0, 0, 256, 256);
+    c.fillStyle = '#333'; c.font = '14px system-ui'; c.fillText(message, 12, 128); return canvas;
+  }
+  function gapCell() {
+    const d = document.createElement('div'); d.className = 'gap'; d.textContent = 'not in preview'; return d;
+  }
+  async function woetTile(z, x, y) {
+    const response = await fetch(testURL(z, x, y));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const bytes = await response.arrayBuffer(), data = new DataView(bytes);
+    if (bytes.byteLength < 64 || String.fromCharCode(...new Uint8Array(bytes, 0, 4)) !== 'WOET') throw new Error('bad WOET header');
+    if (data.getUint8(8) !== z || data.getUint32(16, true) !== x || data.getUint32(20, true) !== y) throw new Error('WOET key mismatch');
+    const offset = data.getUint32(24, true), length = data.getUint32(28, true);
+    if (offset + length > bytes.byteLength || length < 2) throw new Error('bad mip-0 bounds');
+    const jpeg = new Blob([bytes.slice(offset, offset + length)], {type:'image/jpeg'});
+    const bitmap = await createImageBitmap(jpeg);
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+    canvas.getContext('2d').drawImage(bitmap, 8, 8, 256, 256, 0, 0, 256, 256);
+    bitmap.close(); canvas.setAttribute('aria-label', `Preview tile ${z}/${x}/${y}`); return canvas;
+  }
+  function tile(z, x, y) {
+    const holder = document.createElement('div'); holder.append(errorCanvas('Loading…'));
+    woetTile(z, x, y).then(t => holder.replaceChildren(t)).catch(error => holder.replaceChildren(errorCanvas(`Unavailable: ${error.message}`)));
+    return holder;
+  }
+
+  const mosaic = [];
+  for (const y of [48, 49, 50, 51]) {
+    for (const x of [70, 71, 72, 73]) {
+      if ((x === 72 || x === 73) && (y === 48 || y === 49)) mosaic.push(gapCell());
+      else mosaic.push(tile(7, x, y));
+    }
+  }
+  section('Joined mosaic, z7', mosaic, 'four');
+  section('Parents, z6', [tile(6, 35, 24), gapCell(), tile(6, 35, 25), tile(6, 36, 25)], 'two');
+})();
+</script>
+</body>
+</html>
